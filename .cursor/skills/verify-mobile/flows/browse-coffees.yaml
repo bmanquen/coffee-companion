@@ -1,4 +1,7 @@
 appId: dev.offbyonelabs.coffeecompanion
+# Rows are matched by their coffee-row-<id> testID and the Coffee's name, since
+# the seed gives these Coffees random ids. iOS merges a row's text into one
+# label, so names match as a prefix.
 # Signed in as e2e-user-free (EXPO_PUBLIC_E2E_USER), whose Sumatra Lintong is
 # off the Free Shelf, so its seeded Shot is Sealed. Starts on sign-in-screen.
 ---
@@ -24,13 +27,19 @@ appId: dev.offbyonelabs.coffeecompanion
 - inputText: "wet-hulled"
 # The list filters as text arrives, so wait for it to settle.
 - extendedWaitUntil:
-    visible: "Sumatra Lintong.*"
+    visible:
+      id: "coffee-row-.*"
+      text: "Sumatra Lintong.*"
     timeout: 10000
 - extendedWaitUntil:
-    notVisible: "Kenya Nyeri.*"
+    notVisible:
+      id: "coffee-row-.*"
+      text: "Kenya Nyeri.*"
     timeout: 10000
 - takeScreenshot: coffees-search
-- tapOn: "Sumatra Lintong.*"
+- tapOn:
+    id: "coffee-row-.*"
+    text: "Sumatra Lintong.*"
 - extendedWaitUntil:
     visible:
       id: coffee-detail
@@ -40,28 +49,40 @@ appId: dev.offbyonelabs.coffeecompanion
       id: brew-summary
       text: "Sealed — Subscribe to Pro to read this brew"
     timeout: 30000
-- assertNotVisible: "Grind 26.*"
+- assertNotVisible:
+    id: brew-summary
+    text: "Grind 26.*"
 - takeScreenshot: coffee-detail-sealed
 - tapOn:
     id: coffee-detail-back
 - assertVisible:
     id: coffee-list
 # The search is kept across opening a Coffee.
-- assertVisible: "Sumatra Lintong.*"
-- assertNotVisible: "Kenya Nyeri.*"
+- assertVisible:
+    id: "coffee-row-.*"
+    text: "Sumatra Lintong.*"
+- assertNotVisible:
+    id: "coffee-row-.*"
+    text: "Kenya Nyeri.*"
 - tapOn:
     id: coffee-search
 - eraseText: 20
 - extendedWaitUntil:
-    visible: "Kenya Nyeri.*"
+    visible:
+      id: "coffee-row-.*"
+      text: "Kenya Nyeri.*"
     timeout: 10000
 # Narrow to it so its row sits above the keyboard: a tap on a row under the
 # keyboard types a letter, and hideKeyboard on iOS can open another row.
 - inputText: "kenya"
 - extendedWaitUntil:
-    notVisible: "Sumatra Lintong.*"
+    notVisible:
+      id: "coffee-row-.*"
+      text: "Sumatra Lintong.*"
     timeout: 10000
-- tapOn: "Kenya Nyeri.*"
+- tapOn:
+    id: "coffee-row-.*"
+    text: "Kenya Nyeri.*"
 - extendedWaitUntil:
     visible:
       id: brew-summary
