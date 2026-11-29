@@ -1,6 +1,6 @@
 # Browse Coffees
 
-A signed-in user opens the Coffees tab, searches their Coffees, and opens one to read its details and its Brews of every method. Search matches the same fields as the web Coffees page (name, roaster, roast level, origin country, region and process, varieties, notes) on every Plan. It never reads a Coffee's Brews, so a Sealed Brew's settings cannot surface a Coffee. On the detail screen a Sealed Brew shows `Sealed — Subscribe to Pro to read this brew` instead of its settings.
+A signed-in user opens the Coffees tab, searches their Coffees, and opens one to read its details and its Brews of every method. Search matches the same fields as the web Coffees page (name, roaster, roast level, origin country, region and process, varieties, notes) on every Plan. It never reads a Coffee's Brews, so a Sealed Brew's settings cannot surface a Coffee. On the detail screen a Sealed Brew shows `Sealed — upgrade to Pro to reopen history.` instead of its settings.
 
 ## Sub-features
 

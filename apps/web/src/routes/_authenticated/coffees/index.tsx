@@ -81,6 +81,8 @@ function CoffeeActionsCell({
     trpc.coffee.delete.mutationOptions({
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.coffee.getAll.queryOptions())
+        // A deleted Coffee frees its Shelf slot.
+        queryClient.invalidateQueries(trpc.coffee.shelf.queryOptions())
       },
     }),
   )

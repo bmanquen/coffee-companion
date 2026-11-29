@@ -149,4 +149,23 @@ describe('AuthenticatedLayout first Seal toast', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(mocks.toast).not.toHaveBeenCalled()
   })
+
+  it('still says it when the browser refuses storage', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    try {
+      renderWithShelf({
+        size: 5,
+        coffeeIds: ['a', 'b', 'c', 'd', 'e'],
+        total: 6,
+      })
+      await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(SEAL_TOAST))
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
 })

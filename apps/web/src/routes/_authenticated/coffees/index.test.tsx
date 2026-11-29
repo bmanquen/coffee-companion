@@ -439,3 +439,40 @@ describe('Coffees page Shelf', () => {
     ).toBeNull()
   })
 })
+
+it('reads the Shelf again after a Coffee is deleted', async () => {
+  const { queryClient, trpc, Wrapper } = createTestProviders()
+  queryClient.setQueryData(trpc.coffee.getAll.queryKey(), [
+    makeCoffeeRow({ id: 'cf1', name: 'Ethiopia Guji' }),
+  ])
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+    Promise.resolve(
+      trpcBatchSuccess(input, (procedure) =>
+        procedure === 'coffee.shelf'
+          ? { size: 5, coffeeIds: ['cf1'], total: 1 }
+          : procedure === 'coffee.getAll'
+            ? []
+            : procedure === 'coffee.brewCount'
+              ? 0
+              : {},
+      ),
+    ),
+  )
+  render(<Coffee />, { wrapper: Wrapper })
+  await screen.findByText('1 of 5 on your Shelf')
+  const shelfReads = () =>
+    vi
+      .mocked(globalThis.fetch)
+      .mock.calls.filter(([input]) => String(input).includes('coffee.shelf'))
+      .length
+  const before = shelfReads()
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Delete coffee' })[0])
+  fireEvent.click(
+    await within(screen.getByRole('dialog')).findByRole('button', {
+      name: /^Delete/,
+    }),
+  )
+
+  await vi.waitFor(() => expect(shelfReads()).toBeGreaterThan(before))
+})

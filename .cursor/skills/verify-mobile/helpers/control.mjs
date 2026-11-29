@@ -4565,7 +4565,7 @@ const DRIVES = {
       'Sumatra Lintong',
       'Indonesia, Lintong, Wet-Hulled',
       'Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s',
-      'Sealed — Subscribe to Pro to read this brew',
+      'Sealed — upgrade to Pro to reopen history.',
     ],
     observed: {
       coffee: 'Sumatra Lintong',

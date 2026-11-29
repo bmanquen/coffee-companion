@@ -6,7 +6,7 @@ A signed-in user logs an Espresso Shot from the home list: pick a Coffee, enter 
 
 - `espresso-list` shows the Espresso log on signed-in home, or `No espresso shots yet.` when empty.
 - `espresso-log` opens `Log Espresso Shot`, prefills grinder and device from the Coffee's latest unsealed Shot, saves with `Log`, and returns to the list.
-- `espresso-sealed` shows `Sealed — Subscribe to Pro to read this brew` on a Sealed row instead of grind, dose, yield, and time.
+- `espresso-sealed` shows `Sealed — upgrade to Pro to reopen history.` on a Sealed row instead of grind, dose, yield, and time.
 
 ## How to get to it (user POV)
 

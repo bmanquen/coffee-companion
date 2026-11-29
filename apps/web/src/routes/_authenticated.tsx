@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-router'
 import { shelfSizes } from '@coffee-companion/api/lib/plan'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import BottomNav from '@/components/BottomNav'
 import MobileHeader from '@/components/MobileHeader'
@@ -87,10 +87,15 @@ export function AuthenticatedLayout() {
       void refetchShelf({ cancelRefetch: false })
   }, [pathname, planId])
 
+  const sealToastShown = useRef(false)
   useEffect(() => {
-    if (!shelf || shelf.total <= shelf.size) return
-    if (localStorage.getItem(SEAL_TOAST_SEEN)) return
-    localStorage.setItem(SEAL_TOAST_SEEN, '1')
+    if (!shelf || shelf.total <= shelf.size || sealToastShown.current) return
+    sealToastShown.current = true
+    // Best effort: a browser that refuses storage still hears it once a visit.
+    try {
+      if (localStorage.getItem(SEAL_TOAST_SEEN)) return
+      localStorage.setItem(SEAL_TOAST_SEEN, '1')
+    } catch {}
     toast(sealToastCopy(shelf.size))
   }, [shelf])
 

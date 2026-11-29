@@ -146,13 +146,13 @@ export const coffeeRouter = createTRPCRouter({
   // What the app says about the Shelf: how full it is, and which Coffees are
   // on it. null when the Plan holds the whole library.
   shelf: authedProcedure.query(async ({ ctx }) => {
-    const userId = ctx.session.user.id
+    const size = shelfSizes[ctx.plan]
+    if (size === null) return null
     const [shelf, total] = await Promise.all([
       ctx.shelf(),
-      db.$count(coffees, eq(coffees.userId, userId)),
+      db.$count(coffees, eq(coffees.userId, ctx.session.user.id)),
     ])
-    if (shelf === null) return null
-    return { size: shelfSizes[ctx.plan]!, coffeeIds: [...shelf], total }
+    return { size, coffeeIds: [...shelf!], total }
   }),
 
   getById: authedProcedure.input(z.uuid()).query(async ({ ctx, input }) => {
