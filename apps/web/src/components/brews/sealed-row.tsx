@@ -15,12 +15,7 @@ export function SealedRowNotice() {
       </span>
       {/* An anchor wearing a button: navigation, so it still opens in a new tab
           and shows its destination on hover. */}
-      <Button
-        asChild
-        size="sm"
-        variant="default"
-        className="bg-primary/50 hover:bg-primary"
-      >
+      <Button asChild size="sm">
         <Link
           to="/pricing"
           // The row itself is inert; this is not.
@@ -33,7 +28,6 @@ export function SealedRowNotice() {
   )
 }
 
-// Reads as disabled without touching the row's background: the settings are
-// there, just not for this Plan.
-export const sealedRowClass =
-  'text-muted-foreground opacity-70 bg-muted hover:bg-muted'
+// Muted text and background read as disabled: the settings are there, just not
+// for this Plan. No opacity, which would also fade the Unlock button.
+export const sealedRowClass = 'text-muted-foreground bg-muted hover:bg-muted'
