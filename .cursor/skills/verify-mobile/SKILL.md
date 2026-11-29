@@ -1,6 +1,6 @@
 ---
 name: verify-mobile
-description: Drive the Coffee Companion mobile app (apps/mobile, Expo) the way a user does — launch a dedicated Metro bundler, exercise screens through React Native Testing Library, and on a machine with the Android SDK and an AVD (default verify-pixel, override with VERIFY_AVD), drive the same handles through Maestro. Use when you need to prove a mobile UI change, reproduce a user-facing mobile bug, or verify a mapped mobile feature.
+description: Drive the Coffee Companion mobile app (apps/mobile, Expo) the way a user does — launch a dedicated Metro bundler, exercise screens through React Native Testing Library, and on a machine with the Android SDK and an AVD (default verify-pixel, override with VERIFY_AVD), drive the same handles through Maestro, and on macOS with Xcode drive them on the iOS Simulator. Use when you need to prove a mobile UI change, reproduce a user-facing mobile bug, or verify a mapped mobile feature.
 ---
 
 # Verify Coffee Companion mobile
@@ -17,7 +17,7 @@ Read `features/README.md` before driving. Use the matching feature file as the r
 | --- | --- | --- |
 | In-process host tree (React Native Testing Library) | Linux, macOS, CI | Yes. This is the gate everywhere. |
 | Android emulator (AVD `verify-pixel` on `emulator-5554`, or `VERIFY_AVD`) | Machine with Android SDK and that AVD. Linux also needs usable `/dev/kvm` | Only on a machine that has that SDK and AVD. Required wherever the AVD exists. This VM has no Android SDK, so the device tier was not run here. |
-| iOS Simulator or device | macOS + Xcode only | No. This is Linux |
+| iOS Simulator | macOS + Xcode only. Manual recipe, no `helpers/control` support (see Drive the iOS Simulator) | Only `flows/browse-coffees.yaml`, on Xcode 27.3 / iPhone 17 (iOS 26.5). Not on this Linux VM |
 
 The RNTL tier is the gate on every machine. If an Android AVD exists, also run the Maestro device tier before you call the change verified. Default AVD name is `verify-pixel`; set `VERIFY_AVD` to an installed name from `emulator -list-avds` when that default is missing. Do not claim an Android device run unless you attached `emulator-5554` and drove it.
 
@@ -176,6 +176,49 @@ VERIFY_AVD=Pixel_7 .cursor/skills/verify-mobile/helpers/control verify-device
 That is `cleanup` → `launch-device` → `doctor` → `drive-device sign-in-and-out`. The instance stays up if a later step fails. To drive a launched instance again: `helpers/control drive-device sign-in-and-out`.
 
 That first refuses (exit `2`) if `emulator-5554` is now a different AVD than the recorded one, or its AVD name cannot be read, before writing anything to it. Then it re-applies `adb reverse` for Metro and the web port, then re-runs the doctor preflight. Stdout names each stage: `preflight host OK/FAIL (e2e-user-with-data|null|empty)`, `preflight device OK/SKIP/WARN (…)`, then `Running Maestro flow sign-in-and-out` after host preflight is OK and `adb reverse --list` shows the Metro and web ports (defaults `tcp:8081` and `tcp:3910`), then `PASS artifacts at …` or `FAIL artifacts at …` (exit non-zero on fail). A device HTTP skip does not block Maestro; welcome-screen wait plus `web-server.log` / logcat / `window_dump.xml` are the proof. Failure logcat is `ReactNativeJS:V *:S` scoped to the app pid (`pidof -s`), so `[auth] api-url` and `[auth] request … status=` lines from a dev bundle show up. Selectors are `testID`s only, except Expo overlays: `runFlow when visible` for Continue / Close, and Back only while "Go home" is showing. Never use coordinates. A flow that sets `clearState: true` is refused when `ownedPackage` is false (the app was already on an attached emulator). Boot an isolated AVD (default `verify-pixel`) instead. The first flow is `flows/sign-in-and-out.yaml`: `launchApp` with `clearState` → wait for "Fetch development servers" → `openLink` the expo-development-client URL (with `disableAutoLaunch=1`) → `openLink` once more if the launcher is still showing → `extendedWaitUntil` `notVisible` "Fetch development servers" (30s; a timeout fails that step) → repeat: dismiss Continue / Close / Back whenever those overlays appear until `sign-in-screen` is visible → copy heading text and require it equals `Sign in` → tap `e2e-sign-in` → `extendedWaitUntil` `welcome-screen` (60s, not an immediate assert) → copy heading text and require it equals `Coffee Companion` → tap `sign-out` → `extendedWaitUntil` `sign-in-screen` → copy heading text and require it equals `Sign in` → `launchApp` without `clearState` → wait for `sign-in-screen` and require heading `Sign in` again (session restore). Screenshots and `proof.json` (`harness: maestro`) land under `artifacts/<runId>/<flow>/`. On failure, `drive-device` prints the failing Maestro step, an auth-error summary (including `get-session 200 but null session` when the app stayed on `sign-in-screen` after a 200), and the log tail, and writes `maestro.log`, `failure.png`, `window_dump.xml`, `web-server.log`, and `logcat.txt` there.
+
+### Drive the iOS Simulator
+
+macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven with `flows/browse-coffees.yaml` on Xcode 27.3 and an iPhone 17 simulator (iOS 26.5). The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
+
+1. **Web API.** Start it as `launch-device` does, but with the web skill directly. The simulator shares the Mac's loopback, so `127.0.0.1:3910` needs no `adb reverse`:
+
+   ```bash
+   VERIFY_PORT=3910 BETTER_AUTH_URL=http://127.0.0.1:3910 SITE_URL=http://127.0.0.1:3910 \
+     HOST=127.0.0.1 NITRO_HOST=127.0.0.1 E2E_BYPASS_AUTH=true STRIPE_SECRET_KEY= \
+     .cursor/skills/verify-coffee-companion/helpers/control launch
+   ```
+
+   The API can also run on another machine (such as a Linux orb with its Postgres) with port 3910 forwarded to the Mac's loopback. Check the persona before driving: `curl -s -H 'Cookie: e2e_auth=<persona>' -H 'x-e2e-auth: <persona>' http://127.0.0.1:3910/api/auth/get-session` must name that persona.
+
+2. **Native project.** `pnpm install --frozen-lockfile`, then `cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
+3. **Build with ad-hoc signing.** Pick a simulator UDID from `xcrun simctl list devices available`, then:
+
+   ```bash
+   cd apps/mobile/ios
+   xcodebuild -workspace CoffeeCompanion.xcworkspace -scheme CoffeeCompanion \
+     -configuration Debug -sdk iphonesimulator -destination "id=$UDID" \
+     -derivedDataPath /tmp/cc-ios-build \
+     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+     build
+   ```
+
+   Sign ad hoc (`CODE_SIGN_IDENTITY=-`). Do not turn signing off: a `CODE_SIGNING_ALLOWED=NO` build installs and launches, but tapping `e2e-sign-in` fails with `ERR_KEY_CHAIN … A required entitlement isn't present` in the Metro log, because `expo-secure-store` needs the keychain entitlement that signing embeds.
+
+4. **Metro as the persona.** From `apps/mobile`: `CI=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:3910 EXPO_PUBLIC_E2E_USER=<persona> pnpm exec expo start --dev-client --port 8081 --clear`. A `.env.development.local` setting another `EXPO_PUBLIC_E2E_USER` wins over the shell (see Launch the Android device tier). Confirm that `/apps/mobile/index.bundle?platform=ios&dev=true&minify=false&lazy=false` mentions both `http://127.0.0.1:3910` and the persona.
+5. **Install and open.**
+
+   ```bash
+   xcrun simctl boot "$UDID"
+   xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app
+   xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion
+   xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'
+   ```
+
+   On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`.
+
+6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`, then `export JAVA_HOME=$(brew --prefix openjdk@17) PATH=$JAVA_HOME/bin:$PATH`). Run `maestro --device "$UDID" test --debug-output <dir> .cursor/skills/verify-mobile/flows/<flow>.yaml`. `takeScreenshot` files land under `<dir>/.maestro/tests/<timestamp>/<flow>/takeScreenshot/`. Copy them, with the Maestro log, into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. For a video, start `xcrun simctl io "$UDID" recordVideo --codec=h264 --force <file>.mp4 &` before the flow and stop it with `kill -INT`.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and `xcrun simctl uninstall "$UDID" dev.offbyonelabs.coffeecompanion` if you installed it. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
