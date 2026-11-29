@@ -58,7 +58,7 @@ describe('a Sealed row', () => {
     const unlock = await screen.findAllByRole('link', { name: 'Unlock' })
     expect(unlock[0].getAttribute('href')).toBe('/pricing')
     expect(
-      (await screen.findAllByText(/sealed — subscribe to pro to/i)).length,
+      (await screen.findAllByText(/sealed — upgrade to pro to reopen history/i)).length,
     ).toBeGreaterThan(0)
     expect(screen.queryAllByText('-')).toEqual([])
 

@@ -1,5 +1,6 @@
 import {
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
@@ -14,6 +15,11 @@ import { CoffeeIcon, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { formatOriginNames } from '@/components/coffees/format-coffee-origins'
 import { CoffeeDetails } from '@/components/coffees/coffee-details'
+import {
+  OffShelfBadge,
+  OffShelfBanner,
+  ShelfCount,
+} from '@/components/coffees/shelf-notice'
 import {
   DataTable,
   expanderColumn,
@@ -70,6 +76,18 @@ type CoffeeRow = {
 
 const columnHelper = createColumnHelper<AppFeatures, CoffeeRow>()
 
+function CoffeeNameCell({ row }: CellContext<AppFeatures, CoffeeRow, unknown>) {
+  const trpc = useTRPC()
+  const { data: shelf } = useQuery(trpc.coffee.shelf.queryOptions())
+  const coffee = row.original
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      {coffee.name}
+      {shelf && !shelf.coffeeIds.includes(coffee.id) && <OffShelfBadge />}
+    </span>
+  )
+}
+
 function CoffeeActionsCell({
   row,
 }: CellContext<AppFeatures, CoffeeRow, unknown>) {
@@ -79,6 +97,8 @@ function CoffeeActionsCell({
     trpc.coffee.delete.mutationOptions({
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.coffee.getAll.queryOptions())
+        // A deleted Coffee frees its Shelf slot.
+        queryClient.invalidateQueries(trpc.coffee.shelf.queryOptions())
       },
     }),
   )
@@ -117,6 +137,7 @@ function CoffeeActionsCell({
 const columns = columnHelper.columns([
   columnHelper.accessor('name', {
     header: 'Name',
+    cell: CoffeeNameCell,
     meta: { cardTitle: true },
   }),
   columnHelper.accessor((row) => row.roaster?.name ?? '', {
@@ -151,6 +172,8 @@ export function Coffee() {
   'use no memo'
   const trpc = useTRPC()
   const { data: coffees } = useSuspenseQuery(trpc.coffee.getAll.queryOptions())
+  // Not suspended on: the list is usable before the Shelf is known.
+  const { data: shelf } = useQuery(trpc.coffee.shelf.queryOptions())
 
   const expansion = useAccordionExpansion()
   const [search, setSearch] = useState('')
@@ -219,6 +242,7 @@ export function Coffee() {
         </Link>
       </div>
       <Card className="flex flex-col gap-4 w-full bg-white p-6">
+        {shelf && <ShelfCount shelf={shelf} />}
         <Input
           placeholder="Search coffees..."
           value={search}
@@ -227,13 +251,18 @@ export function Coffee() {
         <DataTable
           table={table}
           renderSubComponent={(row) => (
-            <CoffeeDetails
-              process={formatOriginNames(row.original.origins, 'process')}
-              roastLevel={row.original.roastLevel?.name ?? null}
-              varieties={row.original.varieties.map((v) => v.name)}
-              dialedIn={row.original.isDialedIn ? 'Yes' : '-'}
-              notes={row.original.notes}
-            />
+            <div className="flex flex-col gap-3">
+              {shelf && !shelf.coffeeIds.includes(row.original.id) && (
+                <OffShelfBanner />
+              )}
+              <CoffeeDetails
+                process={formatOriginNames(row.original.origins, 'process')}
+                roastLevel={row.original.roastLevel?.name ?? null}
+                varieties={row.original.varieties.map((v) => v.name)}
+                dialedIn={row.original.isDialedIn ? 'Yes' : '-'}
+                notes={row.original.notes}
+              />
+            </div>
           )}
         />
       </Card>

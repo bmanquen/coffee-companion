@@ -47,7 +47,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - extendedWaitUntil:
     visible:
       id: brew-summary
-      text: "Sealed — Subscribe to Pro to read this brew"
+      text: "Sealed — upgrade to Pro to reopen history."
     timeout: 30000
 - assertNotVisible:
     id: brew-summary

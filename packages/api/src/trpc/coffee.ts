@@ -6,6 +6,7 @@ import { coffeeOrigins, coffees, regions } from '../db/schema'
 import { insertCoffeeSchema } from '../db/zod'
 import { coffeeIdsWithDialedIn } from '../lib/dialed-in-brew'
 import { isPgUniqueViolation } from '../lib/pg-error'
+import { shelfSizes } from '../lib/plan'
 import { countBrewsUsing, withStampedShelf } from '../lib/shelf'
 import { authedProcedure, createTRPCRouter } from './init'
 import type { CoffeeOriginInput, InsertCoffee } from '../db/zod'
@@ -140,6 +141,18 @@ export const coffeeRouter = createTRPCRouter({
       varieties: coffeesVarieties.map((cv) => cv.variety),
       isDialedIn: dialedInCoffeeIds.has(coffee.id),
     }))
+  }),
+
+  // What the app says about the Shelf: how full it is, and which Coffees are
+  // on it. null when the Plan holds the whole library.
+  shelf: authedProcedure.query(async ({ ctx }) => {
+    const size = shelfSizes[ctx.plan]
+    if (size === null) return null
+    const [shelf, total] = await Promise.all([
+      ctx.shelf(),
+      db.$count(coffees, eq(coffees.userId, ctx.session.user.id)),
+    ])
+    return { size, coffeeIds: [...shelf!], total }
   }),
 
   getById: authedProcedure.input(z.uuid()).query(async ({ ctx, input }) => {

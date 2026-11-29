@@ -14,6 +14,7 @@ import {
   UNKNOWN_UUID,
   callerFor,
   createCoffeeFor,
+  grantPlan,
   seedUsers,
   uniqFor,
   writeLegacy,
@@ -21,6 +22,9 @@ import {
 
 const USER_A = 'coffee-user-a'
 const USER_B = 'coffee-user-b'
+// Their own libraries, so the Shelf counts only what these tests create.
+const SHELF_FREE = 'coffee-shelf-free'
+const SHELF_PRO = 'coffee-shelf-pro'
 const asA = callerFor(USER_A)
 const asB = callerFor(USER_B)
 const uniq = uniqFor(USER_A)
@@ -34,7 +38,7 @@ let grinderId: string
 let createdDeviceTypeId: string | null = null
 let coffeeAId: string
 
-seedUsers([USER_A, USER_B], async () => {
+seedUsers([USER_A, USER_B, SHELF_FREE, SHELF_PRO], async () => {
   if (createdDeviceTypeId) {
     await db
       .delete(brewingDeviceTypes)
@@ -63,7 +67,10 @@ beforeAll(async () => {
   })
   espressoDeviceId = device.id
 
-  const grinder = await asA.grinder.create({ name: uniq('Niche'), brand: 'Niche' })
+  const grinder = await asA.grinder.create({
+    name: uniq('Niche'),
+    brand: 'Niche',
+  })
   grinderId = grinder.id
 
   const coffee = await createCoffee(uniq('Owned by A'))
@@ -706,5 +713,32 @@ describe('coffee.getAll dialed-in', () => {
     await asA.dialedInBrew.unset({ brewId: shot.id })
     const afterClear = await asA.coffee.getAll()
     expect(afterClear.find((c) => c.id === coffee.id)?.isDialedIn).toBe(false)
+  })
+})
+
+describe('coffee.shelf', () => {
+  it('names the Coffees on a Free Shelf and how many the library holds', async () => {
+    const asFree = callerFor(SHELF_FREE)
+    const create = createCoffeeFor(asFree, uniqFor(SHELF_FREE))
+    const made = []
+    for (let i = 0; i < 6; i++) made.push(await create(`Shelf ${i}`))
+
+    const shelf = await asFree.coffee.shelf()
+
+    // None brewed yet, so the oldest-created is the one off the Shelf.
+    expect(shelf).toEqual({
+      size: 5,
+      total: 6,
+      coffeeIds: expect.arrayContaining(made.slice(1).map((c) => c.id)),
+    })
+    expect(shelf?.coffeeIds).toHaveLength(5)
+  })
+
+  it('is null on a Plan that holds the whole library', async () => {
+    const asPro = callerFor(SHELF_PRO)
+    await createCoffeeFor(asPro, uniqFor(SHELF_PRO))('Pro Shelf')
+    await grantPlan(SHELF_PRO, 'pro')
+
+    expect(await asPro.coffee.shelf()).toBeNull()
   })
 })
