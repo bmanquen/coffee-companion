@@ -90,6 +90,26 @@ test('an off-Shelf coffee still reads as Dialed-in when its Brew is Sealed', asy
   await expect(table.locator('.opacity-100').getByText('Yes')).toBeVisible()
 })
 
+test('the coffee library says the Shelf is full and why an off-Shelf coffee reads Sealed', async ({
+  page,
+}) => {
+  await page.goto('/coffees')
+
+  const count = page.getByText('5 of 5 on your Shelf')
+  await expect(count).toBeVisible()
+  await expect(
+    count.locator('..').getByRole('link', { name: 'See Pro' }),
+  ).toHaveAttribute('href', '/pricing')
+
+  const table = await expandRow(page, OFF_SHELF_DIALED_IN_COFFEE.name)
+  const open = table.locator('.opacity-100')
+  await expect(open.getByText(/This Coffee is off your Shelf/)).toBeVisible()
+  await expect(open.getByRole('link', { name: 'Log a brew' })).toHaveAttribute(
+    'href',
+    '/brews',
+  )
+})
+
 test('an off-Shelf coffee is still loggable, and the new brew reads straight away', async ({
   page,
 }) => {

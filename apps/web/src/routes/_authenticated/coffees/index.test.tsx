@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestProviders } from '@/test/providers'
 import { makeCoffee } from '@/test/factories'
-import { trpcSuccess } from '@/test/trpc-response'
+import { trpcBatchSuccess } from '@/test/trpc-response'
 import { Coffee } from './index'
 import type * as ReactRouter from '@tanstack/react-router'
 
@@ -339,9 +339,14 @@ describe('Coffees page', () => {
     queryClient.setQueryData(trpc.coffee.getAll.queryKey(), [
       makeCoffeeRow({ id: 'cf1', name: 'Ethiopia Guji' }),
     ])
-    // The confirmation fetches this coffee's brew count when it opens.
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-      Promise.resolve(trpcSuccess(3)),
+    // The confirmation fetches this coffee's brew count when it opens; the
+    // page also reads the Shelf on mount.
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      Promise.resolve(
+        trpcBatchSuccess(input, (procedure) =>
+          procedure === 'coffee.shelf' ? null : 3,
+        ),
+      ),
     )
 
     render(<Coffee />, { wrapper: Wrapper })
@@ -368,5 +373,69 @@ describe('Coffees page', () => {
       await dialog.findByRole('button', { name: 'Delete coffee and 3 brews' }),
     ).toBeTruthy()
     expect(region.className).toContain('grid-rows-[0fr]')
+  })
+})
+
+describe('Coffees page Shelf', () => {
+  const renderWithShelf = (
+    shelf: { size: number; coffeeIds: Array<string>; total: number } | null,
+    rows = [
+      makeCoffeeRow({ id: 'on', name: 'On Shelf' }),
+      makeCoffeeRow({ id: 'off', name: 'Off Shelf' }),
+    ],
+  ) => {
+    const { queryClient, trpc, Wrapper } = createTestProviders()
+    queryClient.setQueryData(trpc.coffee.getAll.queryKey(), rows)
+    queryClient.setQueryData(trpc.coffee.shelf.queryKey(), shelf)
+    render(<Coffee />, { wrapper: Wrapper })
+  }
+
+  it('says how full a Free Shelf is, without a Pro cue below capacity', () => {
+    renderWithShelf({ size: 5, coffeeIds: ['on', 'off', 'b'], total: 3 })
+
+    const count = screen.getByText('3 of 5 on your Shelf').parentElement!
+    expect(within(count).queryByRole('link', { name: 'See Pro' })).toBeNull()
+  })
+
+  it('offers Pro once the Shelf is full', () => {
+    renderWithShelf({
+      size: 5,
+      coffeeIds: ['on', 'off', 'b', 'c', 'd'],
+      total: 6,
+    })
+
+    const count = screen.getByText('5 of 5 on your Shelf').parentElement!
+    expect(
+      within(count).getByRole('link', { name: 'See Pro' }).getAttribute('href'),
+    ).toBe('/pricing')
+  })
+
+  it('shows no Shelf on a Plan that holds the whole library', () => {
+    renderWithShelf(null)
+
+    expect(screen.queryByText(/on your Shelf/)).toBeNull()
+  })
+
+  it('tells an off-Shelf Coffee its past is Sealed and keeps logging first', () => {
+    renderWithShelf({ size: 1, coffeeIds: ['on'], total: 2 })
+    const table = within(screen.getByRole('table'))
+
+    fireEvent.click(table.getByText('Off Shelf').closest('tr')!)
+    const off = within(detailRegionFor('Off Shelf'))
+    expect(
+      off.getByText(
+        'This Coffee is off your Shelf. New brews stay readable — earlier ones are Sealed until you upgrade.',
+      ),
+    ).toBeTruthy()
+    const links = off.getAllByRole('link')
+    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Log a brew', '/brews'],
+      ['See Pro', '/pricing'],
+    ])
+
+    fireEvent.click(table.getByText('On Shelf').closest('tr')!)
+    expect(
+      within(detailRegionFor('On Shelf')).queryByText(/off your Shelf/),
+    ).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { planLimits } from '@coffee-companion/api/lib/plan'
 import { setAnalyticsClient } from '@/lib/analytics'
@@ -9,7 +9,10 @@ import type * as ReactRouter from '@tanstack/react-router'
 const mocks = vi.hoisted(() => ({
   identify: vi.fn(),
   setSentryUser: vi.fn(),
+  toast: vi.fn(),
 }))
+
+vi.mock('sonner', () => ({ toast: mocks.toast }))
 
 vi.mock('@/lib/sentry-client', () => ({
   setSentryUser: mocks.setSentryUser,
@@ -30,6 +33,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
       }),
     }),
     Outlet: () => null,
+    useLocation: () => '/coffees',
   }
 })
 
@@ -94,5 +98,55 @@ describe('AuthenticatedLayout identify-on-boot', () => {
     render(<AuthenticatedLayout />, { wrapper: Wrapper })
 
     expect(mocks.identify).toHaveBeenCalledWith('user_123', { plan: 'pro' })
+  })
+})
+
+describe('AuthenticatedLayout first Seal toast', () => {
+  const SEAL_TOAST =
+    'Your Shelf keeps your 5 most-recently-brewed Coffees. Older history Seals; you can still brew and log.'
+  const free = {
+    plan: 'free' as const,
+    limits: planLimits.free,
+    renewalFailing: false,
+    subscription: null,
+    grant: null,
+    endedGrant: null,
+  }
+
+  beforeEach(() => {
+    mocks.toast.mockClear()
+    mocks.setSentryUser.mockReturnValue(Promise.resolve())
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    setAnalyticsClient(undefined)
+  })
+
+  const renderWithShelf = (shelf: {
+    size: number
+    coffeeIds: Array<string>
+    total: number
+  }) => {
+    const { queryClient, trpc, Wrapper } = renderLayout()
+    queryClient.setQueryData(trpc.plan.current.queryKey(), free)
+    queryClient.setQueryData(trpc.coffee.shelf.queryKey(), shelf)
+    return render(<AuthenticatedLayout />, { wrapper: Wrapper })
+  }
+
+  it('says once that a Coffee fell off the Shelf and logging continues', async () => {
+    const shelf = { size: 5, coffeeIds: ['a', 'b', 'c', 'd', 'e'], total: 6 }
+    renderWithShelf(shelf).unmount()
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(SEAL_TOAST))
+
+    renderWithShelf(shelf)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(mocks.toast).toHaveBeenCalledTimes(1)
+  })
+
+  it('says nothing while every Coffee is on the Shelf', async () => {
+    renderWithShelf({ size: 5, coffeeIds: ['a', 'b', 'c', 'd', 'e'], total: 5 })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(mocks.toast).not.toHaveBeenCalled()
   })
 })

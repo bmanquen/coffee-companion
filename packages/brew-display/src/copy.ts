@@ -1,1 +1,1 @@
-export const SEALED_SHOT = 'Sealed — Subscribe to Pro to read this brew'
+export const SEALED_SHOT = 'Sealed — upgrade to Pro to reopen history.'
