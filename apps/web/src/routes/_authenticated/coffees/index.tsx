@@ -15,7 +15,11 @@ import { CoffeeIcon, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { formatOriginNames } from '@/components/coffees/format-coffee-origins'
 import { CoffeeDetails } from '@/components/coffees/coffee-details'
-import { OffShelfBanner, ShelfCount } from '@/components/coffees/shelf-notice'
+import {
+  OffShelfBadge,
+  OffShelfBanner,
+  ShelfCount,
+} from '@/components/coffees/shelf-notice'
 import {
   DataTable,
   expanderColumn,
@@ -72,6 +76,18 @@ type CoffeeRow = {
 
 const columnHelper = createColumnHelper<AppFeatures, CoffeeRow>()
 
+function CoffeeNameCell({ row }: CellContext<AppFeatures, CoffeeRow, unknown>) {
+  const trpc = useTRPC()
+  const { data: shelf } = useQuery(trpc.coffee.shelf.queryOptions())
+  const coffee = row.original
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      {coffee.name}
+      {shelf && !shelf.coffeeIds.includes(coffee.id) && <OffShelfBadge />}
+    </span>
+  )
+}
+
 function CoffeeActionsCell({
   row,
 }: CellContext<AppFeatures, CoffeeRow, unknown>) {
@@ -121,6 +137,7 @@ function CoffeeActionsCell({
 const columns = columnHelper.columns([
   columnHelper.accessor('name', {
     header: 'Name',
+    cell: CoffeeNameCell,
     meta: { cardTitle: true },
   }),
   columnHelper.accessor((row) => row.roaster?.name ?? '', {

@@ -393,7 +393,8 @@ describe('Coffees page Shelf', () => {
   it('says how full a Free Shelf is, without a Pro cue below capacity', () => {
     renderWithShelf({ size: 5, coffeeIds: ['on', 'off', 'b'], total: 3 })
 
-    const count = screen.getByText('3 of 5 on your Shelf').parentElement!
+    const count = screen.getByRole('group', { name: 'Your Shelf' })
+    expect(within(count).getByText('3 of 5 on your Shelf')).toBeTruthy()
     expect(within(count).queryByRole('link', { name: 'See Pro' })).toBeNull()
   })
 
@@ -404,10 +405,21 @@ describe('Coffees page Shelf', () => {
       total: 6,
     })
 
-    const count = screen.getByText('5 of 5 on your Shelf').parentElement!
+    const count = screen.getByRole('group', { name: 'Your Shelf' })
+    expect(within(count).getByText('5 of 5 on your Shelf')).toBeTruthy()
     expect(
       within(count).getByRole('link', { name: 'See Pro' }).getAttribute('href'),
     ).toBe('/pricing')
+  })
+
+  it('marks which Coffees are off the Shelf without opening them', () => {
+    renderWithShelf({ size: 1, coffeeIds: ['on'], total: 2 })
+    const table = within(screen.getByRole('table'))
+
+    const offRow = table.getByText('Off Shelf').closest('tr')!
+    expect(within(offRow).getByText('Off your Shelf')).toBeTruthy()
+    const onRow = table.getByText('On Shelf').closest('tr')!
+    expect(within(onRow).queryByText('Off your Shelf')).toBeNull()
   })
 
   it('shows no Shelf on a Plan that holds the whole library', () => {

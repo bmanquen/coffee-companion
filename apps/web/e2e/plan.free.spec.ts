@@ -95,11 +95,15 @@ test('the coffee library says the Shelf is full and why an off-Shelf coffee read
 }) => {
   await page.goto('/coffees')
 
-  const count = page.getByText('5 of 5 on your Shelf')
-  await expect(count).toBeVisible()
+  const shelf = page.getByRole('group', { name: 'Your Shelf' })
+  await expect(shelf.getByText('5 of 5 on your Shelf')).toBeVisible()
+  await expect(shelf.getByRole('link', { name: 'See Pro' })).toHaveAttribute(
+    'href',
+    '/pricing',
+  )
   await expect(
-    count.locator('..').getByRole('link', { name: 'See Pro' }),
-  ).toHaveAttribute('href', '/pricing')
+    rowFor(page, OFF_SHELF_DIALED_IN_COFFEE.name).getByText('Off your Shelf'),
+  ).toBeVisible()
 
   const table = await expandRow(page, OFF_SHELF_DIALED_IN_COFFEE.name)
   const open = table.locator('.opacity-100')

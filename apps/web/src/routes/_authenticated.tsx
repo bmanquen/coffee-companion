@@ -12,7 +12,10 @@ import BottomNav from '@/components/BottomNav'
 import MobileHeader from '@/components/MobileHeader'
 import Navigation from '@/components/Navigation'
 import { RenewalFailedNotice } from '@/components/renewal-failed-notice'
-import { sealToastCopy } from '@/components/coffees/shelf-notice'
+import {
+  SEAL_TOAST_TITLE,
+  sealToastCopy,
+} from '@/components/coffees/shelf-notice'
 import { identifyUser, identityFrom } from '@/lib/analytics'
 import { authClient } from '@/lib/auth-client'
 import { isPendingDeletion } from '@/lib/pending-deletion'
@@ -96,7 +99,10 @@ export function AuthenticatedLayout() {
       if (localStorage.getItem(SEAL_TOAST_SEEN)) return
       localStorage.setItem(SEAL_TOAST_SEEN, '1')
     } catch {}
-    toast(sealToastCopy(shelf.size))
+    toast(SEAL_TOAST_TITLE, {
+      description: sealToastCopy(shelf.size),
+      classNames: { title: 'font-semibold!' },
+    })
   }, [shelf])
 
   return (

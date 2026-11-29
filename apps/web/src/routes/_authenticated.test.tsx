@@ -102,8 +102,14 @@ describe('AuthenticatedLayout identify-on-boot', () => {
 })
 
 describe('AuthenticatedLayout first Seal toast', () => {
-  const SEAL_TOAST =
-    'Your Shelf keeps your 5 most-recently-brewed Coffees. Older history Seals; you can still brew and log.'
+  const SEAL_TOAST = [
+    'A Coffee moved off your Shelf',
+    {
+      description:
+        'Your Shelf keeps your 5 most-recently-brewed Coffees. Older history Seals; you can still brew and log.',
+      classNames: { title: 'font-semibold!' },
+    },
+  ]
   const free = {
     plan: 'free' as const,
     limits: planLimits.free,
@@ -137,7 +143,7 @@ describe('AuthenticatedLayout first Seal toast', () => {
   it('says once that a Coffee fell off the Shelf and logging continues', async () => {
     const shelf = { size: 5, coffeeIds: ['a', 'b', 'c', 'd', 'e'], total: 6 }
     renderWithShelf(shelf).unmount()
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(SEAL_TOAST))
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(...SEAL_TOAST))
 
     renderWithShelf(shelf)
     await new Promise((resolve) => setTimeout(resolve, 0))
@@ -163,7 +169,9 @@ describe('AuthenticatedLayout first Seal toast', () => {
         coffeeIds: ['a', 'b', 'c', 'd', 'e'],
         total: 6,
       })
-      await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(SEAL_TOAST))
+      await waitFor(() =>
+        expect(mocks.toast).toHaveBeenCalledWith(...SEAL_TOAST),
+      )
     } finally {
       vi.restoreAllMocks()
     }
