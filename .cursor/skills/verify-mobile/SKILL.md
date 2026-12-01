@@ -179,9 +179,9 @@ That first refuses (exit `2`) if `emulator-5554` is now a different AVD than the
 
 ### Drive the iOS Simulator
 
-macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven with `flows/browse-coffees.yaml` on Xcode 27.3 and an iPhone 17 simulator (iOS 26.5). The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
+macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 2.13.0. That run covered a fresh install (`had-app` 0) and a rerun over an installed, signed-in copy (`had-app` 1). The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
 
-Run every step from the repository root, and run Metro (step 4) in its own terminal. `<persona>` is the e2e user the flow expects: `browse-coffees.yaml` needs `e2e-user-free`, since `e2e-user-with-data` holds a Grant and nothing is Sealed for it.
+Run every step from the repository root, and run Metro (step 4) in its own terminal. Steps 3, 5, 6 and 7 keep their state in files under `/tmp/cc-ios`, so each can run in a fresh shell. `<persona>` is the e2e user the flow expects: `browse-coffees.yaml` needs `e2e-user-free`, since `e2e-user-with-data` holds a Grant and nothing is Sealed for it.
 
 1. **Web API.** Start it as `launch-device` does, but with the web skill directly. The simulator shares the Mac's loopback, so `127.0.0.1:3910` needs no `adb reverse`:
 
@@ -194,9 +194,11 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    The API can also run on another machine (such as a Linux orb with its Postgres) with port 3910 forwarded to the Mac's loopback. Check the persona before driving: `curl -s -H 'Cookie: e2e_auth=<persona>' -H 'x-e2e-auth: <persona>' http://127.0.0.1:3910/api/auth/get-session` must name that persona.
 
 2. **Native project.** `pnpm install --frozen-lockfile`, then `(cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios)`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
-3. **Build with ad-hoc signing.** Pick a simulator from `xcrun simctl list devices available` and set `UDID=<its id>` in this shell, since every later step uses it. Then:
+3. **Build with ad-hoc signing.** Pick a simulator from `xcrun simctl list devices available`, then:
 
    ```bash
+   mkdir -p /tmp/cc-ios && echo <its id> > /tmp/cc-ios/udid
+   UDID=$(cat /tmp/cc-ios/udid)
    (cd apps/mobile/ios && xcodebuild -workspace CoffeeCompanion.xcworkspace -scheme CoffeeCompanion \
      -configuration Debug -sdk iphonesimulator -destination "id=$UDID" \
      -derivedDataPath /tmp/cc-ios-build \
@@ -210,13 +212,18 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 5. **Install and open.**
 
    ```bash
-   xcrun simctl boot "$UDID"
+   UDID=$(cat /tmp/cc-ios/udid)
+   # Boots only if needed, and waits until the simulator is ready.
+   xcrun simctl bootstatus "$UDID" -b
    # Record whether the app was already here, so teardown leaves a developer's copy alone.
    # HAD_APP stays unset if listapps itself fails: stop there instead of installing.
    unset HAD_APP
    apps=$(xcrun simctl listapps "$UDID") &&
      { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
    if [ -n "${HAD_APP-}" ]; then
+     echo "$HAD_APP" > /tmp/cc-ios/had-app
+     # A running copy would be brought forward instead of the new build.
+     xcrun simctl terminate "$UDID" dev.offbyonelabs.coffeecompanion 2>/dev/null || true
      xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app &&
        xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion &&
        xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'
@@ -227,8 +234,23 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The block installs nothing unless `listapps` succeeded. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
 
-6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`, then `export JAVA_HOME=$(brew --prefix openjdk@17)` and, as a separate command, `export PATH=$JAVA_HOME/bin:$PATH`). Run `maestro --device "$UDID" test --debug-output <dir> .cursor/skills/verify-mobile/flows/<flow>.yaml`. The flow passes only when `maestro` exits `0`. A failed flow still writes a log and screenshots, so do not treat them as proof. `takeScreenshot` files land under `<dir>/.maestro/tests/<timestamp>/<flow>/takeScreenshot/`. Copy them, with the Maestro log, into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. For a video, start `xcrun simctl io "$UDID" recordVideo --codec=h264 --force <file>.mp4 &` before the flow and stop it with `kill -INT`.
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent: `[ "${HAD_APP-}" = 0 ] && xcrun simctl uninstall "$UDID" dev.offbyonelabs.coffeecompanion`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`). Run it from a scratch directory: Maestro 1.x (the Android tier assumes 1.40.3) writes `takeScreenshot` files to the directory it runs in, and newer versions write them under `--debug-output`. The `find` below covers both. On iOS, use Maestro 2.x for `browse-coffees.yaml`: 1.40.3 fails every assertion that combines `id: brew-summary` with `text:`, even with the text on screen, while `id` or `text` alone pass. The recording is optional.
+
+   ```bash
+   UDID=$(cat /tmp/cc-ios/udid)
+   export JAVA_HOME=$(brew --prefix openjdk@17)
+   export PATH=$JAVA_HOME/bin:$PATH
+   rm -rf /tmp/cc-ios/maestro && mkdir -p /tmp/cc-ios/maestro
+   xcrun simctl io "$UDID" recordVideo --codec=h264 --force /tmp/cc-ios/maestro/<flow>.mp4 & VIDEO_PID=$!
+   (cd /tmp/cc-ios/maestro && maestro --device "$UDID" test --debug-output debug "$OLDPWD/.cursor/skills/verify-mobile/flows/<flow>.yaml")
+   echo "maestro exit $?"
+   kill -INT "$VIDEO_PID"; wait "$VIDEO_PID"
+   find /tmp/cc-ios/maestro/ -name '*.png'
+   ```
+
+   The flow passes only when `maestro exit 0` prints. A failed flow still writes a log and screenshots, so do not treat them as proof. Copy the PNGs, `maestro.log` from under `debug/` and the video into `artifacts/<runId>/<flow>/`, because nothing does that on iOS.
+
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent: `[ "$(cat /tmp/cc-ios/had-app 2>/dev/null)" = 0 ] && xcrun simctl uninstall "$(cat /tmp/cc-ios/udid)" dev.offbyonelabs.coffeecompanion`, then `rm -rf /tmp/cc-ios`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
