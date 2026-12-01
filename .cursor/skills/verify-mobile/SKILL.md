@@ -216,14 +216,14 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    # Boots only if needed, and waits until the simulator is ready.
    xcrun simctl bootstatus "$UDID" -b
    # Record whether the app was already here, so teardown leaves a developer's copy alone.
-   # Rerunning this step before teardown keeps the first record for this simulator.
-   # A record for another simulator is dropped, and HAD_APP stays unset if listapps
-   # fails, so a failed check leaves teardown nothing to act on.
+   # Rerunning this step before teardown keeps the first record. A record for
+   # another simulator means its teardown is still owed, so this step refuses to
+   # switch. HAD_APP stays unset if listapps fails, so nothing is installed.
    unset HAD_APP REC_UDID REC_HAD
-   if read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app 2>/dev/null && [ "$REC_UDID" = "$UDID" ]; then
-     HAD_APP=$REC_HAD
+   if read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app 2>/dev/null; then
+     if [ "$REC_UDID" = "$UDID" ]; then HAD_APP=$REC_HAD
+     else echo "Step 5 last ran on $REC_UDID; run step 7 before switching simulators." >&2; fi
    else
-     rm -f /tmp/cc-ios/had-app
      apps=$(xcrun simctl listapps "$UDID") &&
        { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
      # Keep the simulator with the flag, so teardown acts on the one checked here.
@@ -236,11 +236,11 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
        xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion &&
        xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'
    else
-     echo "simctl listapps failed; not installing. Stop here." >&2
+     echo "Not installing. Stop here." >&2
    fi
    ```
 
-   The block installs nothing unless `listapps` succeeded or an earlier run of this step already recorded this simulator. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
+   The block installs nothing unless `listapps` succeeded or an earlier run of this step already recorded this simulator. It also installs nothing while a record for another simulator is waiting for teardown. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
 
 6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`). Run it from a scratch directory: Maestro 1.x (the Android tier assumes 1.40.3) writes `takeScreenshot` files to the directory it runs in, and newer versions write them under `--debug-output`. The `find` below covers both. On iOS, Maestro 1.40.3 does not reliably match `id:` combined with `text:`, even with that text on screen, so flows match by `text:` with `childOf:` or by `text:` alone. The recording is optional.
 
