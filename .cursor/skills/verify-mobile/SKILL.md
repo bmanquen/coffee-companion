@@ -227,7 +227,8 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
      apps=$(xcrun simctl listapps "$UDID") &&
        { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
      # Keep the simulator with the flag, so teardown acts on the one checked here.
-     [ -z "${HAD_APP-}" ] || echo "$UDID $HAD_APP" > /tmp/cc-ios/had-app
+     # Without that record teardown could not undo the install, so skip it.
+     [ -z "${HAD_APP-}" ] || echo "$UDID $HAD_APP" > /tmp/cc-ios/had-app || unset HAD_APP
    fi
    if [ -n "${HAD_APP-}" ]; then
      # A running copy would be brought forward instead of the new build.
