@@ -216,6 +216,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    # Boots only if needed, and waits until the simulator is ready.
    xcrun simctl bootstatus "$UDID" -b
    # Record whether the app was already here, so teardown leaves a developer's copy alone.
+   # listapps quotes each bundle ID, so the quotes keep a .debug variant from matching.
    # Rerunning this step before teardown keeps the first record. A record for
    # another simulator means its teardown is still owed, so this step refuses to
    # switch. HAD_APP stays unset if listapps fails, so nothing is installed.
@@ -225,7 +226,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
      else echo "Step 5 last ran on $REC_UDID; run step 7 before switching simulators." >&2; fi
    else
      apps=$(xcrun simctl listapps "$UDID") &&
-       { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
+       { grep -qF '"dev.offbyonelabs.coffeecompanion"' <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
      # Keep the simulator with the flag, so teardown acts on the one checked here.
      # Without that record teardown could not undo the install, so skip it.
      [ -z "${HAD_APP-}" ] || echo "$UDID $HAD_APP" > /tmp/cc-ios/had-app || unset HAD_APP
@@ -259,7 +260,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The flow passes only when `maestro exit 0` prints. A failed flow still writes a log and screenshots, so do not treat them as proof. Copy the PNGs, `maestro.log` from under `debug/` and the video into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. Write `proof.json` there as well, with the fields `drive-device` records: `feature` (the flow), `runId`, `harness: "maestro"`, `identity` (the persona), `platformsDriven: ["ios"]`, `simulator` (the UDID), `capturedAt`, and `artifacts` (the copied files).
 
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `unset REC_UDID REC_HAD; read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion || { apps=$(xcrun simctl listapps "$REC_UDID") && ! grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps"; }; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A failed uninstall still clears the record when `listapps` confirms the app is gone, as after a failed install in step 5. A copy that was already there keeps its data, but step 5 replaced its build. If step 1 used an API on another machine, run that cleanup there instead, and stop any port forward this run started. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `unset REC_UDID REC_HAD; read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion || { apps=$(xcrun simctl listapps "$REC_UDID") && ! grep -qF '"dev.offbyonelabs.coffeecompanion"' <<<"$apps"; }; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A failed uninstall still clears the record when `listapps` confirms the app is gone, as after a failed install in step 5. A copy that was already there keeps its data, but step 5 replaced its build. If step 1 used an API on another machine, run that cleanup there instead, and stop any port forward this run started. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
