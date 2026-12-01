@@ -194,7 +194,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    The API can also run on another machine (such as a Linux orb with its Postgres) with port 3910 forwarded to the Mac's loopback. Check the persona before driving: `curl -s -H 'Cookie: e2e_auth=<persona>' -H 'x-e2e-auth: <persona>' http://127.0.0.1:3910/api/auth/get-session` must name that persona.
 
 2. **Native project.** `pnpm install --frozen-lockfile`, then `(cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios)`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
-3. **Build with ad-hoc signing.** Pick a simulator UDID from `xcrun simctl list devices available`, then:
+3. **Build with ad-hoc signing.** Pick a simulator from `xcrun simctl list devices available` and set `UDID=<its id>` in this shell, since every later step uses it. Then:
 
    ```bash
    (cd apps/mobile/ios && xcodebuild -workspace CoffeeCompanion.xcworkspace -scheme CoffeeCompanion \
@@ -211,6 +211,8 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    ```bash
    xcrun simctl boot "$UDID"
+   # Record whether the app was already here, so teardown leaves a developer's copy alone.
+   xcrun simctl get_app_container "$UDID" dev.offbyonelabs.coffeecompanion >/dev/null 2>&1 && HAD_APP=1 || HAD_APP=0
    xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app
    xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion
    xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'
@@ -218,8 +220,8 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`.
 
-6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`, then `export JAVA_HOME=$(brew --prefix openjdk@17)` and, as a separate command, `export PATH=$JAVA_HOME/bin:$PATH`). Run `maestro --device "$UDID" test --debug-output <dir> .cursor/skills/verify-mobile/flows/<flow>.yaml`. `takeScreenshot` files land under `<dir>/.maestro/tests/<timestamp>/<flow>/takeScreenshot/`. Copy them, with the Maestro log, into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. For a video, start `xcrun simctl io "$UDID" recordVideo --codec=h264 --force <file>.mp4 &` before the flow and stop it with `kill -INT`.
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and `xcrun simctl uninstall "$UDID" dev.offbyonelabs.coffeecompanion` if you installed it. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`, then `export JAVA_HOME=$(brew --prefix openjdk@17)` and, as a separate command, `export PATH=$JAVA_HOME/bin:$PATH`). Run `maestro --device "$UDID" test --debug-output <dir> .cursor/skills/verify-mobile/flows/<flow>.yaml`. The flow passes only when `maestro` exits `0`. A failed flow still writes a log and screenshots, so do not treat them as proof. `takeScreenshot` files land under `<dir>/.maestro/tests/<timestamp>/<flow>/takeScreenshot/`. Copy them, with the Maestro log, into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. For a video, start `xcrun simctl io "$UDID" recordVideo --codec=h264 --force <file>.mp4 &` before the flow and stop it with `kill -INT`.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 found none: `[ "$HAD_APP" = 0 ] && xcrun simctl uninstall "$UDID" dev.offbyonelabs.coffeecompanion`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
