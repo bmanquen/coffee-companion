@@ -3,7 +3,9 @@ appId: dev.offbyonelabs.coffeecompanion
 # the seed gives these Coffees random ids. Use childOf, not id plus text: on iOS
 # a row merges its text into one label, and Maestro 1.40.3 never matches that
 # label when id and text are combined. Names match as a prefix, since 2.x does
-# not expose the name as its own child.
+# not expose the name as its own child. Exclusions look inside coffee-list:
+# childOf resolves to one parent, so a coffee-row parent would only check the
+# first row.
 # Signed in as e2e-user-free (EXPO_PUBLIC_E2E_USER), whose Sumatra Lintong is
 # off the Free Shelf, so its seeded Shot is Sealed. Starts on sign-in-screen.
 ---
@@ -38,7 +40,7 @@ appId: dev.offbyonelabs.coffeecompanion
     notVisible:
       text: "Kenya Nyeri.*"
       childOf:
-        id: "coffee-row-.*"
+        id: coffee-list
     timeout: 10000
 - takeScreenshot: coffees-search
 - tapOn:
@@ -70,7 +72,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - assertNotVisible:
     text: "Kenya Nyeri.*"
     childOf:
-      id: "coffee-row-.*"
+      id: coffee-list
 - tapOn:
     id: coffee-search
 - eraseText: 20
@@ -89,7 +91,7 @@ appId: dev.offbyonelabs.coffeecompanion
     notVisible:
       text: "Sumatra Lintong.*"
       childOf:
-        id: "coffee-row-.*"
+        id: coffee-list
     timeout: 10000
 - tapOn:
     text: "Kenya Nyeri.*"

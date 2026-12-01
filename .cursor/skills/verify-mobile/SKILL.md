@@ -222,7 +222,8 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    apps=$(xcrun simctl listapps "$UDID") &&
      { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
    if [ -n "${HAD_APP-}" ]; then
-     echo "$HAD_APP" > /tmp/cc-ios/had-app
+     # Keep the simulator with the flag, so teardown acts on the one checked here.
+     echo "$UDID $HAD_APP" > /tmp/cc-ios/had-app
      # A running copy would be brought forward instead of the new build.
      xcrun simctl terminate "$UDID" dev.offbyonelabs.coffeecompanion 2>/dev/null || true
      xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app &&
@@ -251,7 +252,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The flow passes only when `maestro exit 0` prints. A failed flow still writes a log and screenshots, so do not treat them as proof. Copy the PNGs, `maestro.log` from under `debug/` and the video into `artifacts/<runId>/<flow>/`, because nothing does that on iOS.
 
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `{ [ "$(cat /tmp/cc-ios/had-app 2>/dev/null)" != 0 ] || xcrun simctl uninstall "$(cat /tmp/cc-ios/udid)" dev.offbyonelabs.coffeecompanion; } && rm -rf /tmp/cc-ios`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
