@@ -179,7 +179,7 @@ That first refuses (exit `2`) if `emulator-5554` is now a different AVD than the
 
 ### Drive the iOS Simulator
 
-macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 1.40.3 and 2.13.0. Those runs covered a fresh install (`had-app` 0), a rerun over an installed, signed-in copy (`had-app` 1), a failed `listapps` with a stale record left behind, and a failed uninstall that keeps the record. The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
+macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 1.40.3 and 2.13.0. Those runs covered a fresh install (`had-app` 0), a rerun over an installed, signed-in copy (`had-app` 1), a failed `listapps`, and a failed uninstall that keeps the record. The later step 5 and 7 guards (reusing a record, refusing to switch simulators, a failed record write, a failed install) were checked only with a stubbed `xcrun`. The flow's `childOf` selectors have not been rerun on Android. The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
 
 Run every step from the repository root, and run Metro (step 4) in its own terminal. Steps 3, 5, 6 and 7 keep their state in files under `/tmp/cc-ios`, so each can run in a fresh shell. `<persona>` is the e2e user the flow expects: `browse-coffees.yaml` needs `e2e-user-free`, since `e2e-user-with-data` holds a Grant and nothing is Sealed for it.
 
@@ -220,7 +220,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    # another simulator means its teardown is still owed, so this step refuses to
    # switch. HAD_APP stays unset if listapps fails, so nothing is installed.
    unset HAD_APP REC_UDID REC_HAD
-   if read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app 2>/dev/null; then
+   if [ -f /tmp/cc-ios/had-app ] && read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; then
      if [ "$REC_UDID" = "$UDID" ]; then HAD_APP=$REC_HAD
      else echo "Step 5 last ran on $REC_UDID; run step 7 before switching simulators." >&2; fi
    else
@@ -259,7 +259,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The flow passes only when `maestro exit 0` prints. A failed flow still writes a log and screenshots, so do not treat them as proof. Copy the PNGs, `maestro.log` from under `debug/` and the video into `artifacts/<runId>/<flow>/`, because nothing does that on iOS.
 
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `unset REC_UDID REC_HAD; read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `unset REC_UDID REC_HAD; read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion || { apps=$(xcrun simctl listapps "$REC_UDID") && ! grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps"; }; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A failed uninstall still clears the record when `listapps` confirms the app is gone, as after a failed install in step 5. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
