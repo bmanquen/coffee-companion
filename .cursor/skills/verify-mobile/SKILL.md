@@ -179,7 +179,7 @@ That first refuses (exit `2`) if `emulator-5554` is now a different AVD than the
 
 ### Drive the iOS Simulator
 
-macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 2.13.0. That run covered a fresh install (`had-app` 0) and a rerun over an installed, signed-in copy (`had-app` 1). The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
+macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 1.40.3 and 2.13.0. Those runs covered a fresh install (`had-app` 0), a rerun over an installed, signed-in copy (`had-app` 1), a failed `listapps` with a stale record left behind, and a failed uninstall that keeps the record. The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
 
 Run every step from the repository root, and run Metro (step 4) in its own terminal. Steps 3, 5, 6 and 7 keep their state in files under `/tmp/cc-ios`, so each can run in a fresh shell. `<persona>` is the e2e user the flow expects: `browse-coffees.yaml` needs `e2e-user-free`, since `e2e-user-with-data` holds a Grant and nothing is Sealed for it.
 
@@ -217,7 +217,8 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    xcrun simctl bootstatus "$UDID" -b
    # Record whether the app was already here, so teardown leaves a developer's copy alone.
    # HAD_APP stays unset if listapps itself fails: stop there instead of installing.
-   unset HAD_APP
+   # Clear any record a past run left, so a failed check leaves teardown nothing to act on.
+   unset HAD_APP; rm -f /tmp/cc-ios/had-app
    apps=$(xcrun simctl listapps "$UDID") &&
      { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
    if [ -n "${HAD_APP-}" ]; then
@@ -234,7 +235,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The block installs nothing unless `listapps` succeeded. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
 
-6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`). Run it from a scratch directory: Maestro 1.x (the Android tier assumes 1.40.3) writes `takeScreenshot` files to the directory it runs in, and newer versions write them under `--debug-output`. The `find` below covers both. On iOS, use Maestro 2.x for `browse-coffees.yaml`: 1.40.3 fails every assertion that combines `id: brew-summary` with `text:`, even with the text on screen, while `id` or `text` alone pass. The recording is optional.
+6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`). Run it from a scratch directory: Maestro 1.x (the Android tier assumes 1.40.3) writes `takeScreenshot` files to the directory it runs in, and newer versions write them under `--debug-output`. The `find` below covers both. On iOS, Maestro 1.40.3 does not reliably match `id:` combined with `text:`, even with that text on screen, so flows match by `text:` with `childOf:` or by `text:` alone. The recording is optional.
 
    ```bash
    UDID=$(cat /tmp/cc-ios/udid)
@@ -250,7 +251,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The flow passes only when `maestro exit 0` prints. A failed flow still writes a log and screenshots, so do not treat them as proof. Copy the PNGs, `maestro.log` from under `debug/` and the video into `artifacts/<runId>/<flow>/`, because nothing does that on iOS.
 
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent: `[ "$(cat /tmp/cc-ios/had-app 2>/dev/null)" = 0 ] && xcrun simctl uninstall "$(cat /tmp/cc-ios/udid)" dev.offbyonelabs.coffeecompanion`, then `rm -rf /tmp/cc-ios`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `{ [ "$(cat /tmp/cc-ios/had-app 2>/dev/null)" != 0 ] || xcrun simctl uninstall "$(cat /tmp/cc-ios/udid)" dev.offbyonelabs.coffeecompanion; } && rm -rf /tmp/cc-ios`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
