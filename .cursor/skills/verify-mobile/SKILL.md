@@ -209,7 +209,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    The step is done when the log ends with `** BUILD SUCCEEDED **` and `/tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app` exists. Sign ad hoc (`CODE_SIGN_IDENTITY=-`). Do not turn signing off: a `CODE_SIGNING_ALLOWED=NO` build installs and launches, but tapping `e2e-sign-in` fails with `ERR_KEY_CHAIN … A required entitlement isn't present` in the Metro log, because `expo-secure-store` needs the keychain entitlement that signing embeds.
 
 4. **Metro as the persona.** In its own terminal: `cd apps/mobile && CI=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:3910 EXPO_PUBLIC_E2E_USER=<persona> pnpm exec expo start --dev-client --port 8081 --clear`. A `.env.development.local` setting another `EXPO_PUBLIC_E2E_USER` wins over the shell (see Launch the Android device tier). Confirm that `/apps/mobile/index.bundle?platform=ios&dev=true&minify=false&lazy=false` mentions both `http://127.0.0.1:3910` and the persona.
-5. **Install and open.** If the simulator already has the app, this replaces its build; its data stays. To keep a developer's build, pick another simulator in step 3 before running this.
+5. **Install and open.** If the simulator already has the app, this replaces its build; its data stays. To keep a developer's build, pick another simulator in step 3 before running this. From here until step 7 finishes, the run holds this simulator: install nothing else on it, and if a run stopped early, run step 7 before anyone reuses the simulator. Teardown trusts the record step 5 wrote, so it would uninstall a build installed in between.
 
    ```bash
    UDID=$(cat /tmp/cc-ios/udid)
