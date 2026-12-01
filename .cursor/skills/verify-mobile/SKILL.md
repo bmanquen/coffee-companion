@@ -193,7 +193,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The API can also run on another machine (such as a Linux orb with its Postgres) with port 3910 forwarded to the Mac's loopback. Check the persona before driving: `curl -s -H 'Cookie: e2e_auth=<persona>' -H 'x-e2e-auth: <persona>' http://127.0.0.1:3910/api/auth/get-session` must name that persona.
 
-2. **Native project.** `pnpm install --frozen-lockfile`, then `(cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios)`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
+2. **Native project.** `pnpm install --frozen-lockfile`, then `(cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios)`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. The step is done when prebuild exits `0`, its log ends with `✔ Installed CocoaPods`, and `apps/mobile/ios/CoffeeCompanion.xcworkspace` exists. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
 3. **Build with ad-hoc signing.** Pick a simulator from `xcrun simctl list devices available`, then:
 
    ```bash
@@ -216,14 +216,20 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    # Boots only if needed, and waits until the simulator is ready.
    xcrun simctl bootstatus "$UDID" -b
    # Record whether the app was already here, so teardown leaves a developer's copy alone.
-   # HAD_APP stays unset if listapps itself fails: stop there instead of installing.
-   # Clear any record a past run left, so a failed check leaves teardown nothing to act on.
-   unset HAD_APP; rm -f /tmp/cc-ios/had-app
-   apps=$(xcrun simctl listapps "$UDID") &&
-     { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
-   if [ -n "${HAD_APP-}" ]; then
+   # Rerunning this step before teardown keeps the first record for this simulator.
+   # A record for another simulator is dropped, and HAD_APP stays unset if listapps
+   # fails, so a failed check leaves teardown nothing to act on.
+   unset HAD_APP REC_UDID REC_HAD
+   if read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app 2>/dev/null && [ "$REC_UDID" = "$UDID" ]; then
+     HAD_APP=$REC_HAD
+   else
+     rm -f /tmp/cc-ios/had-app
+     apps=$(xcrun simctl listapps "$UDID") &&
+       { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
      # Keep the simulator with the flag, so teardown acts on the one checked here.
-     echo "$UDID $HAD_APP" > /tmp/cc-ios/had-app
+     [ -z "${HAD_APP-}" ] || echo "$UDID $HAD_APP" > /tmp/cc-ios/had-app
+   fi
+   if [ -n "${HAD_APP-}" ]; then
      # A running copy would be brought forward instead of the new build.
      xcrun simctl terminate "$UDID" dev.offbyonelabs.coffeecompanion 2>/dev/null || true
      xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app &&
@@ -234,7 +240,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    fi
    ```
 
-   The block installs nothing unless `listapps` succeeded. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
+   The block installs nothing unless `listapps` succeeded or an earlier run of this step already recorded this simulator. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
 
 6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`). Run it from a scratch directory: Maestro 1.x (the Android tier assumes 1.40.3) writes `takeScreenshot` files to the directory it runs in, and newer versions write them under `--debug-output`. The `find` below covers both. On iOS, Maestro 1.40.3 does not reliably match `id:` combined with `text:`, even with that text on screen, so flows match by `text:` with `childOf:` or by `text:` alone. The recording is optional.
 
@@ -252,7 +258,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
 
    The flow passes only when `maestro exit 0` prints. A failed flow still writes a log and screenshots, so do not treat them as proof. Copy the PNGs, `maestro.log` from under `debug/` and the video into `artifacts/<runId>/<flow>/`, because nothing does that on iOS.
 
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `unset REC_UDID REC_HAD; read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
