@@ -212,16 +212,20 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    ```bash
    xcrun simctl boot "$UDID"
    # Record whether the app was already here, so teardown leaves a developer's copy alone.
-   xcrun simctl get_app_container "$UDID" dev.offbyonelabs.coffeecompanion >/dev/null 2>&1 && HAD_APP=1 || HAD_APP=0
+   # HAD_APP stays unset if listapps itself fails: stop there instead of installing.
+   unset HAD_APP
+   apps=$(xcrun simctl listapps "$UDID") &&
+     { grep -qF dev.offbyonelabs.coffeecompanion <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
+   [ -n "${HAD_APP-}" ] || echo "simctl listapps failed; stop" >&2
    xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app
    xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion
    xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'
    ```
 
-   On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`.
+   Run the `install` and later lines only when `HAD_APP` is `0` or `1`. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
 
 6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`, then `export JAVA_HOME=$(brew --prefix openjdk@17)` and, as a separate command, `export PATH=$JAVA_HOME/bin:$PATH`). Run `maestro --device "$UDID" test --debug-output <dir> .cursor/skills/verify-mobile/flows/<flow>.yaml`. The flow passes only when `maestro` exits `0`. A failed flow still writes a log and screenshots, so do not treat them as proof. `takeScreenshot` files land under `<dir>/.maestro/tests/<timestamp>/<flow>/takeScreenshot/`. Copy them, with the Maestro log, into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. For a video, start `xcrun simctl io "$UDID" recordVideo --codec=h264 --force <file>.mp4 &` before the flow and stop it with `kill -INT`.
-7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 found none: `[ "$HAD_APP" = 0 ] && xcrun simctl uninstall "$UDID" dev.offbyonelabs.coffeecompanion`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent: `[ "${HAD_APP-}" = 0 ] && xcrun simctl uninstall "$UDID" dev.offbyonelabs.coffeecompanion`. A copy that was already there keeps its data, but step 5 replaced its build. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 
