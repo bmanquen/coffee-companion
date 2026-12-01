@@ -24,9 +24,10 @@ Preconditions:
 - Drive is React Native Testing Library in-process with an injected session and a fake Coffees API. It does not call the live API.
 
 - **Search and open a Coffee.** Run `helpers/control drive coffees`. The drive taps `testID=tab-coffees`, types each searchable field into `testID=coffee-search`, opens `testID=coffee-row-coffee-lintong`, and reads the Brews on `testID=coffee-detail`. `tree.txt` must show `Sumatra Lintong`, `Indonesia, Lintong, Wet-Hulled`, `Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s`, and the Sealed copy.
-- **Device (iOS Simulator or Android emulator).** On iOS, build, install and open the app as in `SKILL.md` "Drive the iOS Simulator". Start the web app on `VERIFY_PORT` with the e2e seed (as `launch-device` does), then start Metro as the Free persona and run the flow from the sign-in screen:
+- **iOS Simulator.** Follow `SKILL.md` "Drive the iOS Simulator" from start to finish with `<persona>` set to `e2e-user-free` and `<flow>` set to `browse-coffees`. That recipe starts the web app and Metro itself. The flow checks what the Android bullet below describes.
+- **Android emulator.** Start the web app on `VERIFY_PORT` with the e2e seed (as `launch-device` does), then start Metro as the Free persona and run the flow from the sign-in screen:
   - `cd apps/mobile && CI=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:3910 EXPO_PUBLIC_E2E_USER=e2e-user-free pnpm exec expo start --dev-client --port 8081 --clear`
-  - `maestro --device <simulator UDID or emulator-5554> test .cursor/skills/verify-mobile/flows/browse-coffees.yaml`
+  - `maestro --device emulator-5554 test .cursor/skills/verify-mobile/flows/browse-coffees.yaml`
   - It searches `wet-hulled`, opens Sumatra Lintong, and expects its seeded Shot to be Sealed, since that Coffee is off Free's Shelf. Back keeps the search; searching `kenya` and opening Kenya Nyeri shows a readable Shot. Screenshots `coffees-list`, `coffees-search`, `coffee-detail-sealed` and `coffee-detail-readable` are the proof.
 
 ## Gotchas

@@ -181,6 +181,8 @@ That first refuses (exit `2`) if `emulator-5554` is now a different AVD than the
 
 macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven with `flows/browse-coffees.yaml` on Xcode 27.3 and an iPhone 17 simulator (iOS 26.5). The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
 
+Run every step from the repository root, and run Metro (step 4) in its own terminal. `<persona>` is the e2e user the flow expects: `browse-coffees.yaml` needs `e2e-user-free`, since `e2e-user-with-data` holds a Grant and nothing is Sealed for it.
+
 1. **Web API.** Start it as `launch-device` does, but with the web skill directly. The simulator shares the Mac's loopback, so `127.0.0.1:3910` needs no `adb reverse`:
 
    ```bash
@@ -191,21 +193,20 @@ macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, d
 
    The API can also run on another machine (such as a Linux orb with its Postgres) with port 3910 forwarded to the Mac's loopback. Check the persona before driving: `curl -s -H 'Cookie: e2e_auth=<persona>' -H 'x-e2e-auth: <persona>' http://127.0.0.1:3910/api/auth/get-session` must name that persona.
 
-2. **Native project.** `pnpm install --frozen-lockfile`, then `cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
+2. **Native project.** `pnpm install --frozen-lockfile`, then `(cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios)`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
 3. **Build with ad-hoc signing.** Pick a simulator UDID from `xcrun simctl list devices available`, then:
 
    ```bash
-   cd apps/mobile/ios
-   xcodebuild -workspace CoffeeCompanion.xcworkspace -scheme CoffeeCompanion \
+   (cd apps/mobile/ios && xcodebuild -workspace CoffeeCompanion.xcworkspace -scheme CoffeeCompanion \
      -configuration Debug -sdk iphonesimulator -destination "id=$UDID" \
      -derivedDataPath /tmp/cc-ios-build \
      CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-     build
+     build)
    ```
 
-   Sign ad hoc (`CODE_SIGN_IDENTITY=-`). Do not turn signing off: a `CODE_SIGNING_ALLOWED=NO` build installs and launches, but tapping `e2e-sign-in` fails with `ERR_KEY_CHAIN … A required entitlement isn't present` in the Metro log, because `expo-secure-store` needs the keychain entitlement that signing embeds.
+   The step is done when the log ends with `** BUILD SUCCEEDED **` and `/tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app` exists. Sign ad hoc (`CODE_SIGN_IDENTITY=-`). Do not turn signing off: a `CODE_SIGNING_ALLOWED=NO` build installs and launches, but tapping `e2e-sign-in` fails with `ERR_KEY_CHAIN … A required entitlement isn't present` in the Metro log, because `expo-secure-store` needs the keychain entitlement that signing embeds.
 
-4. **Metro as the persona.** From `apps/mobile`: `CI=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:3910 EXPO_PUBLIC_E2E_USER=<persona> pnpm exec expo start --dev-client --port 8081 --clear`. A `.env.development.local` setting another `EXPO_PUBLIC_E2E_USER` wins over the shell (see Launch the Android device tier). Confirm that `/apps/mobile/index.bundle?platform=ios&dev=true&minify=false&lazy=false` mentions both `http://127.0.0.1:3910` and the persona.
+4. **Metro as the persona.** In its own terminal: `cd apps/mobile && CI=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:3910 EXPO_PUBLIC_E2E_USER=<persona> pnpm exec expo start --dev-client --port 8081 --clear`. A `.env.development.local` setting another `EXPO_PUBLIC_E2E_USER` wins over the shell (see Launch the Android device tier). Confirm that `/apps/mobile/index.bundle?platform=ios&dev=true&minify=false&lazy=false` mentions both `http://127.0.0.1:3910` and the persona.
 5. **Install and open.**
 
    ```bash
@@ -217,7 +218,7 @@ macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, d
 
    On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`.
 
-6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`, then `export JAVA_HOME=$(brew --prefix openjdk@17) PATH=$JAVA_HOME/bin:$PATH`). Run `maestro --device "$UDID" test --debug-output <dir> .cursor/skills/verify-mobile/flows/<flow>.yaml`. `takeScreenshot` files land under `<dir>/.maestro/tests/<timestamp>/<flow>/takeScreenshot/`. Copy them, with the Maestro log, into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. For a video, start `xcrun simctl io "$UDID" recordVideo --codec=h264 --force <file>.mp4 &` before the flow and stop it with `kill -INT`.
+6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`, then `export JAVA_HOME=$(brew --prefix openjdk@17)` and, as a separate command, `export PATH=$JAVA_HOME/bin:$PATH`). Run `maestro --device "$UDID" test --debug-output <dir> .cursor/skills/verify-mobile/flows/<flow>.yaml`. `takeScreenshot` files land under `<dir>/.maestro/tests/<timestamp>/<flow>/takeScreenshot/`. Copy them, with the Maestro log, into `artifacts/<runId>/<flow>/`, because nothing does that on iOS. For a video, start `xcrun simctl io "$UDID" recordVideo --codec=h264 --force <file>.mp4 &` before the flow and stop it with `kill -INT`.
 7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and `xcrun simctl uninstall "$UDID" dev.offbyonelabs.coffeecompanion` if you installed it. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
