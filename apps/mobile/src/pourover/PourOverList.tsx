@@ -45,6 +45,9 @@ export function PourOverList({
   // Rows shown during a refresh may predate a brew that was just saved, so
   // logging waits for the fresh list rather than risk a duplicate.
   const refreshing = brews.isRefetching && !brews.isFetchingNextPage
+  // Until a failed read of the list is retried, its rows may be stale too.
+  const stale =
+    refreshing || (brews.isError && !brews.isFetchNextPageError)
 
   return (
     <FlatList
@@ -69,8 +72,8 @@ export function PourOverList({
               testID={LOG_BREW_TEST_ID}
               title={LOG_BREW}
               size="sm"
-              disabled={refreshing}
-              accessibilityState={{ disabled: refreshing }}
+              disabled={stale}
+              accessibilityState={{ disabled: stale }}
               onPress={onLog}
             />
           </View>
@@ -109,6 +112,9 @@ export function PourOverList({
           <Button
             title={LOAD_MORE_SHOTS}
             variant="outline"
+            // Paging on would cancel the refresh and keep the old first page.
+            disabled={refreshing}
+            accessibilityState={{ disabled: refreshing }}
             onPress={() => void brews.fetchNextPage()}
           />
         ) : undefined

@@ -163,6 +163,20 @@ export function PourOverForm({
           methodId:
             !keep.current.methodId && methodId ? methodId : current.methodId,
         }))
+        // A filled field is no longer missing; one the user chose had no error.
+        const filled = {
+          methodId,
+          grinderId: usable?.grinderId,
+          brewingDeviceId: usable?.brewingDeviceId,
+          roastDate: usable?.roastDate,
+        }
+        setErrors((current) => {
+          const rest = { ...current }
+          for (const [key, value] of Object.entries(filled)) {
+            if (value) delete rest[key as keyof PourOverErrors]
+          }
+          return rest
+        })
       },
       () => {
         if (seq === prefillSeq.current) setPrefillFailed(true)

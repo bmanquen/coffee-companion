@@ -229,6 +229,31 @@ describe('Pour Over on the Brews tab', () => {
     expect(screen.getByTestId(LOG_BREW_TEST_ID)).toBeTruthy()
   })
 
+  it('clears the errors of fields a prefill fills in', async () => {
+    const api = fakeApi({
+      latest: jest.fn(() =>
+        Promise.resolve({
+          methodId: 'method-hoffmann',
+          grinderId: 'grinder-ode',
+          brewingDeviceId: 'device-kalita',
+          roastDate: null,
+        }),
+      ),
+    })
+    await openForm(api)
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(screen.getByText(SELECT_METHOD_ERROR)).toBeTruthy()
+
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Hoffmann'))
+
+    expect(screen.queryByText(SELECT_METHOD_ERROR)).toBeNull()
+    expect(screen.queryByText(SELECT_GRINDER_ERROR)).toBeNull()
+    expect(screen.queryByText(SELECT_DEVICE_ERROR)).toBeNull()
+    // Fields the prefill left empty keep theirs.
+    expect(screen.getByText(ENTER_A_GRIND_SETTING)).toBeTruthy()
+  })
+
   it('logs once when Log is pressed twice before the save answers', async () => {
     let finish: () => void = () => {}
     const api = fakeApi({
@@ -435,10 +460,14 @@ describe('Pour Over list paging and refresh', () => {
         await client.refetchQueries({ queryKey: ['pour-over-brews'] })
       })
       expect(await screen.findByText(ERROR_LOAD_POUR_OVER)).toBeTruthy()
-      // The rows already shown stay while the refresh is down.
+      // The rows already shown stay while the refresh is down, but they may
+      // be stale, so logging waits for a good read.
       expect(
         screen.getByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`),
       ).toBeTruthy()
+      expect(
+        screen.getByTestId(LOG_BREW_TEST_ID).props.accessibilityState?.disabled,
+      ).toBe(true)
 
       mode = 'new'
       await fireEvent.press(screen.getByText(TRY_AGAIN))
@@ -447,6 +476,9 @@ describe('Pour Over list paging and refresh', () => {
         await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}brew-new`),
       ).toBeTruthy()
       expect(screen.queryByText(ERROR_LOAD_POUR_OVER)).toBeNull()
+      expect(
+        screen.getByTestId(LOG_BREW_TEST_ID).props.accessibilityState?.disabled,
+      ).toBeFalsy()
     } finally {
       client.clear()
     }
@@ -456,8 +488,9 @@ describe('Pour Over list paging and refresh', () => {
     const client = appLikeClient()
     const key = ['pour-over-brews', 'user-ada']
     // The list from before a save that may have gone through, now stale.
+    // A second page exists, so Load more is offered.
     client.setQueryData(key, {
-      pages: [{ items: [BREW], total: 1 }],
+      pages: [{ items: [BREW], total: 2 }],
       pageParams: [0],
     })
     await client.invalidateQueries({ queryKey: key, refetchType: 'none' })
@@ -479,6 +512,9 @@ describe('Pour Over list paging and refresh', () => {
       expect(
         screen.getByTestId(LOG_BREW_TEST_ID).props.accessibilityState?.disabled,
       ).toBe(true)
+      // Paging on would cancel the refresh and keep the old first page.
+      await fireEvent.press(screen.getByText(LOAD_MORE_SHOTS))
+      expect(list).toHaveBeenCalledTimes(1)
 
       await act(() => finish())
       await waitFor(() =>
