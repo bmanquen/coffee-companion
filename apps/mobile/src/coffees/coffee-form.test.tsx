@@ -450,7 +450,7 @@ describe('Add and edit a Coffee', () => {
         </QueryClientProvider>,
       )
       await waitFor(() => expect(reads).toBe(1))
-      await act(async () => {
+      await act(() => {
         void client.refetchQueries({ queryKey: ['coffee-regions'] })
       })
 
@@ -461,9 +461,7 @@ describe('Add and edit a Coffee', () => {
         'Kirinyaga',
       )
       await fireEvent.press(screen.getByTestId(selectAddTestId(region)))
-      await act(async () =>
-        finishStale([{ id: 'region-nyeri', name: 'Nyeri' }]),
-      )
+      await act(() => finishStale([{ id: 'region-nyeri', name: 'Nyeri' }]))
 
       expect(screen.getByTestId(selectValueTestId(region)).props.children).toBe(
         'Kirinyaga',
