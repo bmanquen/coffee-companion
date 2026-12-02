@@ -471,6 +471,57 @@ describe('Add and edit a Coffee', () => {
     }
   })
 
+  it('keeps an added roaster when a pick-list read begun before it lands after', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    let reads = 0
+    let finishStale: (rows: CoffeeLookups) => void = () => {}
+    const api = fakeApi({
+      lookups: jest.fn(() => {
+        reads += 1
+        // The first read answers; the refetch is the one still out.
+        return reads === 1
+          ? Promise.resolve(LOOKUPS)
+          : new Promise<CoffeeLookups>((r) => (finishStale = r))
+      }),
+    })
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <CoffeeForm
+            api={api}
+            userId="user-ada"
+            coffee={null}
+            onSaved={() => {}}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>,
+      )
+      await screen.findByTestId(selectTriggerTestId(LABEL_ROASTER))
+      await waitFor(() => expect(reads).toBe(1))
+      await act(() => {
+        void client.refetchQueries({ queryKey: ['coffee-lookups'] })
+      })
+
+      await fireEvent.press(
+        screen.getByTestId(selectTriggerTestId(LABEL_ROASTER)),
+      )
+      await fireEvent.changeText(
+        screen.getByTestId(selectSearchTestId(LABEL_ROASTER)),
+        'Proud Mary',
+      )
+      await fireEvent.press(screen.getByTestId(selectAddTestId(LABEL_ROASTER)))
+      await act(() => finishStale(LOOKUPS))
+
+      expect(
+        screen.getByTestId(selectValueTestId(LABEL_ROASTER)).props.children,
+      ).toBe('Proud Mary')
+    } finally {
+      client.clear()
+    }
+  })
+
   it('says what is missing and saves nothing', async () => {
     const api = fakeApi()
     await renderHome(api)

@@ -180,6 +180,8 @@ export function CoffeeForm({
   // A new name joins the cached list, so it shows as chosen at once.
   const addLookup = (kind: LookupKind) => async (name: string) => {
     const item = await api.addLookup(kind, name)
+    // A read begun before the add would land without it.
+    await queryClient.cancelQueries({ queryKey: lookupsKey })
     queryClient.setQueryData<CoffeeLookups>(lookupsKey, (old) =>
       old ? { ...old, [kind]: [...old[kind], item] } : old,
     )
