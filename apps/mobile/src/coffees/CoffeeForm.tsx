@@ -391,6 +391,8 @@ function OriginFields({
           regions.isSuccess
             ? async (name) => {
                 const item = await api.addRegion(countryId, name)
+                // A read begun before the add would land without it.
+                await queryClient.cancelQueries({ queryKey: regionsKey })
                 queryClient.setQueryData<Array<Lookup>>(regionsKey, (old) =>
                   old ? [...old, item] : [item],
                 )

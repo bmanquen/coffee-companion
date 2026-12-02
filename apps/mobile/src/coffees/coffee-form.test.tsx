@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SignedInHome } from '../auth/SignedInHome'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -16,6 +17,7 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from '../ui/fields'
+import { CoffeeForm } from './CoffeeForm'
 import {
   ADD_COFFEE_TEST_ID,
   ADD_ORIGIN,
@@ -36,7 +38,7 @@ import {
   TAB_COFFEES_TEST_ID,
   originLabel,
 } from './copy'
-import type { CoffeeLookups, CoffeeRow, CoffeesApi } from './types'
+import type { CoffeeLookups, CoffeeRow, CoffeesApi, Lookup } from './types'
 import type { EspressoApi } from '../espresso/types'
 
 const LOOKUPS: CoffeeLookups = {
@@ -412,6 +414,63 @@ describe('Add and edit a Coffee', () => {
     expect(
       screen.queryByTestId(selectAddTestId(originLabel(1, 'region'))),
     ).toBeNull()
+  })
+
+  it('keeps an added region when a region read begun before it lands after', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    let reads = 0
+    let finishStale: (rows: Array<Lookup>) => void = () => {}
+    const api = fakeApi({
+      regions: jest.fn(() => {
+        reads += 1
+        // The first read answers; the refetch is the one still out.
+        return reads === 1
+          ? Promise.resolve([{ id: 'region-nyeri', name: 'Nyeri' }])
+          : new Promise<Array<Lookup>>((r) => (finishStale = r))
+      }),
+    })
+    const draft = {
+      ...GUJI,
+      origins: [
+        { ...GUJI.origins[0], countryId: 'country-kenya', regionId: null },
+      ],
+    }
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <CoffeeForm
+            api={api}
+            userId="user-ada"
+            coffee={draft}
+            onSaved={() => {}}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>,
+      )
+      await waitFor(() => expect(reads).toBe(1))
+      await act(async () => {
+        void client.refetchQueries({ queryKey: ['coffee-regions'] })
+      })
+
+      const region = originLabel(1, 'region')
+      await fireEvent.press(screen.getByTestId(selectTriggerTestId(region)))
+      await fireEvent.changeText(
+        screen.getByTestId(selectSearchTestId(region)),
+        'Kirinyaga',
+      )
+      await fireEvent.press(screen.getByTestId(selectAddTestId(region)))
+      await act(async () =>
+        finishStale([{ id: 'region-nyeri', name: 'Nyeri' }]),
+      )
+
+      expect(screen.getByTestId(selectValueTestId(region)).props.children).toBe(
+        'Kirinyaga',
+      )
+    } finally {
+      client.clear()
+    }
   })
 
   it('says what is missing and saves nothing', async () => {
