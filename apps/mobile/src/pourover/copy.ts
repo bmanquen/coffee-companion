@@ -8,6 +8,9 @@ export const ERROR_LOAD_POUR_OVER = "We couldn't load your pour over brews. Try 
 export const ERROR_LOAD_POUR_OVER_FORM =
   "We couldn't load your coffees and gear. Try again."
 
+export const SAVE_MAY_HAVE_GONE_THROUGH =
+  "We couldn't confirm this brew was saved. Go back and check your brews before logging it again."
+
 export const LABEL_METHOD = 'Method'
 export const SELECT_METHOD = 'Select Method'
 export const SELECT_METHOD_ERROR = 'Select a method'

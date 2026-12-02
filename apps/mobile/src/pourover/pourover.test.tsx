@@ -8,6 +8,7 @@ import {
 import { SignedInHome } from '../auth/SignedInHome'
 import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
+  BACK,
   ENTER_A_GRIND_SETTING,
   ENTER_A_NUMBER,
   LABEL_COFFEE,
@@ -21,6 +22,7 @@ import {
   SELECT_COFFEE_ERROR,
   SELECT_DEVICE_ERROR,
   SELECT_GRINDER_ERROR,
+  TRY_AGAIN,
 } from '../espresso/copy'
 import {
   fieldTestId,
@@ -31,6 +33,7 @@ import {
   selectValueTestId,
 } from '../ui/fields'
 import {
+  ERROR_LOAD_POUR_OVER,
   LABEL_BREW_METHOD,
   LABEL_BREW_MINUTES,
   LABEL_BREW_SECONDS,
@@ -42,6 +45,7 @@ import {
   POUR_OVER_FORM_TEST_ID,
   POUR_OVER_LOG_TEST_ID,
   POUR_OVER_ROW_TEST_ID_PREFIX,
+  SAVE_MAY_HAVE_GONE_THROUGH,
   SELECT_METHOD_ERROR,
 } from './copy'
 import type { PourOverApi, PourOverCatalog, PourOverRow } from './types'
@@ -286,5 +290,57 @@ describe('Pour Over on the Brews tab', () => {
       expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull(),
     )
     expect(api.create).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps Log off when a save may have gone through', async () => {
+    // No tRPC code: the response was lost, so the brew may be saved.
+    const api = fakeApi({
+      create: jest.fn(() => Promise.reject(new Error('Network request failed'))),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+    await pick(LABEL_METHOD, 'method-standard')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(await screen.findByText(SAVE_MAY_HAVE_GONE_THROUGH)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(api.create).toHaveBeenCalledTimes(1)
+
+    // Back stays open, so the user can check the log.
+    await fireEvent.press(screen.getByText(BACK))
+    expect(await screen.findByTestId(LOG_BREW_TEST_ID)).toBeTruthy()
+  })
+
+  it('retries a failed refresh of the list, not the next page', async () => {
+    let fail = false
+    const list = jest.fn((offset: number) =>
+      fail
+        ? Promise.reject(new Error('offline'))
+        : // A second page exists, so the wrong retry would ask for it.
+          Promise.resolve({ items: offset === 0 ? [BREW] : [], total: 2 }),
+    )
+    const api = fakeApi({ list })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+    await pick(LABEL_METHOD, 'method-standard')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+    // The save's refresh of the list fails.
+    fail = true
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(await screen.findByText(ERROR_LOAD_POUR_OVER)).toBeTruthy()
+
+    fail = false
+    const reads = list.mock.calls.length
+    await fireEvent.press(screen.getByText(TRY_AGAIN))
+
+    await waitFor(() =>
+      expect(screen.queryByText(ERROR_LOAD_POUR_OVER)).toBeNull(),
+    )
+    expect(list.mock.calls.slice(reads).map(([offset]) => offset)).toEqual([0])
   })
 })

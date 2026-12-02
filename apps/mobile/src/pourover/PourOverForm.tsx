@@ -9,7 +9,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
-import { apiErrorMessage } from '../api-error'
+import { apiErrorMessage, mayHaveCommitted } from '../api-error'
 import {
   BACK,
   ERROR_SAVE_FAILED,
@@ -46,6 +46,7 @@ import {
   POUR_OVER_FORM_ERROR_TEST_ID,
   POUR_OVER_FORM_TEST_ID,
   POUR_OVER_LOG_TEST_ID,
+  SAVE_MAY_HAVE_GONE_THROUGH,
   SELECT_METHOD,
 } from './copy'
 import { emptyPourOverDraft, parsePourOverDraft } from './draft'
@@ -84,6 +85,9 @@ export function PourOverForm({
   const prefillSeq = useRef(0)
   // A second press in the same render still sees isPending as false.
   const saveInFlight = useRef(false)
+  // A save whose answer was lost may have committed. With no idempotency key,
+  // another Log could save it twice, so the form stays locked until it closes.
+  const [unsure, setUnsure] = useState(false)
 
   const save = useMutation({
     mutationFn: (input: PourOverCreate) => api.create(input),
@@ -93,21 +97,24 @@ export function PourOverForm({
       })
       onSaved()
     },
-    onSettled: (_data, error) => {
-      // A saved brew has no idempotency key, so Log stays off until the form closes.
-      if (error) saveInFlight.current = false
+    onError: (error) => {
+      if (mayHaveCommitted(error)) setUnsure(true)
+      // A definite refusal saved nothing, so Log may try again.
+      else saveInFlight.current = false
     },
   })
-  const busy = save.isPending || save.isSuccess
+  // A saved brew has no idempotency key, so Log stays off until the form closes.
+  const saving = save.isPending || save.isSuccess
+  const busy = saving || unsure
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // Leaving would hide the outcome of a save that is out.
-      if (!busy) onBack()
+      if (!saving) onBack()
       return true
     })
     return () => sub.remove()
-  }, [busy, onBack])
+  }, [saving, onBack])
 
   const edit = (key: keyof PourOverDraft, value: string) => {
     save.reset()
@@ -209,7 +216,7 @@ export function PourOverForm({
           title={BACK}
           variant="ghost"
           size="sm"
-          disabled={busy}
+          disabled={saving}
           onPress={onBack}
           style={styles.back}
         />
@@ -314,18 +321,22 @@ export function PourOverForm({
           {prefillFailed ? (
             <ErrorBanner message={ERROR_PREFILL_POUR_OVER} />
           ) : null}
-          {save.isError ? (
+          {unsure || save.isError ? (
             <ErrorBanner
               testID={POUR_OVER_FORM_ERROR_TEST_ID}
-              message={apiErrorMessage(save.error, ERROR_SAVE_FAILED)}
+              message={
+                unsure
+                  ? SAVE_MAY_HAVE_GONE_THROUGH
+                  : apiErrorMessage(save.error, ERROR_SAVE_FAILED)
+              }
             />
           ) : null}
           <Button
             testID={POUR_OVER_LOG_TEST_ID}
-            title={busy ? LOGGING : LOG}
+            title={saving ? LOGGING : LOG}
             size="lg"
-            loading={busy}
-            disabled={!list}
+            loading={saving}
+            disabled={!list || unsure}
             onPress={log}
           />
         </Card>
