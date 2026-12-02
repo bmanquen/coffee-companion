@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -10,9 +10,12 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { apiErrorMessage } from '../api-error'
 
 const SEARCH_PLACEHOLDER = 'Search...'
 const NO_RESULTS = 'No results found.'
+const ADD_FAILED = 'Something went wrong. Try again.'
+const ADDING = 'Adding…'
 const KEYBOARD_AVOIDING_BEHAVIOR =
   Platform.OS === 'ios' ? 'padding' : undefined
 
@@ -51,6 +54,10 @@ export function selectSearchTestId(label: string) {
 
 export function selectKeyboardTestId(label: string) {
   return `select-keyboard-${fieldSlug(label)}`
+}
+
+export function selectAddTestId(label: string) {
+  return `select-add-${fieldSlug(label)}`
 }
 
 export function selectOptionTestId(id: string) {
@@ -114,6 +121,8 @@ export function SelectField({
   onChange,
   error,
   disabled = false,
+  onAdd,
+  hidden,
 }: {
   label: string
   value: string
@@ -122,22 +131,66 @@ export function SelectField({
   onChange: (id: string) => void
   error?: string
   disabled?: boolean
+  // Saves a typed name the list lacks and resolves to its new id.
+  onAdd?: (name: string) => Promise<string>
+  // Left off the list but still known, so their names are not added again.
+  hidden?: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+  // Bumped on close, so an add that answers after it changes nothing.
+  const addRequest = useRef(0)
+  // A second press in the same render still sees adding as false.
+  const addInFlight = useRef(false)
   const selected = options.find((option) => option.id === value)
   const selectedText = selected ? optionText(selected) : placeholder
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return options
-    return options.filter((option) =>
-      optionText(option).toLowerCase().includes(needle),
+    return options.filter(
+      (option) =>
+        !hidden?.has(option.id) &&
+        optionText(option).toLowerCase().includes(needle),
     )
-  }, [options, query])
+  }, [options, hidden, query])
+
+  const typed = query.trim()
+  // Names are unique per user regardless of case, so a match in any case is
+  // picked rather than added again.
+  const canAdd =
+    onAdd != null &&
+    typed !== '' &&
+    !options.some(
+      (option) => optionText(option).toLowerCase() === typed.toLowerCase(),
+    )
 
   const close = () => {
+    addRequest.current += 1
+    addInFlight.current = false
+    setAdding(false)
+    setAddError(null)
     setQuery('')
     setOpen(false)
+  }
+
+  const add = async () => {
+    if (!onAdd || addInFlight.current) return
+    addInFlight.current = true
+    const request = ++addRequest.current
+    setAdding(true)
+    setAddError(null)
+    try {
+      const id = await onAdd(typed)
+      if (request !== addRequest.current) return
+      onChange(id)
+      close()
+    } catch (failure) {
+      if (request !== addRequest.current) return
+      addInFlight.current = false
+      setAdding(false)
+      setAddError(apiErrorMessage(failure, ADD_FAILED))
+    }
   }
 
   return (
@@ -198,16 +251,34 @@ export function SelectField({
                 testID={selectSearchTestId(label)}
                 placeholder={SEARCH_PLACEHOLDER}
                 value={query}
-                onChangeText={setQuery}
+                onChangeText={(next) => {
+                  setAddError(null)
+                  setQuery(next)
+                }}
                 autoCorrect={false}
-                autoCapitalize="none"
+                autoCapitalize={onAdd ? 'words' : 'none'}
                 style={styles.input}
               />
+              {canAdd ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: adding, busy: adding }}
+                  testID={selectAddTestId(label)}
+                  disabled={adding}
+                  onPress={() => void add()}
+                  style={styles.option}
+                >
+                  <Text>{adding ? ADDING : `Add "${typed}"`}</Text>
+                </Pressable>
+              ) : null}
+              {addError ? <ErrorBanner message={addError} /> : null}
               <FlatList
                 data={filtered}
                 keyExtractor={(option) => option.id}
                 keyboardShouldPersistTaps="handled"
-                ListEmptyComponent={<Text>{NO_RESULTS}</Text>}
+                ListEmptyComponent={
+                  canAdd ? undefined : <Text>{NO_RESULTS}</Text>
+                }
                 renderItem={({ item }) => {
                   const text = optionText(item)
                   return (

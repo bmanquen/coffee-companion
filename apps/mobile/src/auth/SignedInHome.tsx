@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { apiErrorMessage, mayHaveCommitted } from '../api-error'
 import { CoffeeDetail } from '../coffees/CoffeeDetail'
+import { CoffeeForm } from '../coffees/CoffeeForm'
 import { CoffeeList } from '../coffees/CoffeeList'
 import {
   TAB_COFFEES,
@@ -82,7 +83,10 @@ function Home({
   const [screen, setScreen] = useState<Screen>('list')
   const [openCoffee, setOpenCoffee] = useState<CoffeeRow | null>(null)
   const [coffeeSearch, setCoffeeSearch] = useState('')
+  // 'new' adds a Coffee; a row edits that one.
+  const [coffeeForm, setCoffeeForm] = useState<CoffeeRow | 'new' | null>(null)
   const closeCoffee = useCallback(() => setOpenCoffee(null), [])
+  const closeCoffeeForm = useCallback(() => setCoffeeForm(null), [])
   const idempotencyKeys = useRef(new Map<string, string>())
   const unresolvedSaves = useRef(new Map<string, Map<string, PrefillSource>>())
   const {
@@ -146,7 +150,7 @@ function Home({
           </Pressable>
         </View>
       ) : null}
-      {screen !== 'form' ? (
+      {screen !== 'form' && !(screen === 'coffees' && coffeeForm) ? (
         <View accessibilityRole="tablist" style={styles.tabs}>
           {(
             [
@@ -171,12 +175,25 @@ function Home({
         </View>
       ) : null}
       {screen === 'coffees' ? (
-        openCoffee ? (
+        coffeeForm ? (
+          <CoffeeForm
+            api={coffees}
+            userId={userId}
+            coffee={coffeeForm === 'new' ? null : coffeeForm}
+            // As on web, a saved Coffee lands back on the Coffees list.
+            onSaved={() => {
+              setCoffeeForm(null)
+              setOpenCoffee(null)
+            }}
+            onBack={closeCoffeeForm}
+          />
+        ) : openCoffee ? (
           <CoffeeDetail
             api={coffees}
             userId={userId}
             coffee={openCoffee}
             onBack={closeCoffee}
+            onEdit={() => setCoffeeForm(openCoffee)}
           />
         ) : (
           <CoffeeList
@@ -185,6 +202,7 @@ function Home({
             search={coffeeSearch}
             onSearch={setCoffeeSearch}
             onOpen={setOpenCoffee}
+            onAdd={() => setCoffeeForm('new')}
           />
         )
       ) : screen === 'form' && catalog ? (

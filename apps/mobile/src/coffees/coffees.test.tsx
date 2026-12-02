@@ -29,6 +29,7 @@ import {
   TAB_COFFEES_TEST_ID,
   TAB_ESPRESSO_TEST_ID,
 } from './copy'
+import { idleCoffeesApi } from './types'
 import type { BrewRow, CoffeeRow, CoffeesApi } from './types'
 
 const GUJI = 'coffee-guji'
@@ -42,12 +43,17 @@ const COFFEES: Array<CoffeeRow> = [
     id: GUJI,
     name: 'Ethiopia Guji',
     notes: 'Bergamot and stone fruit',
+    roasterId: null,
     roaster: place('Sey'),
+    roastLevelId: null,
     roastLevel: place('Light'),
     origins: [
       {
+        countryId: 'country-ethiopia',
         country: place('Ethiopia'),
+        regionId: null,
         region: place('Guji'),
+        processId: null,
         process: place('Washed'),
       },
     ],
@@ -58,12 +64,17 @@ const COFFEES: Array<CoffeeRow> = [
     id: LINTONG,
     name: 'Sumatra Lintong',
     notes: null,
+    roasterId: null,
     roaster: null,
+    roastLevelId: null,
     roastLevel: place('Dark'),
     origins: [
       {
+        countryId: 'country-indonesia',
         country: place('Indonesia'),
+        regionId: null,
         region: place('Lintong'),
+        processId: null,
         process: place('Wet-Hulled'),
       },
     ],
@@ -74,12 +85,17 @@ const COFFEES: Array<CoffeeRow> = [
     id: CERRADO,
     name: 'Brazil Cerrado',
     notes: 'Chocolate',
+    roasterId: null,
     roaster: place('Onyx'),
+    roastLevelId: null,
     roastLevel: null,
     origins: [
       {
+        countryId: 'country-brazil',
         country: place('Brazil'),
+        regionId: null,
         region: place('Cerrado'),
+        processId: null,
         process: place('Natural'),
       },
     ],
@@ -144,6 +160,7 @@ function fakeApi(overrides: Partial<CoffeesApi> = {}) {
     Promise.resolve(coffeeId === LINTONG ? LINTONG_BREWS : []),
   )
   const api: CoffeesApi = {
+    ...idleCoffeesApi,
     list: () => Promise.resolve(COFFEES),
     listBrews,
     ...overrides,
@@ -366,6 +383,7 @@ describe('Coffees', () => {
           userId="user-ada"
           coffee={lintong}
           onBack={() => {}}
+          onEdit={() => {}}
         />
       </QueryClientProvider>
     )
@@ -412,6 +430,7 @@ describe('Coffees', () => {
           userId="user-ada"
           coffee={COFFEES[1]}
           onBack={() => {}}
+          onEdit={() => {}}
         />
       </QueryClientProvider>
     )
@@ -445,6 +464,7 @@ describe('Coffees', () => {
           userId="user-ada"
           coffee={COFFEES[1]}
           onBack={() => {}}
+          onEdit={() => {}}
         />
       </QueryClientProvider>
     )
@@ -481,6 +501,7 @@ describe('Coffees', () => {
           search=""
           onSearch={() => {}}
           onOpen={() => {}}
+          onAdd={() => {}}
         />
       </QueryClientProvider>
     )
