@@ -1,0 +1,104 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
+import { theme } from './theme'
+import type { PressableProps, StyleProp, ViewStyle } from 'react-native'
+
+const { colors, fontSize, radius, space } = theme
+
+type Variant =
+  'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link'
+
+// Web's shadcn Button variants. Heights are taller than web's h-8/9/10 so
+// every size meets the 44pt touch target except sm.
+export function Button({
+  title,
+  variant = 'default',
+  size = 'default',
+  loading = false,
+  disabled = false,
+  accessibilityState,
+  style,
+  ...props
+}: Omit<PressableProps, 'children' | 'style'> & {
+  title: string
+  variant?: Variant
+  size?: 'sm' | 'default' | 'lg'
+  loading?: boolean
+  style?: StyleProp<ViewStyle>
+}) {
+  const label = labels[variant]
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={
+        loading ? { ...accessibilityState, busy: true } : accessibilityState
+      }
+      disabled={disabled || loading}
+      style={({ pressed }) => [
+        styles.base,
+        sizes[size],
+        containers[variant],
+        pressed && pressedStyles[variant],
+        (disabled || loading) && styles.disabled,
+        style,
+      ]}
+      {...props}
+    >
+      {loading ? <ActivityIndicator size="small" color={label.color} /> : null}
+      <Text style={[styles.label, size === 'sm' && styles.labelSm, label]}>
+        {title}
+      </Text>
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space(2),
+    borderRadius: radius.md,
+  },
+  disabled: { opacity: 0.5 },
+  label: { ...fontSize.base, fontWeight: '500' },
+  labelSm: fontSize.sm,
+})
+
+const sizes = StyleSheet.create({
+  sm: { minHeight: 36, paddingHorizontal: space(3) },
+  default: { minHeight: 44, paddingHorizontal: space(4) },
+  lg: { minHeight: 48, paddingHorizontal: space(6) },
+})
+
+const containers = StyleSheet.create({
+  default: { backgroundColor: colors.primary },
+  secondary: { backgroundColor: colors.secondary },
+  outline: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  ghost: {},
+  destructive: { backgroundColor: colors.destructive },
+  link: { paddingHorizontal: 0 },
+})
+
+// Web darkens on hover (bg-primary/90); a press is the phone's hover.
+const pressedStyles = StyleSheet.create({
+  default: { opacity: 0.9 },
+  secondary: { opacity: 0.8 },
+  outline: { backgroundColor: colors.accent },
+  ghost: { backgroundColor: colors.accent },
+  destructive: { opacity: 0.9 },
+  link: { opacity: 0.7 },
+})
+
+const labels = StyleSheet.create({
+  default: { color: colors.primaryForeground },
+  secondary: { color: colors.secondaryForeground },
+  outline: { color: colors.foreground },
+  ghost: { color: colors.foreground },
+  // Web's destructive button uses text-white, not --destructive-foreground.
+  destructive: { color: '#ffffff' },
+  link: { color: colors.primary, textDecorationLine: 'underline' },
+})

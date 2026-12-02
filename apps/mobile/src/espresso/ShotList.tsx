@@ -1,12 +1,9 @@
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
 import { ESPRESSO_SHOT_PAGE_SIZE } from '@coffee-companion/api/lib/espresso'
+import { Button } from '../ui/button'
+import { Card } from '../ui/card'
+import { Text } from '../ui/text'
+import { theme } from '../ui/theme'
 import {
   EMPTY_SHOTS,
   ESPRESSO_HEADING,
@@ -70,59 +67,62 @@ export function ShotList({
       onEndReachedThreshold={0.4}
       ListHeaderComponent={
         <View style={styles.header}>
-          <Text accessibilityRole="header">{ESPRESSO_HEADING}</Text>
-          <Pressable
-            accessibilityRole="button"
+          <Text accessibilityRole="header" variant="heading">
+            {ESPRESSO_HEADING}
+          </Text>
+          <Button
             testID={LOG_SHOT_TEST_ID}
+            title={LOG_SHOT}
+            size="sm"
             disabled={!canLog}
             onPress={onLogShot}
-          >
-            <Text>{LOG_SHOT}</Text>
-          </Pressable>
+          />
         </View>
       }
       ListEmptyComponent={
         loading ? (
           <View accessibilityLabel={LOADING_SHOTS}>
-            <ActivityIndicator />
+            <ActivityIndicator color={theme.colors.primary} />
           </View>
         ) : failed && rows.length === 0 ? undefined : (
-          <Text>{EMPTY_SHOTS}</Text>
+          <Text variant="muted">{EMPTY_SHOTS}</Text>
         )
       }
       ListFooterComponent={
         loadingMore ? (
           <View accessibilityLabel={LOADING_MORE_SHOTS}>
-            <ActivityIndicator />
+            <ActivityIndicator color={theme.colors.primary} />
           </View>
         ) : loadMoreError ? (
           <View style={styles.footerError}>
-            <Text accessibilityRole="alert">{loadMoreError}</Text>
-            <Pressable accessibilityRole="button" onPress={onEndReached}>
-              <Text>{TRY_AGAIN}</Text>
-            </Pressable>
+            <Text accessibilityRole="alert" variant="error">
+              {loadMoreError}
+            </Text>
+            <Button
+              title={TRY_AGAIN}
+              variant="outline"
+              onPress={onEndReached}
+            />
           </View>
         ) : hasMore && rows.length > 0 ? (
           // Reaching the end during a refresh requests nothing, and the list
           // will not fire onEndReached again at the same height.
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            title={LOAD_MORE_SHOTS}
+            variant="outline"
             accessibilityState={{ disabled: refreshing }}
             disabled={refreshing}
             onPress={onEndReached}
-          >
-            <Text>{LOAD_MORE_SHOTS}</Text>
-          </Pressable>
+          />
         ) : undefined
       }
       renderItem={({ item }) => (
-        <View
-          testID={`${SHOT_ROW_TEST_ID_PREFIX}${item.id}`}
-          style={styles.row}
-        >
-          <Text>{item.coffeeName}</Text>
-          <Text testID={SHOT_SUMMARY_TEST_ID}>{shotSummary(item)}</Text>
-        </View>
+        <Card testID={`${SHOT_ROW_TEST_ID_PREFIX}${item.id}`}>
+          <Text style={styles.name}>{item.coffeeName}</Text>
+          <Text testID={SHOT_SUMMARY_TEST_ID} variant="muted">
+            {shotSummary(item)}
+          </Text>
+        </Card>
       )}
     />
   )
@@ -134,24 +134,21 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   content: {
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 32,
+    gap: theme.space(3),
+    paddingHorizontal: theme.space(4),
+    paddingBottom: theme.space(8),
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  row: {
-    gap: 4,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+  name: {
+    fontWeight: '600',
   },
   footerError: {
-    gap: 8,
-    paddingVertical: 12,
+    gap: theme.space(2),
+    paddingVertical: theme.space(3),
     alignItems: 'center',
   },
 })

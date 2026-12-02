@@ -5,12 +5,14 @@ import {
   AccessibilityInfo,
   BackHandler,
   KeyboardAvoidingView,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
 } from 'react-native'
+import { Button } from '../ui/button'
+import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import { Text } from '../ui/text'
+import { theme } from '../ui/theme'
 import {
   BACK,
   ERROR_PREFILL_FAILED,
@@ -38,11 +40,7 @@ import {
   SHOT_FORM_TEST_ID,
   TRY_AGAIN,
 } from './copy'
-import {
-  decimalFieldText,
-  emptyShotDraft,
-  parseShotDraft,
-} from './draft'
+import { decimalFieldText, emptyShotDraft, parseShotDraft } from './draft'
 import { newIdempotencyKey } from './idempotency'
 import type { PrefillKeep } from '@coffee-companion/brew-display'
 import type { FieldErrors, ShotDraft } from './draft'
@@ -130,7 +128,11 @@ export function ShotForm({
     onClearError()
     const next =
       key === 'dose' || key === 'yield' ? decimalFieldText(value) : value
-    if (key === 'grinderId' || key === 'brewingDeviceId' || key === 'roastDate') {
+    if (
+      key === 'grinderId' ||
+      key === 'brewingDeviceId' ||
+      key === 'roastDate'
+    ) {
       keepPrefill.current = { ...keepPrefill.current, [key]: true }
     }
     setDraft((current) => ({ ...current, [key]: next }))
@@ -218,7 +220,10 @@ export function ShotForm({
     void read.then(
       (latest) => applyPrefill(coffeeId, seq, latest, startedSaveGen),
       () => {
-        if (seq !== prefillSeq.current || coffeeId !== prefillCoffeeId.current) {
+        if (
+          seq !== prefillSeq.current ||
+          coffeeId !== prefillCoffeeId.current
+        ) {
           return
         }
         // A lookup from before a save is dropped, its failure included.
@@ -253,175 +258,178 @@ export function ShotForm({
       testID={SHOT_FORM_KEYBOARD_TEST_ID}
       style={styles.keyboard}
     >
-    <ScrollView
-      accessibilityLabel={SHOT_FORM_A11Y_LABEL}
-      testID={SHOT_FORM_TEST_ID}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.form}
-      style={styles.scroll}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        onPress={onBack}
+      <ScrollView
+        accessibilityLabel={SHOT_FORM_A11Y_LABEL}
+        testID={SHOT_FORM_TEST_ID}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.form}
+        style={styles.scroll}
       >
-        <Text>{BACK}</Text>
-      </Pressable>
-      <Text
-        accessibilityRole="header"
-        testID={SHOT_FORM_HEADING_TEST_ID}
-      >
-        {LOG_ESPRESSO_HEADING}
-      </Text>
-      <SelectField
-        label={LABEL_COFFEE}
-        value={draft.coffeeId}
-        options={catalog.coffees}
-        placeholder={SELECT_COFFEE}
-        error={fieldErrors.coffeeId}
-        disabled={busy}
-        onChange={(coffeeId) => {
-          onClearError()
-          // The roast date is reset below, so its old error no longer applies.
-          setFieldErrors((current) => {
-            if (!current.coffeeId && !current.roastDate) return current
-            const next = { ...current }
-            delete next.coffeeId
-            delete next.roastDate
-            return next
-          })
-          const keep = keepPrefill.current
-          keepPrefill.current = {
-            grinderId: keep.grinderId,
-            brewingDeviceId: keep.brewingDeviceId,
-          }
-          setDraft((current) => ({
-            ...current,
-            coffeeId,
-            roastDate: '',
-            grinderId: keep.grinderId ? current.grinderId : '',
-            brewingDeviceId: keep.brewingDeviceId
-              ? current.brewingDeviceId
-              : '',
-          }))
-          requestPrefill(coffeeId)
-        }}
-      />
-      <SelectField
-        label={LABEL_GRINDER}
-        value={draft.grinderId}
-        options={catalog.grinders}
-        placeholder={SELECT_GRINDER}
-        error={fieldErrors.grinderId}
-        disabled={busy}
-        onChange={(id) => setField('grinderId', id)}
-      />
-      <SelectField
-        label={LABEL_DEVICE}
-        value={draft.brewingDeviceId}
-        options={catalog.devices}
-        placeholder={SELECT_DEVICE}
-        error={fieldErrors.brewingDeviceId}
-        disabled={busy}
-        onChange={(id) => setField('brewingDeviceId', id)}
-      />
-      <Field
-        label={LABEL_ROAST_DATE}
-        value={draft.roastDate}
-        error={fieldErrors.roastDate}
-        disabled={busy}
-        onChange={(value) => setField('roastDate', value)}
-      />
-      <Field
-        label={LABEL_DOSE}
-        value={draft.dose}
-        keyboardType="decimal-pad"
-        error={fieldErrors.dose}
-        disabled={busy}
-        onChange={(value) => setField('dose', value)}
-      />
-      <Field
-        label={LABEL_YIELD}
-        value={draft.yield}
-        keyboardType="decimal-pad"
-        error={fieldErrors.yield}
-        disabled={busy}
-        onChange={(value) => setField('yield', value)}
-      />
-      <Field
-        label={LABEL_TIME}
-        value={draft.time}
-        keyboardType="number-pad"
-        error={fieldErrors.time}
-        disabled={busy}
-        onChange={(value) => setField('time', value)}
-      />
-      <Field
-        label={LABEL_GRIND}
-        value={draft.grindSetting}
-        error={fieldErrors.grindSetting}
-        disabled={busy}
-        onChange={(value) => setField('grindSetting', value)}
-      />
-      <Field
-        label={LABEL_NOTES}
-        value={draft.notes}
-        multiline
-        disabled={busy}
-        onChange={(value) => setField('notes', value)}
-      />
-      {prefillError ? (
-        <>
-          <ErrorBanner
-            message={ERROR_PREFILL_FAILED}
-            testID={SHOT_FORM_PREFILL_ERROR_TEST_ID}
-          />
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => {
-              if (prefillCoffeeId.current) requestPrefill(prefillCoffeeId.current)
-            }}
+        <Button
+          title={BACK}
+          variant="ghost"
+          size="sm"
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          onPress={onBack}
+          style={styles.back}
+        />
+        <Card style={styles.card}>
+          <Text
+            accessibilityRole="header"
+            testID={SHOT_FORM_HEADING_TEST_ID}
+            variant="title"
           >
-            <Text>{TRY_AGAIN}</Text>
-          </Pressable>
-        </>
-      ) : null}
-      {error ? (
-        <ErrorBanner message={error} testID={SHOT_FORM_ERROR_TEST_ID} />
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: busy, busy }}
-        testID={LOG_TEST_ID}
-        disabled={busy}
-        onPress={() => {
-          // A second press in the same render still sees busy as false.
-          if (saveInFlight.current) return
-          const parsed = parseShotDraft(draft)
-          if (!parsed.ok) {
-            setFieldErrors(parsed.errors)
-            // Otherwise a screen reader hears nothing when Log is refused.
-            AccessibilityInfo.announceForAccessibility(
-              Object.values(parsed.errors).join('. '),
-            )
-            return
-          }
-          const fingerprint = draftFingerprint(parsed.value)
-          let idempotencyKey = idempotencyKeys.get(fingerprint)
-          if (!idempotencyKey) {
-            idempotencyKey = newIdempotencyKey()
-            idempotencyKeys.set(fingerprint, idempotencyKey)
-          }
-          saveInFlight.current = true
-          saveGen.current += 1
-          onSubmit({ ...parsed.value, idempotencyKey })
-        }}
-      >
-        <Text>{busy ? LOGGING : LOG}</Text>
-      </Pressable>
-    </ScrollView>
+            {LOG_ESPRESSO_HEADING}
+          </Text>
+          <SelectField
+            label={LABEL_COFFEE}
+            value={draft.coffeeId}
+            options={catalog.coffees}
+            placeholder={SELECT_COFFEE}
+            error={fieldErrors.coffeeId}
+            disabled={busy}
+            onChange={(coffeeId) => {
+              onClearError()
+              // The roast date is reset below, so its old error no longer applies.
+              setFieldErrors((current) => {
+                if (!current.coffeeId && !current.roastDate) return current
+                const next = { ...current }
+                delete next.coffeeId
+                delete next.roastDate
+                return next
+              })
+              const keep = keepPrefill.current
+              keepPrefill.current = {
+                grinderId: keep.grinderId,
+                brewingDeviceId: keep.brewingDeviceId,
+              }
+              setDraft((current) => ({
+                ...current,
+                coffeeId,
+                roastDate: '',
+                grinderId: keep.grinderId ? current.grinderId : '',
+                brewingDeviceId: keep.brewingDeviceId
+                  ? current.brewingDeviceId
+                  : '',
+              }))
+              requestPrefill(coffeeId)
+            }}
+          />
+          <SelectField
+            label={LABEL_GRINDER}
+            value={draft.grinderId}
+            options={catalog.grinders}
+            placeholder={SELECT_GRINDER}
+            error={fieldErrors.grinderId}
+            disabled={busy}
+            onChange={(id) => setField('grinderId', id)}
+          />
+          <SelectField
+            label={LABEL_DEVICE}
+            value={draft.brewingDeviceId}
+            options={catalog.devices}
+            placeholder={SELECT_DEVICE}
+            error={fieldErrors.brewingDeviceId}
+            disabled={busy}
+            onChange={(id) => setField('brewingDeviceId', id)}
+          />
+          <Field
+            label={LABEL_ROAST_DATE}
+            value={draft.roastDate}
+            error={fieldErrors.roastDate}
+            disabled={busy}
+            onChange={(value) => setField('roastDate', value)}
+          />
+          <Field
+            label={LABEL_DOSE}
+            value={draft.dose}
+            keyboardType="decimal-pad"
+            error={fieldErrors.dose}
+            disabled={busy}
+            onChange={(value) => setField('dose', value)}
+          />
+          <Field
+            label={LABEL_YIELD}
+            value={draft.yield}
+            keyboardType="decimal-pad"
+            error={fieldErrors.yield}
+            disabled={busy}
+            onChange={(value) => setField('yield', value)}
+          />
+          <Field
+            label={LABEL_TIME}
+            value={draft.time}
+            keyboardType="number-pad"
+            error={fieldErrors.time}
+            disabled={busy}
+            onChange={(value) => setField('time', value)}
+          />
+          <Field
+            label={LABEL_GRIND}
+            value={draft.grindSetting}
+            error={fieldErrors.grindSetting}
+            disabled={busy}
+            onChange={(value) => setField('grindSetting', value)}
+          />
+          <Field
+            label={LABEL_NOTES}
+            value={draft.notes}
+            multiline
+            disabled={busy}
+            onChange={(value) => setField('notes', value)}
+          />
+          {prefillError ? (
+            <>
+              <ErrorBanner
+                message={ERROR_PREFILL_FAILED}
+                testID={SHOT_FORM_PREFILL_ERROR_TEST_ID}
+              />
+              <Button
+                title={TRY_AGAIN}
+                variant="outline"
+                disabled={busy}
+                onPress={() => {
+                  if (prefillCoffeeId.current)
+                    requestPrefill(prefillCoffeeId.current)
+                }}
+              />
+            </>
+          ) : null}
+          {error ? (
+            <ErrorBanner message={error} testID={SHOT_FORM_ERROR_TEST_ID} />
+          ) : null}
+          <Button
+            title={busy ? LOGGING : LOG}
+            size="lg"
+            loading={busy}
+            accessibilityState={{ disabled: busy, busy }}
+            testID={LOG_TEST_ID}
+            onPress={() => {
+              // A second press in the same render still sees busy as false.
+              if (saveInFlight.current) return
+              const parsed = parseShotDraft(draft)
+              if (!parsed.ok) {
+                setFieldErrors(parsed.errors)
+                // Otherwise a screen reader hears nothing when Log is refused.
+                AccessibilityInfo.announceForAccessibility(
+                  Object.values(parsed.errors).join('. '),
+                )
+                return
+              }
+              const fingerprint = draftFingerprint(parsed.value)
+              let idempotencyKey = idempotencyKeys.get(fingerprint)
+              if (!idempotencyKey) {
+                idempotencyKey = newIdempotencyKey()
+                idempotencyKeys.set(fingerprint, idempotencyKey)
+              }
+              saveInFlight.current = true
+              saveGen.current += 1
+              onSubmit({ ...parsed.value, idempotencyKey })
+            }}
+          />
+        </Card>
+      </ScrollView>
     </KeyboardAvoidingView>
   )
 }
@@ -435,8 +443,14 @@ const styles = StyleSheet.create({
   },
   form: {
     width: '100%',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 32,
+    gap: theme.space(3),
+    paddingHorizontal: theme.space(4),
+    paddingBottom: theme.space(8),
+  },
+  back: {
+    alignSelf: 'flex-start',
+  },
+  card: {
+    gap: theme.space(3),
   },
 })
