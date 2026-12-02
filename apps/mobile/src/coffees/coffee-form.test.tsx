@@ -124,8 +124,6 @@ async function pick(label: string, optionId: string) {
 }
 
 describe('Add and edit a Coffee', () => {
-  // First test in the file: on a cold CI cache it also pays for compiling the
-  // whole app (~4.5s), so the default 5s timeout flakes. Warm, it runs in under 1s.
   it('adds a Coffee, adding a roast level and region that are not listed yet', async () => {
     const api = fakeApi()
     const load = jest.fn(idleEspressoApi.load)
@@ -202,7 +200,7 @@ describe('Add and edit a Coffee', () => {
     await waitFor(() =>
       expect(load.mock.calls.length).toBeGreaterThan(loadsBefore),
     )
-  }, 15_000)
+  })
 
   it('picks the listed name rather than adding one that differs only in case', async () => {
     const api = fakeApi()

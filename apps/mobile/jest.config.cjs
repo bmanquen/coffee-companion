@@ -19,6 +19,8 @@ function mjsBabelTransform() {
 module.exports = {
   preset: 'jest-expo',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.cjs'],
+  // On a cold cache (CI) each file's first test also pays ~4-5s to compile the app.
+  testTimeout: 15_000,
   testMatch: ['<rootDir>/src/**/*.test.ts?(x)'],
   // better-auth ships ESM .mjs; jest-expo's babel transform is only .[jt]sx?
   transform: {
