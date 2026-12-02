@@ -6,7 +6,7 @@ Opening the Coffee Companion mobile app while signed in shows the app name, the 
 
 - `welcome-name` shows the heading `Coffee Companion` on the welcome screen.
 - `welcome-sign-out` offers `Sign Out`, which returns the user to the sign-in screen.
-- `welcome-shots` shows the Espresso list (`testID=shot-list`) on the same screen.
+- `welcome-shots` shows the Brews tab: a `Brew Method` select (`testID=select-trigger-brew-method`, default `Espresso`) above the Espresso list (`testID=shot-list`).
 
 ## How to get to it (user POV)
 

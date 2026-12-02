@@ -11,6 +11,7 @@ import {
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
+import { POUR_OVER_CATALOG_QUERY_KEY } from '../pourover/PourOverForm'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
@@ -140,13 +141,16 @@ export function CoffeeForm({
   const save = useMutation({
     mutationFn: (input: CoffeeSave) => api.save(input),
     onSuccess: async () => {
-      // The list, and the Log Shot Coffee picker, must show the change.
+      // The list, and the Log Shot and Log Brew Coffee pickers, must show the change.
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: [COFFEES_QUERY_KEY, userId],
         }),
         queryClient.invalidateQueries({
           queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [POUR_OVER_CATALOG_QUERY_KEY, userId],
         }),
       ])
       onSaved()

@@ -2,9 +2,11 @@ import { ESPRESSO_SHOT_PAGE_SIZE } from '@coffee-companion/api/lib/espresso'
 import { coffeeOptionLabel } from '@coffee-companion/brew-display'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
 import superjson from 'superjson'
+import { isPourOverDevice } from '@coffee-companion/api/lib/pourover'
 import { getSessionCookie } from './auth/auth-client'
 import { apiBaseUrl } from './auth/config'
 import { espressoDevicesFrom } from './espresso/devices'
+import type { PourOverApi } from './pourover/types'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
@@ -117,6 +119,74 @@ export function createLiveEspressoApi(): EspressoApi {
     async create(input: ShotCreate): Promise<void> {
       const payload: ShotCreateInput = input
       await client.espressoShot.create.mutate(payload)
+    },
+  }
+}
+
+export const POUR_OVER_PAGE_SIZE = 20
+
+export function createLivePourOverApi(): PourOverApi {
+  const client = createClient()
+  return {
+    async list(offset, signal) {
+      const page = await client.pouroverBrew.getRecent.query(
+        { limit: POUR_OVER_PAGE_SIZE, offset },
+        { signal },
+      )
+      return {
+        total: page.total,
+        items: page.items.map((brew) => ({
+          id: brew.id,
+          coffeeName: coffeeOptionLabel(brew.coffee),
+          methodName: brew.method?.name ?? '',
+          grindSetting: brew.grindSetting,
+          dose: brew.dose,
+          water: brew.water,
+          brewTime: brew.brewTime,
+          sealed: brew.sealed,
+        })),
+      }
+    },
+    async catalog() {
+      const [coffees, methods, grinders, devices] = await Promise.all([
+        client.coffee.getAll.query(),
+        client.pouroverMethod.list.query(),
+        client.grinder.list.query(),
+        client.brewingDevice.list.query(),
+      ])
+      const named = (rows: Array<{ id: string; name: string }>) =>
+        rows.map(({ id, name }) => ({ id, name }))
+      return {
+        coffees: coffees.map((coffee) => ({
+          id: coffee.id,
+          name: coffee.name,
+          label: coffeeOptionLabel(coffee),
+        })),
+        methods: named(methods),
+        grinders: named(grinders),
+        devices: named(devices.filter(isPourOverDevice)),
+      }
+    },
+    async latest(coffeeId) {
+      // shortcut: there is no per-Coffee latest endpoint, so this reads the
+      // whole history, as web's form does; add one if histories grow large.
+      const brews = await client.pouroverBrew.getAll.query()
+      const brew = brews.find((b) => b.coffeeId === coffeeId && !b.sealed)
+      return brew
+        ? {
+            methodId: brew.methodId,
+            grinderId: brew.grinderId,
+            brewingDeviceId: brew.brewingDeviceId,
+            roastDate: brew.roastDate,
+          }
+        : null
+    },
+    async addMethod(name) {
+      const { id } = await client.pouroverMethod.create.mutate({ name })
+      return { id, name }
+    },
+    async create(input) {
+      await client.pouroverBrew.create.mutate(input)
     },
   }
 }

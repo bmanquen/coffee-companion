@@ -17,7 +17,7 @@ A signed-in user opens the Coffees tab, searches their Coffees, opens one to rea
 - Type in `Search coffees...`.
 - Tap a Coffee to open it. `Back` (or Android hardware back) returns to the list with the search kept.
 - Tap `Add Coffee` beside the Coffees heading, or `Edit Coffee` on a Coffee's detail.
-- Tap `Espresso` to return to the Espresso list.
+- Tap `Brews` to return to the brew log (Espresso unless another method was picked).
 
 ## Driving it with control
 

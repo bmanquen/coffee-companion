@@ -1,0 +1,129 @@
+appId: dev.offbyonelabs.coffeecompanion
+# Signed in as e2e-user-with-data (EXPO_PUBLIC_E2E_USER). Starts on
+# sign-in-screen. Needs one Pour Over-type brewing device named V60, which the
+# e2e seed does not create: add it first (see features/pourover.md). Logs a
+# Pour Over brew, checks it on the list, then opens Log Brew again to check
+# the Coffee's setup carries forward. Each run adds one brew; the list check
+# reads the newest row, so reruns pass.
+# Options are tapped by text alone: on iOS, Maestro does not reliably match id
+# together with text.
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn:
+    id: select-trigger-brew-method
+- tapOn: "Pour Over"
+- extendedWaitUntil:
+    visible:
+      id: pour-over-list
+    timeout: 30000
+- takeScreenshot: pour-over-01-list
+- tapOn:
+    id: log-pour-over
+- extendedWaitUntil:
+    visible:
+      id: pour-over-form
+    timeout: 10000
+# Log refuses an empty form and names what is missing.
+- scrollUntilVisible:
+    element:
+      id: pour-over-form-log
+    centerElement: true
+- tapOn:
+    id: pour-over-form-log
+- scrollUntilVisible:
+    element: "Select a coffee"
+    direction: UP
+- assertVisible: "Select a coffee"
+- assertVisible: "Select a method"
+- takeScreenshot: pour-over-02-refused
+- tapOn:
+    id: select-trigger-coffee
+- tapOn: "Ethiopia Guji.*"
+- tapOn:
+    id: select-trigger-method
+- tapOn: "Standard"
+- tapOn:
+    id: select-trigger-grinder
+- tapOn: "Niche Zero"
+- tapOn:
+    id: select-trigger-brewing-device
+# Only Pour Over devices are offered: the seeded espresso machine is not.
+- assertNotVisible: "Linea Mini"
+- tapOn: "V60"
+- scrollUntilVisible:
+    element:
+      id: field-dose-g
+    centerElement: true
+- tapOn:
+    id: field-dose-g
+- inputText: "15"
+- scrollUntilVisible:
+    element:
+      id: field-water-g
+    centerElement: true
+- tapOn:
+    id: field-water-g
+- inputText: "250"
+- scrollUntilVisible:
+    element:
+      id: field-brew-time-min
+    centerElement: true
+- tapOn:
+    id: field-brew-time-min
+- inputText: "2"
+- tapOn:
+    id: field-brew-time-s
+- inputText: "45"
+- scrollUntilVisible:
+    element:
+      id: field-water-temp-c
+    centerElement: true
+- tapOn:
+    id: field-water-temp-c
+- inputText: "94"
+- scrollUntilVisible:
+    element:
+      id: field-grind-setting
+    centerElement: true
+- tapOn:
+    id: field-grind-setting
+- inputText: "24"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: pour-over-form-log
+    centerElement: true
+- takeScreenshot: pour-over-03-filled
+- tapOn:
+    id: pour-over-form-log
+- extendedWaitUntil:
+    visible: "Standard · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s"
+    timeout: 30000
+- takeScreenshot: pour-over-04-logged
+# A second brew of the same Coffee starts from its last setup.
+- tapOn:
+    id: log-pour-over
+- extendedWaitUntil:
+    visible:
+      id: pour-over-form
+    timeout: 10000
+- tapOn:
+    id: select-trigger-coffee
+- tapOn: "Ethiopia Guji.*"
+- extendedWaitUntil:
+    visible:
+      id: select-value-brewing-device
+    timeout: 15000
+- assertVisible: "V60"
+- assertVisible: "Standard"
+- assertVisible: "Niche Zero"
+- takeScreenshot: pour-over-05-prefilled
