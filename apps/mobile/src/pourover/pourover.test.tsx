@@ -26,6 +26,7 @@ import {
   SELECT_DEVICE_ERROR,
   SELECT_GRINDER_ERROR,
   TRY_AGAIN,
+  USE_CALENDAR_DATE,
 } from '../espresso/copy'
 import {
   fieldTestId,
@@ -252,6 +253,44 @@ describe('Pour Over on the Brews tab', () => {
     expect(screen.queryByText(SELECT_DEVICE_ERROR)).toBeNull()
     // Fields the prefill left empty keep theirs.
     expect(screen.getByText(ENTER_A_GRIND_SETTING)).toBeTruthy()
+  })
+
+  it("keeps the error of a roast date the user typed while prefill loads", async () => {
+    let answer: () => void = () => {}
+    const api = fakeApi({
+      latest: jest.fn(
+        () =>
+          new Promise<{
+            methodId: string
+            grinderId: string
+            brewingDeviceId: string
+            roastDate: string
+          }>(
+            (resolve) =>
+              (answer = () =>
+                resolve({
+                  methodId: 'method-hoffmann',
+                  grinderId: 'grinder-ode',
+                  brewingDeviceId: 'device-kalita',
+                  roastDate: '2026-11-20',
+                })),
+          ),
+      ),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await type(LABEL_ROAST_DATE, 'last week')
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
+
+    await act(() => answer())
+    await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Hoffmann'))
+
+    // The prefill kept the typed date, so its error still applies.
+    expect(screen.getByTestId(fieldTestId(LABEL_ROAST_DATE)).props.value).toBe(
+      'last week',
+    )
+    expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
   })
 
   it('logs once when Log is pressed twice before the save answers', async () => {

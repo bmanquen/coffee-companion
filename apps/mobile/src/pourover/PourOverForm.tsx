@@ -163,7 +163,8 @@ export function PourOverForm({
           methodId:
             !keep.current.methodId && methodId ? methodId : current.methodId,
         }))
-        // A filled field is no longer missing; one the user chose had no error.
+        // A field the prefill filled is no longer wrong; one the user chose
+        // keeps its own value, and so its own error.
         const filled = {
           methodId,
           grinderId: usable?.grinderId,
@@ -173,7 +174,9 @@ export function PourOverForm({
         setErrors((current) => {
           const rest = { ...current }
           for (const [key, value] of Object.entries(filled)) {
-            if (value) delete rest[key as keyof PourOverErrors]
+            if (value && !keep.current[key as keyof Keep]) {
+              delete rest[key as keyof PourOverErrors]
+            }
           }
           return rest
         })
