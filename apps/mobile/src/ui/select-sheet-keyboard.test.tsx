@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { Keyboard, StyleSheet } from 'react-native'
+import { Keyboard, Platform, StyleSheet } from 'react-native'
 
 import {
   SelectField,
@@ -7,8 +7,8 @@ import {
   selectTriggerTestId,
 } from './fields'
 
-// Jest runs as iOS. This file loads every module as Android instead, as a
-// device does, so behavior picked when fields.tsx loads is Android's.
+// Jest runs as iOS. This file loads every module as Android instead, so
+// KeyboardAvoidingView listens for Android's keyboardDid* events.
 jest.mock('react-native/Libraries/Utilities/Platform', () => {
   const ios = jest.requireActual(
     'react-native/Libraries/Utilities/Platform',
@@ -19,15 +19,21 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => {
       ...ios,
       OS: 'android',
       select: (spec: Record<string, unknown>) =>
-        'android' in spec ? spec.android : spec.default,
+        'android' in spec
+          ? spec.android
+          : 'native' in spec
+            ? spec.native
+            : spec.default,
     },
   }
 })
 
 describe('select sheet on Android', () => {
-  // An Android Modal does not resize for the keyboard, so without padding the
-  // keyboard covers the heading, the search field and the Add row (#298).
+  // Without padding avoidance the keyboard covers the sheet's heading, search
+  // field and Add row on Android (#298).
   it('lifts the sheet above the keyboard', async () => {
+    // Fails loudly if the mock above stops applying after an RN upgrade.
+    expect(Platform.OS).toBe('android')
     const keyboardListeners = jest.spyOn(Keyboard, 'addListener')
     try {
       await render(
