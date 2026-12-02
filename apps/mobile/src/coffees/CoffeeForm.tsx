@@ -4,16 +4,18 @@ import {
   AccessibilityInfo,
   BackHandler,
   KeyboardAvoidingView,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
+import { Button } from '../ui/button'
+import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import { Text } from '../ui/text'
+import { theme } from '../ui/theme'
 import { COFFEES_QUERY_KEY } from './CoffeeList'
 import {
   ADD_COFFEE,
@@ -200,133 +202,133 @@ export function CoffeeForm({
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          title={BACK_TO_COFFEES}
+          variant="ghost"
+          size="sm"
           accessibilityState={{ disabled: busy }}
           disabled={busy}
           onPress={onBack}
-        >
-          <Text>{BACK_TO_COFFEES}</Text>
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>
-          {coffee ? EDIT_COFFEE : ADD_COFFEE}
-        </Text>
-        {lookups.isError ? (
-          <View style={styles.retry}>
-            <ErrorBanner message={ERROR_LOAD_PICK_LISTS} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: lookups.isFetching }}
-              disabled={lookups.isFetching}
-              onPress={() => void lookups.refetch()}
-            >
-              <Text>{lookups.isFetching ? TRYING_AGAIN : TRY_AGAIN}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        <Field
-          label={LABEL_NAME}
-          value={draft.name}
-          onChange={(name) => edit({ name })}
-          error={errors.name}
-          disabled={busy}
+          style={styles.back}
         />
-        <SelectField
-          label={LABEL_ROASTER}
-          value={draft.roasterId}
-          options={pickLists?.roaster ?? []}
-          placeholder={SELECT_PLACEHOLDER}
-          onChange={(roasterId) => edit({ roasterId })}
-          onAdd={addLookup('roaster')}
-          error={errors.roasterId}
-          disabled={selectsDisabled}
-        />
-        <SelectField
-          label={LABEL_ROAST_LEVEL}
-          value={draft.roastLevelId}
-          options={pickLists?.roastLevel ?? []}
-          placeholder={SELECT_PLACEHOLDER}
-          onChange={(roastLevelId) => edit({ roastLevelId })}
-          onAdd={addLookup('roastLevel')}
-          error={errors.roastLevelId}
-          disabled={selectsDisabled}
-        />
-        {draft.origins.map((origin, index) => (
-          <OriginFields
-            // Rows only append or drop, and a dropped row's picks go with it.
-            key={index}
-            n={index + 1}
-            api={api}
-            userId={userId}
-            origin={origin}
-            countries={pickLists?.country ?? []}
-            otherOriginCountryIds={
-              new Set(
-                draft.origins.flatMap((o, i) =>
-                  i !== index && o.countryId ? [o.countryId] : [],
-                ),
-              )
-            }
-            processes={pickLists?.process ?? []}
+        <Card style={styles.card}>
+          <Text accessibilityRole="header" variant="title">
+            {coffee ? EDIT_COFFEE : ADD_COFFEE}
+          </Text>
+          {lookups.isError ? (
+            <View style={styles.retry}>
+              <ErrorBanner message={ERROR_LOAD_PICK_LISTS} />
+              <Button
+                title={lookups.isFetching ? TRYING_AGAIN : TRY_AGAIN}
+                variant="outline"
+                accessibilityState={{ disabled: lookups.isFetching }}
+                disabled={lookups.isFetching}
+                onPress={() => void lookups.refetch()}
+              />
+            </View>
+          ) : null}
+          <Field
+            label={LABEL_NAME}
+            value={draft.name}
+            onChange={(name) => edit({ name })}
+            error={errors.name}
+            disabled={busy}
+          />
+          <SelectField
+            label={LABEL_ROASTER}
+            value={draft.roasterId}
+            options={pickLists?.roaster ?? []}
+            placeholder={SELECT_PLACEHOLDER}
+            onChange={(roasterId) => edit({ roasterId })}
+            onAdd={addLookup('roaster')}
+            error={errors.roasterId}
             disabled={selectsDisabled}
-            onAddCountry={addLookup('country')}
-            onAddProcess={addLookup('process')}
-            onChange={(next) => editOrigin(index, next)}
-            onRemove={
-              draft.origins.length > 1
-                ? () =>
-                    edit({
-                      origins: draft.origins.filter((_, i) => i !== index),
-                    })
-                : undefined
+          />
+          <SelectField
+            label={LABEL_ROAST_LEVEL}
+            value={draft.roastLevelId}
+            options={pickLists?.roastLevel ?? []}
+            placeholder={SELECT_PLACEHOLDER}
+            onChange={(roastLevelId) => edit({ roastLevelId })}
+            onAdd={addLookup('roastLevel')}
+            error={errors.roastLevelId}
+            disabled={selectsDisabled}
+          />
+          {draft.origins.map((origin, index) => (
+            <OriginFields
+              // Rows only append or drop, and a dropped row's picks go with it.
+              key={index}
+              n={index + 1}
+              api={api}
+              userId={userId}
+              origin={origin}
+              countries={pickLists?.country ?? []}
+              otherOriginCountryIds={
+                new Set(
+                  draft.origins.flatMap((o, i) =>
+                    i !== index && o.countryId ? [o.countryId] : [],
+                  ),
+                )
+              }
+              processes={pickLists?.process ?? []}
+              disabled={selectsDisabled}
+              onAddCountry={addLookup('country')}
+              onAddProcess={addLookup('process')}
+              onChange={(next) => editOrigin(index, next)}
+              onRemove={
+                draft.origins.length > 1
+                  ? () =>
+                      edit({
+                        origins: draft.origins.filter((_, i) => i !== index),
+                      })
+                  : undefined
+              }
+            />
+          ))}
+          <Button
+            title={ADD_ORIGIN}
+            variant="outline"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={() =>
+              edit({ origins: [...draft.origins, { ...emptyOrigin }] })
             }
           />
-        ))}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
-          onPress={() =>
-            edit({ origins: [...draft.origins, { ...emptyOrigin }] })
-          }
-        >
-          <Text>{ADD_ORIGIN}</Text>
-        </Pressable>
-        <Field
-          label={LABEL_NOTES}
-          value={draft.notes}
-          onChange={(notes) => edit({ notes })}
-          multiline
-          disabled={busy}
-        />
-        {save.isError ? (
-          <ErrorBanner
-            message={apiErrorMessage(save.error, ERROR_SAVE_COFFEE)}
-            testID={COFFEE_FORM_ERROR_TEST_ID}
+          <Field
+            label={LABEL_NOTES}
+            value={draft.notes}
+            onChange={(notes) => edit({ notes })}
+            multiline
+            disabled={busy}
           />
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: busy, busy }}
-          testID={COFFEE_FORM_SAVE_TEST_ID}
-          disabled={busy}
-          onPress={() => {
-            const parsed = parseDraft(draft)
-            if (!parsed.ok) {
-              setErrors(parsed.errors)
-              // Otherwise a screen reader hears nothing when Save is refused.
-              AccessibilityInfo.announceForAccessibility(
-                Object.values(parsed.errors).join('. '),
+          {save.isError ? (
+            <ErrorBanner
+              message={apiErrorMessage(save.error, ERROR_SAVE_COFFEE)}
+              testID={COFFEE_FORM_ERROR_TEST_ID}
+            />
+          ) : null}
+          <Button
+            title={busy ? SAVING_COFFEE : SAVE_COFFEE}
+            size="lg"
+            loading={busy}
+            accessibilityState={{ disabled: busy, busy }}
+            testID={COFFEE_FORM_SAVE_TEST_ID}
+            onPress={() => {
+              const parsed = parseDraft(draft)
+              if (!parsed.ok) {
+                setErrors(parsed.errors)
+                // Otherwise a screen reader hears nothing when Save is refused.
+                AccessibilityInfo.announceForAccessibility(
+                  Object.values(parsed.errors).join('. '),
+                )
+                return
+              }
+              save.mutate(
+                coffee ? { id: coffee.id, ...parsed.value } : parsed.value,
               )
-              return
-            }
-            save.mutate(
-              coffee ? { id: coffee.id, ...parsed.value } : parsed.value,
-            )
-          }}
-        >
-          <Text>{busy ? SAVING_COFFEE : SAVE_COFFEE}</Text>
-        </Pressable>
+            }}
+          />
+        </Card>
       </ScrollView>
     </KeyboardAvoidingView>
   )
@@ -407,14 +409,13 @@ function OriginFields({
       {regions.isError ? (
         <View style={styles.retry}>
           <ErrorBanner message={ERROR_LOAD_REGIONS} />
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            title={regions.isFetching ? TRYING_AGAIN : TRY_AGAIN}
+            variant="outline"
             accessibilityState={{ disabled: regions.isFetching }}
             disabled={regions.isFetching}
             onPress={() => void regions.refetch()}
-          >
-            <Text>{regions.isFetching ? TRYING_AGAIN : TRY_AGAIN}</Text>
-          </Pressable>
+          />
         </View>
       ) : null}
       <SelectField
@@ -427,15 +428,16 @@ function OriginFields({
         disabled={disabled}
       />
       {onRemove ? (
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          title={REMOVE_ORIGIN}
+          variant="ghost"
+          size="sm"
           accessibilityLabel={`${REMOVE_ORIGIN} ${n}`}
           accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={onRemove}
-        >
-          <Text>{REMOVE_ORIGIN}</Text>
-        </Pressable>
+          style={styles.remove}
+        />
       ) : null}
     </View>
   )
@@ -443,14 +445,21 @@ function OriginFields({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  form: { width: '100%', gap: 12, paddingHorizontal: 16, paddingBottom: 32 },
-  title: { fontSize: 20, fontWeight: '600' },
-  retry: { alignItems: 'center', gap: 8 },
-  origin: {
-    gap: 8,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#eee',
-    borderRadius: 8,
+  form: {
+    width: '100%',
+    gap: theme.space(3),
+    paddingHorizontal: theme.space(4),
+    paddingBottom: theme.space(8),
   },
+  back: { alignSelf: 'flex-start' },
+  card: { gap: theme.space(3) },
+  retry: { alignItems: 'center', gap: theme.space(2) },
+  origin: {
+    gap: theme.space(2),
+    padding: theme.space(3),
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.lg,
+  },
+  remove: { alignSelf: 'flex-start' },
 })

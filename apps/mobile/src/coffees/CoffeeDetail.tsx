@@ -4,13 +4,15 @@ import {
   ActivityIndicator,
   BackHandler,
   FlatList,
-  Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
+import { Button } from '../ui/button'
+import { Card } from '../ui/card'
+import { Text } from '../ui/text'
+import { theme } from '../ui/theme'
 import { brewSummary } from './brews'
 import {
   BACK_TO_COFFEES,
@@ -39,7 +41,7 @@ function Field({ label, value }: { label: string; value: string | null }) {
   if (!value) return null
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text variant="muted">{label}</Text>
       <Text>{value}</Text>
     </View>
   )
@@ -96,55 +98,62 @@ export function CoffeeDetail({
       ListHeaderComponent={
         <View style={styles.header}>
           <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
+            <Button
               testID={COFFEE_DETAIL_BACK_TEST_ID}
+              title={BACK_TO_COFFEES}
+              variant="ghost"
+              size="sm"
               onPress={onBack}
-            >
-              <Text>{BACK_TO_COFFEES}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
+            />
+            <Button
               testID={EDIT_COFFEE_TEST_ID}
+              title={EDIT_COFFEE}
+              variant="outline"
+              size="sm"
               onPress={onEdit}
-            >
-              <Text>{EDIT_COFFEE}</Text>
-            </Pressable>
+            />
           </View>
-          <Text accessibilityRole="header" style={styles.title}>
-            {coffee.name}
-          </Text>
-          <Field label={LABEL_ROASTER} value={coffee.roaster?.name ?? null} />
-          <Field
-            label={LABEL_ROAST_LEVEL}
-            value={coffee.roastLevel?.name ?? null}
-          />
-          <Field label={LABEL_ORIGINS} value={origins} />
-          <Field
-            label={LABEL_VARIETIES}
-            value={coffee.varieties
-              .flatMap((v) => (v ? [v.name] : []))
-              .join(', ')}
-          />
-          <Field label={LABEL_NOTES} value={coffee.notes} />
-          {coffee.isDialedIn ? <Text>{DIALED_IN}</Text> : null}
-          <Text accessibilityRole="header" style={styles.subtitle}>
+          <Card>
+            <Text accessibilityRole="header" variant="title">
+              {coffee.name}
+            </Text>
+            <Field label={LABEL_ROASTER} value={coffee.roaster?.name ?? null} />
+            <Field
+              label={LABEL_ROAST_LEVEL}
+              value={coffee.roastLevel?.name ?? null}
+            />
+            <Field label={LABEL_ORIGINS} value={origins} />
+            <Field
+              label={LABEL_VARIETIES}
+              value={coffee.varieties
+                .flatMap((v) => (v ? [v.name] : []))
+                .join(', ')}
+            />
+            <Field label={LABEL_NOTES} value={coffee.notes} />
+            {coffee.isDialedIn ? (
+              <Text style={styles.dialedIn}>{DIALED_IN}</Text>
+            ) : null}
+          </Card>
+          <Text
+            accessibilityRole="header"
+            variant="heading"
+            style={styles.subtitle}
+          >
             {BREWS_HEADING}
           </Text>
           {/* In the header, so a failed refresh shows beside Brews already read. */}
           {brews.isError ? (
             <View style={styles.error}>
-              <Text accessibilityRole="alert">
+              <Text accessibilityRole="alert" variant="error">
                 {apiErrorMessage(brews.error, ERROR_LOAD_BREWS)}
               </Text>
-              <Pressable
-                accessibilityRole="button"
+              <Button
+                title={retrying ? TRYING_AGAIN : TRY_AGAIN}
+                variant="outline"
                 accessibilityState={{ disabled: retrying, busy: retrying }}
                 disabled={retrying}
                 onPress={() => void brews.refetch()}
-              >
-                <Text>{retrying ? TRYING_AGAIN : TRY_AGAIN}</Text>
-              </Pressable>
+              />
             </View>
           ) : null}
         </View>
@@ -152,24 +161,24 @@ export function CoffeeDetail({
       ListEmptyComponent={
         brews.isPending ? (
           <View accessibilityLabel={LOADING_BREWS}>
-            <ActivityIndicator />
+            <ActivityIndicator color={theme.colors.primary} />
           </View>
         ) : brews.isError ? undefined : (
-          <Text>{EMPTY_BREWS}</Text>
+          <Text variant="muted">{EMPTY_BREWS}</Text>
         )
       }
       renderItem={({ item }) => (
-        <View
+        <Card
           testID={`${BREW_ROW_TEST_ID_PREFIX}${item.id}`}
-          style={[styles.row, item.sealed && styles.sealed]}
+          style={item.sealed && styles.sealed}
         >
-          <Text style={styles.label}>
+          <Text variant="muted">
             {item.method} · {item.createdAt.toLocaleDateString()}
             {/* As on web, a Sealed row shows no Dialed-in mark. */}
             {item.isDialedIn && !item.sealed ? ` · ${DIALED_IN}` : ''}
           </Text>
           <Text testID={BREW_SUMMARY_TEST_ID}>{brewSummary(item)}</Text>
-        </View>
+        </Card>
       )}
     />
   )
@@ -177,19 +186,21 @@ export function CoffeeDetail({
 
 const styles = StyleSheet.create({
   list: { flex: 1, width: '100%' },
-  content: { gap: 12, paddingHorizontal: 16, paddingBottom: 32 },
-  header: { gap: 8 },
-  actions: { flexDirection: 'row', justifyContent: 'space-between' },
-  title: { fontSize: 20, fontWeight: '600' },
-  subtitle: { fontSize: 16, fontWeight: '600', marginTop: 8 },
-  field: { gap: 2 },
-  label: { color: '#666' },
-  error: { alignItems: 'center', gap: 8 },
-  row: {
-    gap: 4,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+  content: {
+    gap: theme.space(3),
+    paddingHorizontal: theme.space(4),
+    paddingBottom: theme.space(8),
   },
+  header: { gap: theme.space(3) },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  subtitle: { marginTop: theme.space(2) },
+  field: { gap: theme.space(0.5) },
+  // Bold, not terracotta: terracotta text on a white card is only 3.7:1.
+  dialedIn: { fontWeight: '600' },
+  error: { alignItems: 'center', gap: theme.space(2) },
   sealed: { opacity: 0.6 },
 })
