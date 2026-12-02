@@ -902,7 +902,7 @@ describe('log espresso shot', () => {
     }
   })
 
-  it('wraps the picker sheet in padding keyboard avoidance on iOS', async () => {
+  it('wraps the picker sheet in padding keyboard avoidance', async () => {
     const keyboardListeners = jest.spyOn(Keyboard, 'addListener')
     try {
       const { api } = fakeApi(catalog())
@@ -915,7 +915,7 @@ describe('log espresso shot', () => {
       const search = screen.getByTestId(selectSearchTestId(LABEL_COFFEE))
       await fireEvent(search, 'focus')
 
-      // Jest runs as iOS; Android leaves the Modal's behavior unset.
+      // Jest runs as iOS; src/ui/select-sheet-keyboard.test.tsx covers Android.
       expect(
         await raiseKeyboardOver(
           selectKeyboardTestId(LABEL_COFFEE),
