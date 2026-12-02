@@ -51,4 +51,15 @@ describe('radius matches web styles.css', () => {
     expect(cssVar(':root', 'radius')).toBe('0.625rem')
     expect(radius.lg).toBe(0.625 * 16)
   })
+
+  it.each(['sm', 'md', 'xl'] as const)(
+    '%s is its calc offset from --radius',
+    (size) => {
+      const value = cssVar('@theme inline', `radius-${size}`)
+      const parts = value.match(/^calc\(var\(--radius\) ([+-]) (\d+)px\)$/)
+      expect(parts, `--radius-${size}: ${value}`).not.toBeNull()
+      const offset = Number(parts![2]) * (parts![1] === '-' ? -1 : 1)
+      expect(radius[size]).toBe(radius.lg + offset)
+    },
+  )
 })
