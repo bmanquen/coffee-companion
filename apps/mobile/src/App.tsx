@@ -1,7 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { createLiveCoffeesApi, createLiveEspressoApi } from './api'
+import {
+  createLiveCoffeesApi,
+  createLiveEspressoApi,
+  createLivePourOverApi,
+} from './api'
 import { API_URL_DEV_TAG, apiBaseUrl } from './auth/config'
 import { logApiBaseUrl } from './auth/log'
 import { SignedInHome } from './auth/SignedInHome'
@@ -12,6 +16,7 @@ import { idleCoffeesApi } from './coffees/types'
 import { idleEspressoApi } from './espresso/types'
 import type { CoffeesApi } from './coffees/types'
 import type { EspressoApi } from './espresso/types'
+import type { PourOverApi } from './pourover/types'
 import type { Auth } from './auth/use-auth'
 
 export function App({
@@ -50,20 +55,30 @@ function Live({
     () => coffees ?? createLiveCoffeesApi(),
     [coffees],
   )
+  const livePourOver = useMemo(() => createLivePourOverApi(), [])
   useEffect(() => {
     logApiBaseUrl(apiBaseUrl(), API_URL_DEV_TAG)
   }, [])
-  return <Shell auth={auth} espresso={liveEspresso} coffees={liveCoffees} />
+  return (
+    <Shell
+      auth={auth}
+      espresso={liveEspresso}
+      coffees={liveCoffees}
+      pourOver={livePourOver}
+    />
+  )
 }
 
 function Shell({
   auth,
   espresso,
   coffees,
+  pourOver,
 }: {
   auth: Auth
   espresso: EspressoApi
   coffees: CoffeesApi
+  pourOver?: PourOverApi
 }) {
   return (
     <>
@@ -78,6 +93,7 @@ function Shell({
           name={auth.session.user.name}
           espresso={espresso}
           coffees={coffees}
+          pourOver={pourOver}
           signOutError={auth.error?.title ?? null}
           onSignOut={() => {
             void auth.signOut()

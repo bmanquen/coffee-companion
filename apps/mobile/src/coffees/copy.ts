@@ -1,6 +1,7 @@
 export { SEALED_SHOT as SEALED_BREW } from '@coffee-companion/brew-display'
 
-export const TAB_ESPRESSO = 'Espresso'
+// Espresso and Pour Over, picked with the method select, as on web.
+export const TAB_ESPRESSO = 'Brews'
 export const TAB_COFFEES = 'Coffees'
 export const TAB_ESPRESSO_TEST_ID = 'tab-espresso'
 export const TAB_COFFEES_TEST_ID = 'tab-coffees'

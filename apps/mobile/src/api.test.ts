@@ -2,6 +2,7 @@ import {
   REQUEST_TIMEOUT_MS,
   createLiveCoffeesApi,
   createLiveEspressoApi,
+  createLivePourOverApi,
 } from './api'
 
 jest.unmock('@trpc/client')
@@ -184,5 +185,73 @@ describe('createLiveCoffeesApi', () => {
 
     expect(signals.length).toBeGreaterThan(0)
     expect(signals.every((signal) => signal?.aborted)).toBe(true)
+  })
+})
+
+describe('createLivePourOverApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  function serve(feeds: Record<string, unknown>) {
+    global.fetch = jest.fn((url: RequestInfo | URL) => {
+      const paths = decodeURIComponent(
+        new URL(String(url)).pathname.split('/api/trpc/')[1],
+      ).split(',')
+      return Promise.resolve(
+        new Response(
+          JSON.stringify(
+            paths.map((path) => ({ result: { data: { json: feeds[path] } } })),
+          ),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+      )
+    }) as typeof fetch
+  }
+
+  it('offers only Pour Over devices, since the server refuses others', async () => {
+    serve({
+      'coffee.getAll': [],
+      'pouroverMethod.list': [{ id: 'm-1', name: 'Standard' }],
+      'grinder.list': [{ id: 'g-1', name: 'Comandante' }],
+      'brewingDevice.list': [
+        { id: 'd-v60', name: 'V60', type: { name: 'Pour Over' } },
+        { id: 'd-linea', name: 'Linea', type: { name: 'Espresso Machine' } },
+      ],
+    })
+
+    const catalog = await createLivePourOverApi().catalog()
+
+    expect(catalog.devices).toEqual([{ id: 'd-v60', name: 'V60' }])
+    expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Standard' }])
+  })
+
+  it("prefills from the Coffee's newest brew that is not Sealed", async () => {
+    const brew = (id: string, coffeeId: string, sealed: boolean) => ({
+      id,
+      coffeeId,
+      sealed,
+      methodId: `method-${id}`,
+      grinderId: `grinder-${id}`,
+      brewingDeviceId: `device-${id}`,
+      roastDate: '2026-11-20',
+    })
+    // getAll is newest first.
+    serve({
+      'pouroverBrew.getAll': [
+        brew('other-coffee', 'coffee-b', false),
+        brew('sealed', 'coffee-a', true),
+        brew('open', 'coffee-a', false),
+        brew('older', 'coffee-a', false),
+      ],
+    })
+
+    await expect(createLivePourOverApi().latest('coffee-a')).resolves.toEqual({
+      methodId: 'method-open',
+      grinderId: 'grinder-open',
+      brewingDeviceId: 'device-open',
+      roastDate: '2026-11-20',
+    })
   })
 })

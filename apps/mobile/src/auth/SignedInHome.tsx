@@ -17,6 +17,11 @@ import { ShotList } from '../espresso/ShotList'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { useEspressoCatalog } from '../espresso/use-espresso-catalog'
+import { BREW_METHODS, LABEL_BREW_METHOD } from '../pourover/copy'
+import { PourOverForm } from '../pourover/PourOverForm'
+import { PourOverList } from '../pourover/PourOverList'
+import { idlePourOverApi } from '../pourover/types'
+import { SelectField } from '../ui/fields'
 import { QueryProvider } from '../query'
 import { Button } from '../ui/button'
 import { Screen as ScreenView } from '../ui/screen'
@@ -34,6 +39,8 @@ import { SIGN_OUT } from './copy'
 import type { CoffeeRow, CoffeesApi } from '../coffees/types'
 import type { PrefillSource } from '../espresso/ShotForm'
 import type { EspressoApi } from '../espresso/types'
+import type { MobileBrewMethod } from '../pourover/copy'
+import type { PourOverApi } from '../pourover/types'
 
 type Screen = 'list' | 'form' | 'coffees'
 
@@ -44,6 +51,7 @@ export function SignedInHome({
   signOutError = null,
   espresso = idleEspressoApi,
   coffees = idleCoffeesApi,
+  pourOver = idlePourOverApi,
 }: {
   name: string
   userId: string
@@ -51,6 +59,7 @@ export function SignedInHome({
   signOutError?: string | null
   espresso?: EspressoApi
   coffees?: CoffeesApi
+  pourOver?: PourOverApi
 }) {
   return (
     <QueryProvider>
@@ -64,6 +73,7 @@ export function SignedInHome({
         signOutError={signOutError}
         espresso={espresso}
         coffees={coffees}
+        pourOver={pourOver}
       />
     </QueryProvider>
   )
@@ -76,6 +86,7 @@ function Home({
   signOutError,
   espresso,
   coffees,
+  pourOver,
 }: {
   name: string
   userId: string
@@ -83,8 +94,12 @@ function Home({
   signOutError: string | null
   espresso: EspressoApi
   coffees: CoffeesApi
+  pourOver: PourOverApi
 }) {
   const [screen, setScreen] = useState<Screen>('list')
+  const [method, setMethod] = useState<MobileBrewMethod>('espresso')
+  const [pourOverForm, setPourOverForm] = useState(false)
+  const closePourOverForm = useCallback(() => setPourOverForm(false), [])
   const [openCoffee, setOpenCoffee] = useState<CoffeeRow | null>(null)
   const [coffeeSearch, setCoffeeSearch] = useState('')
   // 'new' adds a Coffee; a row edits that one.
@@ -111,6 +126,17 @@ function Home({
     loadingMore,
     loadMoreError,
   } = useEspressoCatalog(espresso, userId)
+  const methodSelect = (
+    <View style={styles.method}>
+      <SelectField
+        label={LABEL_BREW_METHOD}
+        value={method}
+        options={[...BREW_METHODS]}
+        placeholder={LABEL_BREW_METHOD}
+        onChange={(id) => setMethod(id as MobileBrewMethod)}
+      />
+    </View>
+  )
 
   return (
     <ScreenView
@@ -151,7 +177,7 @@ function Home({
           {signOutError}
         </Text>
       ) : null}
-      {loadError && screen === 'list' ? (
+      {loadError && screen === 'list' && method === 'espresso' ? (
         <View style={styles.loadError}>
           <Text accessibilityRole="alert" variant="error">
             {loadError}
@@ -165,7 +191,9 @@ function Home({
           />
         </View>
       ) : null}
-      {screen !== 'form' && !(screen === 'coffees' && coffeeForm) ? (
+      {screen !== 'form' &&
+      !(screen === 'coffees' && coffeeForm) &&
+      !(screen === 'list' && pourOverForm) ? (
         <View accessibilityRole="tablist" style={styles.tabs}>
           {(
             [
@@ -227,6 +255,24 @@ function Home({
             onAdd={() => setCoffeeForm('new')}
           />
         )
+      ) : screen === 'list' && method === 'pourover' ? (
+        pourOverForm ? (
+          <PourOverForm
+            api={pourOver}
+            userId={userId}
+            onSaved={closePourOverForm}
+            onBack={closePourOverForm}
+          />
+        ) : (
+          <>
+            {methodSelect}
+            <PourOverList
+              api={pourOver}
+              userId={userId}
+              onLog={() => setPourOverForm(true)}
+            />
+          </>
+        )
       ) : screen === 'form' && catalog ? (
         <ShotForm
           catalog={catalog}
@@ -275,23 +321,26 @@ function Home({
           }}
         />
       ) : (
-        <ShotList
-          shots={shots}
-          // The form needs the equipment catalog, not only the history.
-          canLog={!loading && catalog != null}
-          hasMore={hasMore}
-          refreshing={refreshing}
-          loading={loading}
-          loadingMore={loadingMore}
-          loadMoreError={loadMoreError}
-          failed={loadError != null}
-          onEndReached={loadMore}
-          onLogShot={() => {
-            if (!catalog) return
-            clearSaveError()
-            setScreen('form')
-          }}
-        />
+        <>
+          {methodSelect}
+          <ShotList
+            shots={shots}
+            // The form needs the equipment catalog, not only the history.
+            canLog={!loading && catalog != null}
+            hasMore={hasMore}
+            refreshing={refreshing}
+            loading={loading}
+            loadingMore={loadingMore}
+            loadMoreError={loadMoreError}
+            failed={loadError != null}
+            onEndReached={loadMore}
+            onLogShot={() => {
+              if (!catalog) return
+              clearSaveError()
+              setScreen('form')
+            }}
+          />
+        </>
       )}
     </ScreenView>
   )
@@ -345,6 +394,7 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   tabLabelSelected: { color: colors.foreground },
+  method: { paddingHorizontal: space(4) },
   loadError: {
     alignItems: 'center',
     gap: space(2),

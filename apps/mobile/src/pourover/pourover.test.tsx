@@ -1,0 +1,290 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native'
+import { SignedInHome } from '../auth/SignedInHome'
+import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
+import {
+  ENTER_A_GRIND_SETTING,
+  ENTER_A_NUMBER,
+  LABEL_COFFEE,
+  LABEL_DEVICE,
+  LABEL_DOSE,
+  LABEL_GRIND,
+  LABEL_GRINDER,
+  LABEL_NOTES,
+  LABEL_ROAST_DATE,
+  LOG_SHOT_TEST_ID,
+  SELECT_COFFEE_ERROR,
+  SELECT_DEVICE_ERROR,
+  SELECT_GRINDER_ERROR,
+} from '../espresso/copy'
+import {
+  fieldTestId,
+  selectAddTestId,
+  selectOptionTestId,
+  selectSearchTestId,
+  selectTriggerTestId,
+  selectValueTestId,
+} from '../ui/fields'
+import {
+  LABEL_BREW_METHOD,
+  LABEL_BREW_MINUTES,
+  LABEL_BREW_SECONDS,
+  LABEL_METHOD,
+  LABEL_WATER,
+  LABEL_WATER_TEMP,
+  LOG_BREW_TEST_ID,
+  POUR_OVER_FORM_ERROR_TEST_ID,
+  POUR_OVER_FORM_TEST_ID,
+  POUR_OVER_LOG_TEST_ID,
+  POUR_OVER_ROW_TEST_ID_PREFIX,
+  SELECT_METHOD_ERROR,
+} from './copy'
+import type { PourOverApi, PourOverCatalog, PourOverRow } from './types'
+
+const CATALOG: PourOverCatalog = {
+  coffees: [
+    { id: 'coffee-guji', name: 'Guji', label: 'Guji · Sey' },
+    { id: 'coffee-nyeri', name: 'Nyeri', label: 'Nyeri · Onyx' },
+  ],
+  methods: [
+    { id: 'method-standard', name: 'Standard' },
+    { id: 'method-hoffmann', name: 'Hoffmann' },
+  ],
+  grinders: [
+    { id: 'grinder-comandante', name: 'Comandante' },
+    { id: 'grinder-ode', name: 'Ode' },
+  ],
+  devices: [
+    { id: 'device-v60', name: 'V60' },
+    { id: 'device-kalita', name: 'Kalita' },
+  ],
+}
+
+const BREW: PourOverRow = {
+  id: 'brew-1',
+  coffeeName: 'Guji · Sey',
+  methodName: 'Hoffmann',
+  grindSetting: '24',
+  dose: '15',
+  water: '250',
+  brewTime: 165,
+  waterTemp: 94,
+  sealed: false,
+}
+
+function fakeApi(overrides: Partial<PourOverApi> = {}) {
+  const api: PourOverApi = {
+    list: jest.fn(() => Promise.resolve({ items: [BREW], total: 1 })),
+    catalog: jest.fn(() => Promise.resolve(CATALOG)),
+    latest: jest.fn(() => Promise.resolve(null)),
+    addMethod: jest.fn((name: string) =>
+      Promise.resolve({ id: `method-${name}`, name }),
+    ),
+    create: jest.fn(() => Promise.resolve()),
+    ...overrides,
+  }
+  return api
+}
+
+async function openPourOver(api: PourOverApi) {
+  await render(
+    <SignedInHome
+      name="Ada Lovelace"
+      userId="user-ada"
+      onSignOut={() => {}}
+      pourOver={api}
+    />,
+  )
+  await fireEvent.press(screen.getByTestId(TAB_ESPRESSO_TEST_ID))
+  await pick(LABEL_BREW_METHOD, 'pourover')
+  await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`)
+}
+
+async function openForm(api: PourOverApi) {
+  await openPourOver(api)
+  await fireEvent.press(screen.getByTestId(LOG_BREW_TEST_ID))
+  await screen.findByTestId(POUR_OVER_FORM_TEST_ID)
+  await waitFor(() =>
+    expect(
+      screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)).props
+        .accessibilityState?.disabled,
+    ).toBeFalsy(),
+  )
+}
+
+async function pick(label: string, optionId: string) {
+  await fireEvent.press(screen.getByTestId(selectTriggerTestId(label)))
+  await fireEvent.press(await screen.findByTestId(selectOptionTestId(optionId)))
+}
+
+const type = (label: string, text: string) =>
+  fireEvent.changeText(screen.getByTestId(fieldTestId(label)), text)
+
+const shown = (label: string) =>
+  screen.getByTestId(selectValueTestId(label)).props.children
+
+async function fillRecipe() {
+  await type(LABEL_DOSE, '15,5')
+  await type(LABEL_WATER, '250')
+  await type(LABEL_BREW_MINUTES, '2')
+  await type(LABEL_BREW_SECONDS, '45')
+  await type(LABEL_WATER_TEMP, '94')
+  await type(LABEL_GRIND, '24 clicks')
+}
+
+describe('Pour Over on the Brews tab', () => {
+  it('switches the Brews tab from Espresso to the Pour Over log', async () => {
+    const api = fakeApi()
+    await openPourOver(api)
+
+    expect(screen.queryByTestId(LOG_SHOT_TEST_ID)).toBeNull()
+    expect(
+      screen.getByText(
+        'Hoffmann · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s · 94°C',
+      ),
+    ).toBeTruthy()
+    expect(api.list).toHaveBeenCalledWith(0, expect.anything())
+  })
+
+  it('says what is missing and saves nothing', async () => {
+    const api = fakeApi()
+    await openForm(api)
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+
+    for (const message of [
+      SELECT_COFFEE_ERROR,
+      SELECT_METHOD_ERROR,
+      SELECT_GRINDER_ERROR,
+      SELECT_DEVICE_ERROR,
+      ENTER_A_GRIND_SETTING,
+    ]) {
+      expect(screen.getByText(message)).toBeTruthy()
+    }
+    // Dose, water, brew time and water temp.
+    expect(screen.getAllByText(ENTER_A_NUMBER)).toHaveLength(4)
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it("carries the Coffee's last setup forward and logs the brew", async () => {
+    const api = fakeApi({
+      latest: jest.fn(() =>
+        Promise.resolve({
+          methodId: 'method-hoffmann',
+          grinderId: 'grinder-ode',
+          brewingDeviceId: 'device-kalita',
+          roastDate: '2026-11-20',
+        }),
+      ),
+    })
+    await openForm(api)
+    // A grinder chosen before the Coffee stays as chosen.
+    await pick(LABEL_GRINDER, 'grinder-comandante')
+
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Hoffmann'))
+    expect(shown(LABEL_DEVICE)).toBe('Kalita')
+    expect(shown(LABEL_GRINDER)).toBe('Comandante')
+    expect(
+      screen.getByTestId(fieldTestId(LABEL_ROAST_DATE)).props.value,
+    ).toBe('2026-11-20')
+    expect(api.latest).toHaveBeenCalledWith('coffee-guji')
+
+    await fillRecipe()
+    await type(LABEL_NOTES, 'Juicy')
+    const listReads = jest.mocked(api.list).mock.calls.length
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+
+    await waitFor(() => expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull())
+    expect(api.create).toHaveBeenCalledTimes(1)
+    expect(api.create).toHaveBeenCalledWith({
+      coffeeId: 'coffee-guji',
+      methodId: 'method-hoffmann',
+      grinderId: 'grinder-comandante',
+      brewingDeviceId: 'device-kalita',
+      roastDate: '2026-11-20',
+      dose: '15.5',
+      water: '250',
+      brewTime: 165,
+      waterTemp: 94,
+      grindSetting: '24 clicks',
+      notes: 'Juicy',
+    })
+    // Back on the log, which reads the new brew.
+    expect(jest.mocked(api.list).mock.calls.length).toBeGreaterThan(listReads)
+    expect(screen.getByTestId(LOG_BREW_TEST_ID)).toBeTruthy()
+  })
+
+  it('logs once when Log is pressed twice before the save answers', async () => {
+    let finish: () => void = () => {}
+    const api = fakeApi({
+      create: jest.fn(() => new Promise<void>((resolve) => (finish = resolve))),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+    await pick(LABEL_METHOD, 'method-standard')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+
+    const log = screen.getByTestId(POUR_OVER_LOG_TEST_ID)
+    await act(() => {
+      void fireEvent.press(log)
+      void fireEvent.press(log)
+    })
+    await act(() => finish())
+
+    expect(api.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('adds a method the list does not have and selects it', async () => {
+    const api = fakeApi()
+    await openForm(api)
+
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId(LABEL_METHOD)))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId(LABEL_METHOD)),
+      'Tetsu 4:6',
+    )
+    await fireEvent.press(screen.getByTestId(selectAddTestId(LABEL_METHOD)))
+
+    await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Tetsu 4:6'))
+    expect(api.addMethod).toHaveBeenCalledWith('Tetsu 4:6')
+  })
+
+  it("shows the server's refusal and lets the user try again", async () => {
+    const refusal = Object.assign(
+      new Error('Brewing device not found'),
+      { data: { code: 'NOT_FOUND' } },
+    )
+    const api = fakeApi({
+      create: jest
+        .fn()
+        .mockRejectedValueOnce(refusal)
+        .mockResolvedValueOnce(undefined),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+    await pick(LABEL_METHOD, 'method-standard')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(
+      await screen.findByTestId(POUR_OVER_FORM_ERROR_TEST_ID),
+    ).toBeTruthy()
+    expect(screen.getByText('Brewing device not found')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    await waitFor(() =>
+      expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull(),
+    )
+    expect(api.create).toHaveBeenCalledTimes(2)
+  })
+})
