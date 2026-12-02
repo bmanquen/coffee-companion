@@ -69,7 +69,12 @@ import {
   USE_CALENDAR_DATE,
 } from './copy'
 import type { EspressoShotCursor } from '@coffee-companion/api/lib/espresso'
-import type { EspressoApi, EspressoCatalog, ShotCreate, ShotRow } from './types'
+import type {
+  EspressoApi,
+  EspressoCatalog,
+  ShotCreate,
+  ShotRow,
+} from './types'
 import type { Auth } from '../auth/use-auth'
 
 const COFFEE = '00000000-0000-4000-8000-000000000001'
@@ -175,8 +180,7 @@ function pagingFor(
     loadPrefill: (coffeeId) => {
       const shots = getShots()
       return Promise.resolve(
-        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ??
-          null,
+        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ?? null,
       )
     },
   }
@@ -206,8 +210,7 @@ function fakeApi(
     listShots: (cursor) => Promise.resolve(pageFrom(shots, cursor)),
     loadPrefill: (coffeeId) =>
       Promise.resolve(
-        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ??
-          null,
+        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ?? null,
       ),
     create: (input) =>
       Promise.resolve().then(() => {
@@ -581,7 +584,8 @@ describe('log espresso shot', () => {
   })
 
   it('surfaces the API error as-is when save is refused', async () => {
-    const message = 'This Brew is Sealed. Subscribe to read and edit it again.'
+    const message =
+      'This Brew is Sealed. Subscribe to read and edit it again.'
     const { api } = fakeApi(catalog(), {
       create: () => {
         throw Object.assign(new Error(message), {
@@ -615,9 +619,7 @@ describe('log espresso shot', () => {
     await press(LOG)
 
     expect(screen.getByText(ERROR_SAVE_FAILED)).toBeTruthy()
-    expect(
-      screen.queryByText('{"issues":[{"code":"invalid_date"}]}'),
-    ).toBeNull()
+    expect(screen.queryByText('{"issues":[{"code":"invalid_date"}]}')).toBeNull()
     expect(screen.getByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
   })
 
@@ -950,7 +952,8 @@ describe('log espresso shot', () => {
   })
 
   it('clears the save error when a field is edited', async () => {
-    const message = 'This Brew is Sealed. Subscribe to read and edit it again.'
+    const message =
+      'This Brew is Sealed. Subscribe to read and edit it again.'
     const { api } = fakeApi(catalog(), {
       create: () => {
         throw Object.assign(new Error(message), {
@@ -974,7 +977,8 @@ describe('log espresso shot', () => {
 
   it('clears the save error when Coffee is changed', async () => {
     const kenya = '00000000-0000-4000-8000-000000000099'
-    const message = 'This Brew is Sealed. Subscribe to read and edit it again.'
+    const message =
+      'This Brew is Sealed. Subscribe to read and edit it again.'
     const { api } = fakeApi(
       catalog({
         coffees: [
@@ -1132,7 +1136,9 @@ describe('log espresso shot', () => {
       load: () => Promise.resolve(catalog({ shots: shotsForOwner() })),
       create: async () => {},
     }
-    const view = await render(<App auth={signedIn} espresso={api} />)
+    const view = await render(
+      <App auth={signedIn} espresso={api} />,
+    )
     expect(await screen.findByText('Ada House')).toBeTruthy()
 
     owner = ALAN_ID
@@ -1319,7 +1325,9 @@ describe('log espresso shot', () => {
     expect(screen.queryByText('Ada 0')).toBeNull()
 
     await fireEvent(screen.getByTestId(SHOT_LIST_TEST_ID), 'onEndReached')
-    await waitFor(() => expect(cursors).toContain(pageCursor('alan-19')))
+    await waitFor(() =>
+      expect(cursors).toContain(pageCursor('alan-19')),
+    )
   })
 
   it('does not edit fields or open the coffee picker while a save is in flight', async () => {
@@ -1339,7 +1347,9 @@ describe('log espresso shot', () => {
     await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
 
     expect(screen.getByLabelText(LABEL_DOSE)).toBeDisabled()
-    expect(screen.getByTestId(selectTriggerTestId(LABEL_COFFEE))).toBeDisabled()
+    expect(
+      screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)),
+    ).toBeDisabled()
 
     await fireEvent.changeText(screen.getByLabelText(LABEL_DOSE), '99')
     expect(screen.getByDisplayValue('18')).toBeTruthy()
@@ -1411,7 +1421,8 @@ describe('log espresso shot', () => {
     let creates = 0
     const api: EspressoApi = {
       ...pagingFor(() => stored),
-      load: () => Promise.resolve(catalog({ shots: [...stored] })),
+      load: () =>
+        Promise.resolve(catalog({ shots: [...stored] })),
       loadPrefill: (coffeeId) =>
         Promise.resolve(
           stored.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ??
@@ -1449,9 +1460,7 @@ describe('log espresso shot', () => {
     // The API refuses a replay whose fields differ (roast date included), so
     // the retry must send exactly what the lost create sent.
     expect(sent[1]).toEqual(sent[0])
-    expect(
-      await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-saved`),
-    ).toBeTruthy()
+    expect(await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-saved`)).toBeTruthy()
     expect(screen.getAllByText('Ethiopia Guji')).toHaveLength(1)
   })
 
@@ -1665,7 +1674,10 @@ describe('log espresso shot', () => {
     const cursors: Array<EspressoShotCursor | null | undefined> = []
     const api: EspressoApi = {
       ...pagingFor(() => all),
-      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
+      load: () =>
+        Promise.resolve(
+          catalog({ shots: all.slice(0, 20) }),
+        ),
       listShots: (cursor) => {
         cursors.push(cursor)
         return Promise.resolve(pageFrom(all, cursor))
@@ -1682,14 +1694,10 @@ describe('log espresso shot', () => {
     expect(screen.queryByLabelText(LOADING_MORE_SHOTS)).toBeNull()
     await showAllRows()
     await waitFor(() =>
-      expect(
-        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`),
-      ).toBeTruthy(),
+      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeTruthy(),
     )
     for (const index of [20, 21, 22, 23, 24]) {
-      expect(
-        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`),
-      ).toBeTruthy()
+      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`)).toBeTruthy()
       expect(screen.getByText(`Coffee ${index}`)).toBeTruthy()
     }
 
@@ -1701,9 +1709,7 @@ describe('log espresso shot', () => {
     expect(screen.queryByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeNull()
     await showAllRows()
     await waitFor(() =>
-      expect(
-        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`),
-      ).toBeTruthy(),
+      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeTruthy(),
     )
   })
 
@@ -1743,9 +1749,9 @@ describe('log espresso shot', () => {
     // carry it.
     expect(screen.queryByTestId(selectValueTestId(LABEL_GRINDER))).toBeNull()
     await pickCoffee()
-    expect(
-      screen.getByTestId(selectValueTestId(LABEL_GRINDER)),
-    ).toHaveTextContent('Niche Zero')
+    expect(screen.getByTestId(selectValueTestId(LABEL_GRINDER))).toHaveTextContent(
+      'Niche Zero',
+    )
     expect(
       screen.getByLabelText(selectTriggerA11yLabel(LABEL_DEVICE, 'Linea Mini')),
     ).toBeTruthy()
@@ -1794,9 +1800,7 @@ describe('log espresso shot', () => {
       ),
     ).toBeNull()
     expect(
-      screen.getByLabelText(
-        selectTriggerA11yLabel(LABEL_GRINDER, SELECT_GRINDER),
-      ),
+      screen.getByLabelText(selectTriggerA11yLabel(LABEL_GRINDER, SELECT_GRINDER)),
     ).toBeTruthy()
 
     await act(async () => {
@@ -2028,7 +2032,9 @@ describe('log espresso shot', () => {
       load: () => Promise.resolve(catalog({ shots: [] })),
       loadPrefill: () => {
         prefills += 1
-        return prefills === 1 ? stale : Promise.resolve(seedShot())
+        return prefills === 1
+          ? stale
+          : Promise.resolve(seedShot())
       },
       create: () => Promise.resolve(),
     }
@@ -2117,9 +2123,7 @@ describe('log espresso shot', () => {
     await render(<App auth={signedIn} espresso={espresso} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
-    expect(
-      await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID),
-    ).toBeTruthy()
+    expect(await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID)).toBeTruthy()
     expect(screen.getByText(ERROR_PREFILL_FAILED)).toBeTruthy()
     expect(screen.getByRole('button', { name: TRY_AGAIN })).toBeTruthy()
 
@@ -2149,9 +2153,7 @@ describe('log espresso shot', () => {
     await render(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
-    expect(
-      await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID),
-    ).toBeTruthy()
+    expect(await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID)).toBeTruthy()
     expect(prefillCalls).toBe(1)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
@@ -2213,7 +2215,9 @@ describe('log espresso shot', () => {
 
   it('prefills the coffee chosen during a pending save once the save fails', async () => {
     const loadIds: Array<string> = []
-    const form = (error: string | null) => (
+    const form = (
+      error: string | null,
+    ) => (
       <ShotForm
         catalog={catalog({
           coffees: [
@@ -2290,9 +2294,7 @@ describe('log espresso shot', () => {
     await render(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
-    expect(
-      await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID),
-    ).toBeTruthy()
+    expect(await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID)).toBeTruthy()
     expect(prefillCalls).toBe(1)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
@@ -2426,7 +2428,8 @@ describe('log espresso shot', () => {
     let creates = 0
     const api: EspressoApi = {
       ...pagingFor(() => stored),
-      load: () => Promise.resolve(catalog({ shots: [...stored] })),
+      load: () =>
+        Promise.resolve(catalog({ shots: [...stored] })),
       loadPrefill: () => Promise.resolve(seedShot()),
       create: (input) =>
         Promise.resolve().then(() => {
@@ -2475,11 +2478,7 @@ describe('log espresso shot', () => {
     ).toBeTruthy()
     expect(screen.getByText(/Dose 22g/)).toBeTruthy()
     expect(screen.getByText(/Dose 18g/)).toBeTruthy()
-    expect(
-      screen.queryByText(
-        'This shot was already saved with different settings.',
-      ),
-    ).toBeNull()
+    expect(screen.queryByText('This shot was already saved with different settings.')).toBeNull()
   })
 
   it('reuses the first key when a failed save is edited and then edited back', async () => {
@@ -2538,11 +2537,7 @@ describe('log espresso shot', () => {
 
   it('keeps a newer first page when an older refresh arrives late', async () => {
     const pages: Array<
-      (page: {
-        items: Array<ShotRow>
-        total: number
-        nextCursor: EspressoShotCursor | null
-      }) => void
+      (page: { items: Array<ShotRow>; total: number; nextCursor: EspressoShotCursor | null }) => void
     > = []
     let shots = [seedShot({ id: 'shot-old', coffeeName: 'Old Guji' })]
     const initial = catalog({ shots })
@@ -2596,10 +2591,7 @@ describe('log espresso shot', () => {
     await act(async () => {
       pages[1]({
         items: [
-          seedShot({
-            id: 'shot-second-save',
-            coffeeName: 'Logged second-save',
-          }),
+          seedShot({ id: 'shot-second-save', coffeeName: 'Logged second-save' }),
           seedShot({ id: 'shot-first-save', coffeeName: 'Logged first-save' }),
         ],
         total: 2,
@@ -2639,7 +2631,8 @@ describe('log espresso shot', () => {
       | null = null
     let firstPages = 0
     const api: EspressoApi = {
-      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
+      load: () =>
+        Promise.resolve(catalog({ shots: all.slice(0, 20) })),
       listShots: (cursor) => {
         cursors.push(cursor)
         if (!cursor) {
@@ -2693,7 +2686,10 @@ describe('log espresso shot', () => {
     const cursors: Array<EspressoShotCursor | null | undefined> = []
     let firstPages = 0
     const api: EspressoApi = {
-      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
+      load: () =>
+        Promise.resolve(
+          catalog({ shots: all.slice(0, 20) }),
+        ),
       listShots: (cursor) => {
         cursors.push(cursor)
         if (!cursor) {
@@ -2715,9 +2711,7 @@ describe('log espresso shot', () => {
     await enterRecipe()
     await press(LOG)
     expect(await screen.findByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
-    await waitFor(() =>
-      expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy())
     expect(cursors).toEqual([undefined, undefined])
 
     expect(screen.getByText('Coffee 0')).toBeTruthy()
@@ -2763,9 +2757,7 @@ describe('log espresso shot', () => {
     await pickCoffee()
     await enterRecipe()
     await press(LOG)
-    await waitFor(() =>
-      expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy())
 
     await press(TRY_AGAIN)
     const retrying = await screen.findByRole('button', { name: TRYING_AGAIN })
@@ -2778,9 +2770,7 @@ describe('log espresso shot', () => {
     expect(firstPages).toBe(3)
 
     await act(() => finishRetry(pageFrom(all)))
-    await waitFor(() =>
-      expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull(),
-    )
+    await waitFor(() => expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull())
   })
 
   it('retries a failed history read while equipment is still loading', async () => {
@@ -2804,16 +2794,12 @@ describe('log espresso shot', () => {
       create: async () => {},
     }
     await render(<App auth={signedIn} espresso={api} />)
-    await waitFor(() =>
-      expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy())
 
     const retry = screen.getByRole('button', { name: TRY_AGAIN })
     expect(retry.props.accessibilityState).toMatchObject({ disabled: false })
     await fireEvent.press(retry)
-    await waitFor(() =>
-      expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull(),
-    )
+    await waitFor(() => expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull())
     expect(await screen.findByText('Coffee 0')).toBeTruthy()
     expect(historyReads).toBe(2)
     // The pending equipment request is left to finish, not started again.
@@ -2969,7 +2955,10 @@ describe('log espresso shot', () => {
     let attempts = 0
     const api: EspressoApi = {
       ...pagingFor(() => all),
-      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
+      load: () =>
+        Promise.resolve(
+          catalog({ shots: all.slice(0, 20) }),
+        ),
       listShots: (cursor) => {
         cursors.push(cursor)
         if (!cursor) return Promise.resolve(pageFrom(all, cursor))
@@ -3008,14 +2997,10 @@ describe('log espresso shot', () => {
     expect(screen.queryByLabelText(LOADING_MORE_SHOTS)).toBeNull()
     await showAllRows()
     await waitFor(() =>
-      expect(
-        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`),
-      ).toBeTruthy(),
+      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeTruthy(),
     )
     for (const index of [20, 21, 22, 23, 24]) {
-      expect(
-        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`),
-      ).toBeTruthy()
+      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`)).toBeTruthy()
       expect(screen.getByText(`Coffee ${index}`)).toBeTruthy()
     }
   })
@@ -3037,7 +3022,10 @@ describe('log espresso shot', () => {
         }) => void)
       | null = null
     const api: EspressoApi = {
-      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
+      load: () =>
+        Promise.resolve(
+          catalog({ shots: all.slice(0, 20) }),
+        ),
       listShots: (cursor) => {
         if (!cursor) {
           return Promise.resolve({

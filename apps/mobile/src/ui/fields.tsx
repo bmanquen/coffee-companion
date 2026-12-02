@@ -229,7 +229,8 @@ export function SelectField({
       {open ? (
         <Modal visible transparent animationType="slide" onRequestClose={close}>
           <KeyboardAvoidingView
-            // Neither platform resizes a Modal for the keyboard (#298).
+            // Pads by the measured overlap, so the sheet lifts whether or not
+            // Android resizes the Modal's window for the keyboard (#298).
             behavior="padding"
             testID={selectKeyboardTestId(label)}
             style={styles.overlay}
