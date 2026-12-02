@@ -4,6 +4,7 @@ export const LOG_BREW_TEST_ID = 'log-pour-over'
 export const LOG_POUR_OVER_HEADING = 'Log Pour Over Brew'
 export const EMPTY_POUR_OVER = 'No pour over brews yet.'
 export const LOADING_POUR_OVER = 'Loading pour over brews'
+export const REFRESHING_POUR_OVER = 'Refreshing pour over brews'
 export const ERROR_LOAD_POUR_OVER = "We couldn't load your pour over brews. Try again."
 export const ERROR_LOAD_POUR_OVER_FORM =
   "We couldn't load your coffees and gear. Try again."

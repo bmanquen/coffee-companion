@@ -14,6 +14,7 @@ import {
   POUR_OVER_HEADING,
   POUR_OVER_LIST_TEST_ID,
   POUR_OVER_ROW_TEST_ID_PREFIX,
+  REFRESHING_POUR_OVER,
 } from './copy'
 import { pourOverSummary } from './draft'
 import type { PourOverApi } from './types'
@@ -41,6 +42,9 @@ export function PourOverList({
   const rows = brews.data?.pages.flatMap((page) => page.items) ?? []
   // A failed later page keeps the rows already shown.
   const failedFirst = brews.isError && rows.length === 0
+  // Rows shown during a refresh may predate a brew that was just saved, so
+  // logging waits for the fresh list rather than risk a duplicate.
+  const refreshing = brews.isRefetching && !brews.isFetchingNextPage
 
   return (
     <FlatList
@@ -55,12 +59,21 @@ export function PourOverList({
           <Text accessibilityRole="header" variant="heading">
             {POUR_OVER_HEADING}
           </Text>
-          <Button
-            testID={LOG_BREW_TEST_ID}
-            title={LOG_BREW}
-            size="sm"
-            onPress={onLog}
-          />
+          <View style={styles.actions}>
+            {refreshing ? (
+              <View accessibilityLabel={REFRESHING_POUR_OVER}>
+                <ActivityIndicator color={theme.colors.primary} />
+              </View>
+            ) : null}
+            <Button
+              testID={LOG_BREW_TEST_ID}
+              title={LOG_BREW}
+              size="sm"
+              disabled={refreshing}
+              accessibilityState={{ disabled: refreshing }}
+              onPress={onLog}
+            />
+          </View>
         </View>
       }
       ListEmptyComponent={
@@ -122,6 +135,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
   name: { fontWeight: '600' },
   footer: {
     gap: theme.space(2),

@@ -48,6 +48,7 @@ import {
   POUR_OVER_FORM_TEST_ID,
   POUR_OVER_LOG_TEST_ID,
   POUR_OVER_ROW_TEST_ID_PREFIX,
+  REFRESHING_POUR_OVER,
   SAVE_MAY_HAVE_GONE_THROUGH,
   SELECT_METHOD_ERROR,
 } from './copy'
@@ -446,6 +447,47 @@ describe('Pour Over list paging and refresh', () => {
         await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}brew-new`),
       ).toBeTruthy()
       expect(screen.queryByText(ERROR_LOAD_POUR_OVER)).toBeNull()
+    } finally {
+      client.clear()
+    }
+  })
+
+  it('holds Log Brew while the list is refreshing', async () => {
+    const client = appLikeClient()
+    const key = ['pour-over-brews', 'user-ada']
+    // The list from before a save that may have gone through, now stale.
+    client.setQueryData(key, {
+      pages: [{ items: [BREW], total: 1 }],
+      pageParams: [0],
+    })
+    await client.invalidateQueries({ queryKey: key, refetchType: 'none' })
+    let finish: () => void = () => {}
+    const list = jest.fn(
+      () =>
+        new Promise<{ items: Array<PourOverRow>; total: number }>(
+          (resolve) => (finish = () => resolve({ items: [BREW], total: 1 })),
+        ),
+    )
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+        </QueryClientProvider>,
+      )
+      await waitFor(() => expect(list).toHaveBeenCalled())
+      expect(screen.getByLabelText(REFRESHING_POUR_OVER)).toBeTruthy()
+      expect(
+        screen.getByTestId(LOG_BREW_TEST_ID).props.accessibilityState?.disabled,
+      ).toBe(true)
+
+      await act(() => finish())
+      await waitFor(() =>
+        expect(
+          screen.getByTestId(LOG_BREW_TEST_ID).props.accessibilityState
+            ?.disabled,
+        ).toBeFalsy(),
+      )
+      expect(screen.queryByLabelText(REFRESHING_POUR_OVER)).toBeNull()
     } finally {
       client.clear()
     }
