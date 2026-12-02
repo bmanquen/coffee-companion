@@ -252,8 +252,7 @@ export function ShotForm({
   return (
     <KeyboardAvoidingView
       // Android IME overlays this ScrollView instead of resizing it, so
-      // padding applies on both platforms. The picker sheet leaves Android
-      // undefined because it lives in a Modal.
+      // padding applies on both platforms, as it does in the picker sheet.
       behavior="padding"
       testID={SHOT_FORM_KEYBOARD_TEST_ID}
       style={styles.keyboard}

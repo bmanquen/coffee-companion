@@ -3,7 +3,6 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   TextInput,
@@ -19,7 +18,6 @@ const SEARCH_PLACEHOLDER = 'Search...'
 const NO_RESULTS = 'No results found.'
 const ADD_FAILED = 'Something went wrong. Try again.'
 const ADDING = 'Adding…'
-const KEYBOARD_AVOIDING_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : undefined
 
 export function fieldSlug(label: string) {
   return label
@@ -231,7 +229,8 @@ export function SelectField({
       {open ? (
         <Modal visible transparent animationType="slide" onRequestClose={close}>
           <KeyboardAvoidingView
-            behavior={KEYBOARD_AVOIDING_BEHAVIOR}
+            // Neither platform resizes a Modal for the keyboard (#298).
+            behavior="padding"
             testID={selectKeyboardTestId(label)}
             style={styles.overlay}
           >
