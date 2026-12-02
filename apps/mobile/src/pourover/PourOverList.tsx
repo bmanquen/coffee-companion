@@ -45,9 +45,12 @@ export function PourOverList({
   // Rows shown during a refresh may predate a brew that was just saved, so
   // logging waits for the fresh list rather than risk a duplicate.
   const refreshing = brews.isRefetching && !brews.isFetchingNextPage
-  // Until a failed read of the list is retried, its rows may be stale too.
+  // Until a failed read of the list is retried, its rows may be stale too; a
+  // retry with no rows yet is pending, not refetching.
   const stale =
-    refreshing || (brews.isError && !brews.isFetchNextPageError)
+    refreshing ||
+    brews.isPending ||
+    (brews.isError && !brews.isFetchNextPageError)
 
   return (
     <FlatList

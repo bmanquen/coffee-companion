@@ -523,6 +523,44 @@ describe('Pour Over list paging and refresh', () => {
     }
   })
 
+  it('holds Log Brew while a failed first read is retried', async () => {
+    const client = appLikeClient()
+    let finish: () => void = () => {}
+    const list = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementationOnce(
+        () =>
+          new Promise<{ items: Array<PourOverRow>; total: number }>(
+            (resolve) => (finish = () => resolve({ items: [BREW], total: 1 })),
+          ),
+      )
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+        </QueryClientProvider>,
+      )
+      expect(await screen.findByText(ERROR_LOAD_POUR_OVER)).toBeTruthy()
+      await fireEvent.press(screen.getByText(TRY_AGAIN))
+      await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+      // The retry has no rows to show yet, so there is nothing to log against.
+      expect(
+        screen.getByTestId(LOG_BREW_TEST_ID).props.accessibilityState?.disabled,
+      ).toBe(true)
+
+      await act(() => finish())
+      await waitFor(() =>
+        expect(
+          screen.getByTestId(LOG_BREW_TEST_ID).props.accessibilityState
+            ?.disabled,
+        ).toBeFalsy(),
+      )
+    } finally {
+      client.clear()
+    }
+  })
+
   it('holds Log Brew while the list is refreshing', async () => {
     const client = appLikeClient()
     const key = ['pour-over-brews', 'user-ada']
