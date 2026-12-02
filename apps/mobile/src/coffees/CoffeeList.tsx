@@ -13,6 +13,8 @@ import {
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import {
+  ADD_COFFEE,
+  ADD_COFFEE_TEST_ID,
   COFFEES_HEADING,
   COFFEE_LIST_TEST_ID,
   COFFEE_ROW_TEST_ID_PREFIX,
@@ -25,7 +27,7 @@ import {
 } from './copy'
 import type { CoffeeRow, CoffeesApi } from './types'
 
-const COFFEES_QUERY_KEY = 'coffees'
+export const COFFEES_QUERY_KEY = 'coffees'
 
 function useCoffees(api: CoffeesApi, userId: string) {
   return useQuery({
@@ -47,6 +49,7 @@ export function CoffeeList({
   search,
   onSearch,
   onOpen,
+  onAdd,
 }: {
   api: CoffeesApi
   userId: string
@@ -54,6 +57,7 @@ export function CoffeeList({
   search: string
   onSearch: (search: string) => void
   onOpen: (coffee: CoffeeRow) => void
+  onAdd: () => void
 }) {
   const coffees = useCoffees(api, userId)
   const rows = useMemo(
@@ -73,7 +77,16 @@ export function CoffeeList({
       keyExtractor={(coffee) => coffee.id}
       ListHeaderComponent={
         <View style={styles.header}>
-          <Text accessibilityRole="header">{COFFEES_HEADING}</Text>
+          <View style={styles.titleRow}>
+            <Text accessibilityRole="header">{COFFEES_HEADING}</Text>
+            <Pressable
+              accessibilityRole="button"
+              testID={ADD_COFFEE_TEST_ID}
+              onPress={onAdd}
+            >
+              <Text>{ADD_COFFEE}</Text>
+            </Pressable>
+          </View>
           {coffees.data && coffees.data.length > 0 ? (
             <TextInput
               testID={COFFEE_SEARCH_TEST_ID}
@@ -140,6 +153,11 @@ const styles = StyleSheet.create({
   list: { flex: 1, width: '100%' },
   content: { gap: 12, paddingHorizontal: 16, paddingBottom: 32 },
   header: { gap: 8 },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   search: {
     borderWidth: 1,
     borderColor: '#ccc',

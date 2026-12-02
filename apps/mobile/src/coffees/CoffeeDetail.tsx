@@ -20,6 +20,8 @@ import {
   COFFEE_DETAIL_BACK_TEST_ID,
   COFFEE_DETAIL_TEST_ID,
   DIALED_IN,
+  EDIT_COFFEE,
+  EDIT_COFFEE_TEST_ID,
   EMPTY_BREWS,
   ERROR_LOAD_BREWS,
   LABEL_NOTES,
@@ -48,11 +50,13 @@ export function CoffeeDetail({
   userId,
   coffee,
   onBack,
+  onEdit,
 }: {
   api: CoffeesApi
   userId: string
   coffee: CoffeeRow
   onBack: () => void
+  onEdit: () => void
 }) {
   const brews = useQuery({
     queryKey: [COFFEE_BREWS_QUERY_KEY, userId, coffee.id],
@@ -91,13 +95,22 @@ export function CoffeeDetail({
       keyExtractor={(brew) => `${brew.method}:${brew.id}`}
       ListHeaderComponent={
         <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            testID={COFFEE_DETAIL_BACK_TEST_ID}
-            onPress={onBack}
-          >
-            <Text>{BACK_TO_COFFEES}</Text>
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              testID={COFFEE_DETAIL_BACK_TEST_ID}
+              onPress={onBack}
+            >
+              <Text>{BACK_TO_COFFEES}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              testID={EDIT_COFFEE_TEST_ID}
+              onPress={onEdit}
+            >
+              <Text>{EDIT_COFFEE}</Text>
+            </Pressable>
+          </View>
           <Text accessibilityRole="header" style={styles.title}>
             {coffee.name}
           </Text>
@@ -166,6 +179,7 @@ const styles = StyleSheet.create({
   list: { flex: 1, width: '100%' },
   content: { gap: 12, paddingHorizontal: 16, paddingBottom: 32 },
   header: { gap: 8 },
+  actions: { flexDirection: 'row', justifyContent: 'space-between' },
   title: { fontSize: 20, fontWeight: '600' },
   subtitle: { fontSize: 16, fontWeight: '600', marginTop: 8 },
   field: { gap: 2 },

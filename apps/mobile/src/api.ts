@@ -148,8 +148,44 @@ async function allShotsOf(
 
 export function createLiveCoffeesApi(): CoffeesApi {
   const client = createClient()
+  const named = (rows: Array<{ id: string; name: string }>) =>
+    rows.map(({ id, name }) => ({ id, name }))
   return {
     list: () => client.coffee.getAll.query(),
+    async lookups() {
+      const [roaster, roastLevel, country, process] = await Promise.all([
+        client.roaster.list.query(),
+        client.roastLevel.list.query(),
+        client.country.list.query(),
+        client.coffeeProcess.getAll.query(),
+      ])
+      return {
+        roaster: named(roaster),
+        roastLevel: named(roastLevel),
+        country: named(country),
+        process: named(process),
+      }
+    },
+    regions: async (countryId) =>
+      named(await client.region.getAll.query(countryId)),
+    async addLookup(kind, name) {
+      const create = {
+        roaster: client.roaster.create,
+        roastLevel: client.roastLevel.create,
+        country: client.country.create,
+        process: client.coffeeProcess.create,
+      }[kind]
+      const { id } = await create.mutate({ name })
+      return { id, name }
+    },
+    async addRegion(countryId, name) {
+      const { id } = await client.region.create.mutate({ countryId, name })
+      return { id, name }
+    },
+    async save({ id, ...coffee }) {
+      if (id) await client.coffee.update.mutate({ id, ...coffee })
+      else await client.coffee.create.mutate(coffee)
+    },
     async listBrews(
       coffeeId: string,
       signal?: AbortSignal,
