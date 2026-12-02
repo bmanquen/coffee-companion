@@ -1,6 +1,6 @@
 ---
 name: verify-mobile
-description: Drive the Coffee Companion mobile app (apps/mobile, Expo) the way a user does — launch a dedicated Metro bundler, exercise screens through React Native Testing Library, and on a machine with the Android SDK and an AVD (default verify-pixel, override with VERIFY_AVD), drive the same handles through Maestro. Use when you need to prove a mobile UI change, reproduce a user-facing mobile bug, or verify a mapped mobile feature.
+description: Drive the Coffee Companion mobile app (apps/mobile, Expo) the way a user does — launch a dedicated Metro bundler, exercise screens through React Native Testing Library, and on a machine with the Android SDK and an AVD (default verify-pixel, override with VERIFY_AVD), drive the same handles through Maestro, and on macOS with Xcode drive them on the iOS Simulator. Use when you need to prove a mobile UI change, reproduce a user-facing mobile bug, or verify a mapped mobile feature.
 ---
 
 # Verify Coffee Companion mobile
@@ -17,7 +17,7 @@ Read `features/README.md` before driving. Use the matching feature file as the r
 | --- | --- | --- |
 | In-process host tree (React Native Testing Library) | Linux, macOS, CI | Yes. This is the gate everywhere. |
 | Android emulator (AVD `verify-pixel` on `emulator-5554`, or `VERIFY_AVD`) | Machine with Android SDK and that AVD. Linux also needs usable `/dev/kvm` | Only on a machine that has that SDK and AVD. Required wherever the AVD exists. This VM has no Android SDK, so the device tier was not run here. |
-| iOS Simulator or device | macOS + Xcode only | No. This is Linux |
+| iOS Simulator | macOS + Xcode only. Manual recipe, no `helpers/control` support (see Drive the iOS Simulator) | Only `flows/browse-coffees.yaml`, on Xcode 27.3 / iPhone 17 (iOS 26.5). Not on this Linux VM |
 
 The RNTL tier is the gate on every machine. If an Android AVD exists, also run the Maestro device tier before you call the change verified. Default AVD name is `verify-pixel`; set `VERIFY_AVD` to an installed name from `emulator -list-avds` when that default is missing. Do not claim an Android device run unless you attached `emulator-5554` and drove it.
 
@@ -176,6 +176,91 @@ VERIFY_AVD=Pixel_7 .cursor/skills/verify-mobile/helpers/control verify-device
 That is `cleanup` → `launch-device` → `doctor` → `drive-device sign-in-and-out`. The instance stays up if a later step fails. To drive a launched instance again: `helpers/control drive-device sign-in-and-out`.
 
 That first refuses (exit `2`) if `emulator-5554` is now a different AVD than the recorded one, or its AVD name cannot be read, before writing anything to it. Then it re-applies `adb reverse` for Metro and the web port, then re-runs the doctor preflight. Stdout names each stage: `preflight host OK/FAIL (e2e-user-with-data|null|empty)`, `preflight device OK/SKIP/WARN (…)`, then `Running Maestro flow sign-in-and-out` after host preflight is OK and `adb reverse --list` shows the Metro and web ports (defaults `tcp:8081` and `tcp:3910`), then `PASS artifacts at …` or `FAIL artifacts at …` (exit non-zero on fail). A device HTTP skip does not block Maestro; welcome-screen wait plus `web-server.log` / logcat / `window_dump.xml` are the proof. Failure logcat is `ReactNativeJS:V *:S` scoped to the app pid (`pidof -s`), so `[auth] api-url` and `[auth] request … status=` lines from a dev bundle show up. Selectors are `testID`s only, except Expo overlays: `runFlow when visible` for Continue / Close, and Back only while "Go home" is showing. Never use coordinates. A flow that sets `clearState: true` is refused when `ownedPackage` is false (the app was already on an attached emulator). Boot an isolated AVD (default `verify-pixel`) instead. The first flow is `flows/sign-in-and-out.yaml`: `launchApp` with `clearState` → wait for "Fetch development servers" → `openLink` the expo-development-client URL (with `disableAutoLaunch=1`) → `openLink` once more if the launcher is still showing → `extendedWaitUntil` `notVisible` "Fetch development servers" (30s; a timeout fails that step) → repeat: dismiss Continue / Close / Back whenever those overlays appear until `sign-in-screen` is visible → copy heading text and require it equals `Sign in` → tap `e2e-sign-in` → `extendedWaitUntil` `welcome-screen` (60s, not an immediate assert) → copy heading text and require it equals `Coffee Companion` → tap `sign-out` → `extendedWaitUntil` `sign-in-screen` → copy heading text and require it equals `Sign in` → `launchApp` without `clearState` → wait for `sign-in-screen` and require heading `Sign in` again (session restore). Screenshots and `proof.json` (`harness: maestro`) land under `artifacts/<runId>/<flow>/`. On failure, `drive-device` prints the failing Maestro step, an auth-error summary (including `get-session 200 but null session` when the app stayed on `sign-in-screen` after a 200), and the log tail, and writes `maestro.log`, `failure.png`, `window_dump.xml`, `web-server.log`, and `logcat.txt` there.
+
+### Drive the iOS Simulator
+
+macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 1.40.3 and 2.13.0. Those runs covered a fresh install (`had-app` 0), a rerun over an installed, signed-in copy (`had-app` 1), a failed `listapps`, and a failed uninstall that keeps the record. The later step 5 and 7 guards (reusing a record, refusing to switch simulators, a failed record write, a failed install) were checked only with a stubbed `xcrun`. The same flow, with these `childOf` and text-only selectors, also passed all 28 steps on Android (AVD `verify-pixel`, API 36, Maestro 2.12.1). The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
+
+Run every step from the repository root, and run Metro (step 4) in its own terminal. Steps 3, 5, 6 and 7 keep their state in files under `/tmp/cc-ios`, so each can run in a fresh shell. `<persona>` is the e2e user the flow expects: `browse-coffees.yaml` needs `e2e-user-free`, since `e2e-user-with-data` holds a Grant and nothing is Sealed for it.
+
+1. **Web API.** Start it as `launch-device` does, but with the web skill directly. The simulator shares the Mac's loopback, so `127.0.0.1:3910` needs no `adb reverse`:
+
+   ```bash
+   VERIFY_PORT=3910 BETTER_AUTH_URL=http://127.0.0.1:3910 SITE_URL=http://127.0.0.1:3910 \
+     HOST=127.0.0.1 NITRO_HOST=127.0.0.1 E2E_BYPASS_AUTH=true STRIPE_SECRET_KEY= \
+     .cursor/skills/verify-coffee-companion/helpers/control launch
+   ```
+
+   The API can also run on another machine (such as a Linux orb with its Postgres) with port 3910 forwarded to the Mac's loopback. Check the persona before driving: `curl -s -H 'Cookie: e2e_auth=<persona>' -H 'x-e2e-auth: <persona>' http://127.0.0.1:3910/api/auth/get-session` must name that persona.
+
+2. **Native project.** `pnpm install --frozen-lockfile`, then `(cd apps/mobile && CI=1 pnpm exec expo prebuild --platform ios)`, which writes the gitignored `apps/mobile/ios/` and installs CocoaPods. The step is done when prebuild exits `0`, its log ends with `✔ Installed CocoaPods`, and `apps/mobile/ios/CoffeeCompanion.xcworkspace` exists. Do not use `expo run:ios --device <simulator>`: on Xcode 27.3 it takes the simulator for a physical device and stops with `No code signing certificates are available to use`, whether you pass a UDID or a name.
+3. **Build with ad-hoc signing.** Pick a simulator from `xcrun simctl list devices available`, then:
+
+   ```bash
+   mkdir -p /tmp/cc-ios && echo <its id> > /tmp/cc-ios/udid
+   UDID=$(cat /tmp/cc-ios/udid)
+   (cd apps/mobile/ios && xcodebuild -workspace CoffeeCompanion.xcworkspace -scheme CoffeeCompanion \
+     -configuration Debug -sdk iphonesimulator -destination "id=$UDID" \
+     -derivedDataPath /tmp/cc-ios-build \
+     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+     build)
+   ```
+
+   The step is done when the log ends with `** BUILD SUCCEEDED **` and `/tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app` exists. Sign ad hoc (`CODE_SIGN_IDENTITY=-`). Do not turn signing off: a `CODE_SIGNING_ALLOWED=NO` build installs and launches, but tapping `e2e-sign-in` fails with `ERR_KEY_CHAIN … A required entitlement isn't present` in the Metro log, because `expo-secure-store` needs the keychain entitlement that signing embeds.
+
+4. **Metro as the persona.** In its own terminal: `cd apps/mobile && CI=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:3910 EXPO_PUBLIC_E2E_USER=<persona> pnpm exec expo start --dev-client --port 8081 --clear`. A `.env.development.local` setting another `EXPO_PUBLIC_E2E_USER` wins over the shell (see Launch the Android device tier). Confirm that `/apps/mobile/index.bundle?platform=ios&dev=true&minify=false&lazy=false` mentions both `http://127.0.0.1:3910` and the persona.
+5. **Install and open.** If the simulator already has the app, this replaces its build; its data stays. To keep a developer's build, pick another simulator in step 3 before running this. From here until step 7 finishes, the run holds this simulator: install nothing else on it, and if a run stopped early, run step 7 before anyone reuses the simulator. Teardown trusts the record step 5 wrote, so it would uninstall a build installed in between.
+
+   ```bash
+   UDID=$(cat /tmp/cc-ios/udid)
+   # Boots only if needed, and waits until the simulator is ready.
+   xcrun simctl bootstatus "$UDID" -b
+   # Record whether the app was already here, so teardown leaves a developer's copy alone.
+   # listapps quotes each bundle ID, so the quotes keep a .debug variant from matching.
+   # Rerunning this step before teardown keeps the first record. A record for
+   # another simulator means its teardown is still owed, so this step refuses to
+   # switch. HAD_APP stays unset if listapps fails, so nothing is installed.
+   unset HAD_APP REC_UDID REC_HAD
+   if [ -f /tmp/cc-ios/had-app ] && read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; then
+     if [ "$REC_UDID" = "$UDID" ]; then HAD_APP=$REC_HAD
+     else echo "Step 5 last ran on $REC_UDID; run step 7 before switching simulators." >&2; fi
+   else
+     apps=$(xcrun simctl listapps "$UDID") &&
+       { grep -qF '"dev.offbyonelabs.coffeecompanion"' <<<"$apps" && HAD_APP=1 || HAD_APP=0; }
+     # Keep the simulator with the flag, so teardown acts on the one checked here.
+     # Without that record teardown could not undo the install, so skip it.
+     [ -z "${HAD_APP-}" ] || echo "$UDID $HAD_APP" > /tmp/cc-ios/had-app || unset HAD_APP
+   fi
+   if [ -n "${HAD_APP-}" ]; then
+     # A running copy would be brought forward instead of the new build.
+     xcrun simctl terminate "$UDID" dev.offbyonelabs.coffeecompanion 2>/dev/null || true
+     xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app &&
+       xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion &&
+       xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'
+   else
+     echo "Not installing. Stop here." >&2
+   fi
+   ```
+
+   The block installs nothing unless `listapps` succeeded or an earlier run of this step already recorded this simulator. It also installs nothing while a record for another simulator is waiting for teardown. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
+
+6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`). Run it from a scratch directory: Maestro 1.x (the Android tier assumes 1.40.3) writes `takeScreenshot` files to the directory it runs in, and newer versions write them under `--debug-output`. The `find` below covers both. On iOS, Maestro 1.40.3 does not reliably match `id:` combined with `text:`, even with that text on screen, so flows match by `text:` with `childOf:` or by `text:` alone. The recording is optional.
+
+   ```bash
+   UDID=$(cat /tmp/cc-ios/udid)
+   export JAVA_HOME=$(brew --prefix openjdk@17)
+   export PATH=$JAVA_HOME/bin:$PATH
+   rm -rf /tmp/cc-ios/maestro && mkdir -p /tmp/cc-ios/maestro
+   xcrun simctl io "$UDID" recordVideo --codec=h264 --force /tmp/cc-ios/maestro/<flow>.mp4 & VIDEO_PID=$!
+   (cd /tmp/cc-ios/maestro && maestro --device "$UDID" test --debug-output debug "$OLDPWD/.cursor/skills/verify-mobile/flows/<flow>.yaml")
+   echo "maestro exit $?"
+   kill -INT "$VIDEO_PID"; wait "$VIDEO_PID"
+   find /tmp/cc-ios/maestro/ -name '*.png'
+   ```
+
+   The flow passes only when `maestro exit 0` prints. A failed flow still writes a log and screenshots, so do not treat them as proof. Copy the PNGs, `maestro.log` from under `debug/` and the video into `.cursor/skills/verify-mobile/artifacts/<runId>/<flow>/`, because nothing does that on iOS. Write `proof.json` there as well, with the fields `drive-device` records: `feature` (the flow), `runId`, `harness: "maestro"`, `identity` (the persona), `platformsDriven: ["ios"]`, `simulator` (the UDID), `capturedAt`, and `artifacts` (the copied files).
+
+7. **Teardown.** Stop that Metro, run `.cursor/skills/verify-coffee-companion/helpers/control cleanup`, and uninstall the app only if step 5 confirmed it was absent, and keep the record if that uninstall fails so it can be retried: `unset REC_UDID REC_HAD; read -r REC_UDID REC_HAD < /tmp/cc-ios/had-app; { [ "$REC_HAD" != 0 ] || xcrun simctl uninstall "$REC_UDID" dev.offbyonelabs.coffeecompanion || { apps=$(xcrun simctl listapps "$REC_UDID") && ! grep -qF '"dev.offbyonelabs.coffeecompanion"' <<<"$apps"; }; } && rm -rf /tmp/cc-ios`. It uninstalls from the simulator step 5 checked, even if `udid` changed since. A failed uninstall still clears the record when `listapps` confirms the app is gone, as after a failed install in step 5. A copy that was already there keeps its data, but step 5 replaced its build. If step 1 used an API on another machine, run that cleanup there instead, and stop any port forward this run started. The web build can regenerate `apps/web/src/routeTree.gen.ts`. Revert it if you did not change routes.
 
 ## Evidence
 

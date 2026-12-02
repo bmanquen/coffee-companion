@@ -1,7 +1,11 @@
 appId: dev.offbyonelabs.coffeecompanion
-# Rows are matched by their coffee-row-<id> testID and the Coffee's name, since
-# the seed gives these Coffees random ids. iOS merges a row's text into one
-# label, so names match as a prefix.
+# Rows are matched by the Coffee's name inside a coffee-row-<id> element, since
+# the seed gives these Coffees random ids. Use childOf, not id plus text: on iOS
+# a row merges its text into one label, and Maestro 1.40.3 never matches that
+# label when id and text are combined. Names match as a prefix, since 2.x does
+# not expose the name as its own child. Exclusions look inside coffee-list:
+# childOf resolves to one parent, so a coffee-row parent would only check the
+# first row.
 # Signed in as e2e-user-free (EXPO_PUBLIC_E2E_USER), whose Sumatra Lintong is
 # off the Free Shelf, so its seeded Shot is Sealed. Starts on sign-in-screen.
 ---
@@ -28,29 +32,32 @@ appId: dev.offbyonelabs.coffeecompanion
 # The list filters as text arrives, so wait for it to settle.
 - extendedWaitUntil:
     visible:
-      id: "coffee-row-.*"
       text: "Sumatra Lintong.*"
+      childOf:
+        id: "coffee-row-.*"
     timeout: 10000
 - extendedWaitUntil:
     notVisible:
-      id: "coffee-row-.*"
       text: "Kenya Nyeri.*"
+      childOf:
+        id: coffee-list
     timeout: 10000
 - takeScreenshot: coffees-search
 - tapOn:
-    id: "coffee-row-.*"
     text: "Sumatra Lintong.*"
+    childOf:
+      id: "coffee-row-.*"
 - extendedWaitUntil:
     visible:
       id: coffee-detail
     timeout: 30000
+# Brew rows are matched by text alone: on iOS, Maestro 1.40.3 never matches
+# id: brew-summary together with text, even with that text on screen.
 - extendedWaitUntil:
     visible:
-      id: brew-summary
       text: "Sealed — upgrade to Pro to reopen history."
     timeout: 30000
 - assertNotVisible:
-    id: brew-summary
     text: "Grind 26.*"
 - takeScreenshot: coffee-detail-sealed
 - tapOn:
@@ -59,33 +66,39 @@ appId: dev.offbyonelabs.coffeecompanion
     id: coffee-list
 # The search is kept across opening a Coffee.
 - assertVisible:
-    id: "coffee-row-.*"
     text: "Sumatra Lintong.*"
+    childOf:
+      id: "coffee-row-.*"
 - assertNotVisible:
-    id: "coffee-row-.*"
     text: "Kenya Nyeri.*"
+    childOf:
+      id: coffee-list
 - tapOn:
     id: coffee-search
 - eraseText: 20
+# The full list is back once a Coffee the search hid reappears. Check the top
+# row: Maestro 1.40.3 counts a row under the keyboard as not visible.
 - extendedWaitUntil:
     visible:
-      id: "coffee-row-.*"
-      text: "Kenya Nyeri.*"
+      text: "Brazil Cerrado.*"
+      childOf:
+        id: "coffee-row-.*"
     timeout: 10000
 # Narrow to it so its row sits above the keyboard: a tap on a row under the
 # keyboard types a letter, and hideKeyboard on iOS can open another row.
 - inputText: "kenya"
 - extendedWaitUntil:
     notVisible:
-      id: "coffee-row-.*"
       text: "Sumatra Lintong.*"
+      childOf:
+        id: coffee-list
     timeout: 10000
 - tapOn:
-    id: "coffee-row-.*"
     text: "Kenya Nyeri.*"
+    childOf:
+      id: "coffee-row-.*"
 - extendedWaitUntil:
     visible:
-      id: brew-summary
       text: "Grind 21 · Dose 18g · Yield 36g · Ratio 1:2 · Time 30s"
     timeout: 30000
 - takeScreenshot: coffee-detail-readable
