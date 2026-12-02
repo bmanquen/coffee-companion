@@ -119,28 +119,32 @@ function Home({
       testID={WELCOME_SCREEN_TEST_ID}
       style={styles.container}
     >
-      {/* Like web's MobileHeader: the app name, and the account on the right. */}
+      {/* The app name, then the account. Sign Out stays left: in dev builds
+          Expo's dev-tools button rests in the top-right corner and would
+          take its taps. */}
       <View style={styles.top}>
-        <View style={styles.brand}>
-          <Text
-            accessibilityRole={WELCOME_HEADING_ROLE}
-            testID={WELCOME_HEADING_TEST_ID}
-            variant="heading"
-          >
-            {welcomeMessage()}
+        <Text
+          accessibilityRole={WELCOME_HEADING_ROLE}
+          testID={WELCOME_HEADING_TEST_ID}
+          variant="heading"
+        >
+          {welcomeMessage()}
+        </Text>
+        <View style={styles.account}>
+          <Text variant="muted" numberOfLines={1} style={styles.name}>
+            {name}
           </Text>
-          <Text variant="muted">{name}</Text>
+          <Button
+            testID={SIGN_OUT_TEST_ID}
+            title={SIGN_OUT}
+            variant="outline"
+            size="sm"
+            // Like Back, it would leave the form while a save is out.
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={onSignOut}
+          />
         </View>
-        <Button
-          testID={SIGN_OUT_TEST_ID}
-          title={SIGN_OUT}
-          variant="outline"
-          size="sm"
-          // Like Back, it would leave the form while a save is out.
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
-          onPress={onSignOut}
-        />
       </View>
       {signOutError ? (
         <Text accessibilityRole="alert" variant="error" style={styles.inset}>
@@ -301,16 +305,19 @@ const styles = StyleSheet.create({
     gap: space(4),
   },
   top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space(3),
+    gap: space(1),
     paddingHorizontal: space(4),
     paddingBottom: space(3),
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  brand: { flexShrink: 1, gap: space(0.5) },
+  account: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space(3),
+  },
+  // Caps a long name, so Sign Out never reaches the right side.
+  name: { flexShrink: 1, maxWidth: '50%' },
   inset: { paddingHorizontal: space(4) },
   // A segmented control: the selected tab is a card on a sand track.
   tabs: {
@@ -325,7 +332,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 36,
+    minHeight: 44,
     borderRadius: radius.md,
   },
   tabSelected: {

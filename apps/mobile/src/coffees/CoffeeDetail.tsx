@@ -199,7 +199,8 @@ const styles = StyleSheet.create({
   },
   subtitle: { marginTop: theme.space(2) },
   field: { gap: theme.space(0.5) },
-  dialedIn: { color: theme.colors.primary, fontWeight: '600' },
+  // Bold, not terracotta: terracotta text on a white card is only 3.7:1.
+  dialedIn: { fontWeight: '600' },
   error: { alignItems: 'center', gap: theme.space(2) },
   sealed: { opacity: 0.6 },
 })

@@ -387,8 +387,9 @@ const styles = StyleSheet.create({
   optionSelected: {
     backgroundColor: colors.accent,
   },
+  // Web's add row is muted text; terracotta on white is only 3.7:1.
   add: {
-    color: colors.primary,
+    color: colors.mutedForeground,
     fontWeight: '500',
   },
 })
