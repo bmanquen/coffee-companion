@@ -57,6 +57,9 @@ jobs:
       - name: Brew-display unit tests
         run: pnpm --filter @coffee-companion/brew-display test
 
+      - name: Design-tokens unit tests (fail when tokens drift from web styles.css)
+        run: pnpm --filter @coffee-companion/design-tokens test
+
       - name: Mobile unit tests
         run: pnpm --filter @coffee-companion/mobile test
 

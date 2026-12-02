@@ -1,10 +1,8 @@
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { Button } from '../ui/button'
+import { Screen } from '../ui/screen'
+import { Text } from '../ui/text'
+import { theme } from '../ui/theme'
 import {
   APP_NAME,
   HAS_ACCOUNT_ACTION,
@@ -58,65 +56,62 @@ export function SignInScreen({
   const apple = signingUp ? SIGN_UP_WITH_APPLE : SIGN_IN_WITH_APPLE
 
   return (
-    <View
+    <Screen
       accessibilityLabel={SIGN_IN_A11Y_LABEL}
       collapsable={false}
       testID={SIGN_IN_SCREEN_TEST_ID}
       style={styles.container}
     >
-      <Text accessibilityRole="header">{APP_NAME}</Text>
+      <Text accessibilityRole="header" variant="title">
+        {APP_NAME}
+      </Text>
       <Text
         accessibilityRole="header"
         testID={SIGN_IN_HEADING_TEST_ID}
+        variant="heading"
         style={styles.heading}
       >
         {heading}
       </Text>
-      <Pressable
-        accessibilityRole="button"
+      <Button
         testID={SIGN_IN_GOOGLE_TEST_ID}
+        title={google}
         disabled={busy}
         onPress={onGoogle}
         style={styles.button}
-      >
-        <Text style={styles.buttonLabel}>{google}</Text>
-      </Pressable>
+      />
       {showApple ? (
-        <Pressable
-          accessibilityRole="button"
+        <Button
           testID={SIGN_IN_APPLE_TEST_ID}
+          title={apple}
+          variant="outline"
           disabled={busy}
           onPress={onApple}
           style={styles.button}
-        >
-          <Text style={styles.buttonLabel}>{apple}</Text>
-        </Pressable>
+        />
       ) : null}
       <View style={styles.switchRow} testID={SIGN_IN_NO_ACCOUNT_TEST_ID}>
-        <Text>
+        <Text variant="muted">
           {signingUp ? HAS_ACCOUNT_PROMPT : NO_ACCOUNT_PROMPT}{' '}
         </Text>
-        <Pressable
-          accessibilityRole="button"
+        <Button
           testID={SIGN_IN_TOGGLE_TEST_ID}
+          title={signingUp ? HAS_ACCOUNT_ACTION : NO_ACCOUNT_ACTION}
+          variant="link"
+          size="sm"
           disabled={busy}
           onPress={onToggleMode}
-        >
-          <Text style={styles.link}>
-            {signingUp ? HAS_ACCOUNT_ACTION : NO_ACCOUNT_ACTION}
-          </Text>
-        </Pressable>
+        />
       </View>
       {showE2ESignIn && onE2ESignIn ? (
-        <Pressable
-          accessibilityRole="button"
+        <Button
           testID={E2E_SIGN_IN_TEST_ID}
+          title={E2E_SIGN_IN}
+          variant="secondary"
           disabled={busy}
           onPress={onE2ESignIn}
           style={styles.button}
-        >
-          <Text style={styles.buttonLabel}>{E2E_SIGN_IN}</Text>
-        </Pressable>
+        />
       ) : null}
       {error ? (
         <View
@@ -125,63 +120,50 @@ export function SignInScreen({
           testID={SIGN_IN_ERROR_TEST_ID}
           style={styles.errorBlock}
         >
-          <Text style={styles.errorTitle}>{error.title}</Text>
-          {error.body ? <Text style={styles.errorBody}>{error.body}</Text> : null}
+          <Text variant="error" style={styles.errorTitle}>
+            {error.title}
+          </Text>
+          {error.body ? (
+            <Text variant="error" style={styles.center}>
+              {error.body}
+            </Text>
+          ) : null}
         </View>
       ) : null}
-      {busy ? <ActivityIndicator /> : null}
-    </View>
+      {busy ? <ActivityIndicator color={theme.colors.primary} /> : null}
+    </Screen>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
-    gap: 12,
+    paddingHorizontal: theme.space(6),
+    gap: theme.space(3),
   },
   heading: {
-    fontSize: 22,
-    fontWeight: '600',
-    marginBottom: 8,
+    marginBottom: theme.space(2),
   },
   button: {
     minWidth: 240,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: '#111',
-  },
-  buttonLabel: {
-    color: '#fff',
-    textAlign: 'center',
-    fontWeight: '600',
   },
   switchRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 8,
-  },
-  link: {
-    fontWeight: '600',
-    textDecorationLine: 'underline',
+    marginTop: theme.space(2),
   },
   errorBlock: {
-    marginTop: 8,
-    gap: 4,
+    marginTop: theme.space(2),
+    gap: theme.space(1),
   },
   errorTitle: {
-    color: '#b00020',
     textAlign: 'center',
     fontWeight: '600',
   },
-  errorBody: {
-    color: '#b00020',
+  center: {
     textAlign: 'center',
   },
 })

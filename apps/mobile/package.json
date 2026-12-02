@@ -17,6 +17,7 @@
     "@better-auth/expo": "1.7.29",
     "@coffee-companion/api": "workspace:*",
     "@coffee-companion/brew-display": "workspace:*",
+    "@coffee-companion/design-tokens": "workspace:*",
     "@react-native-google-signin/google-signin": "^17.0.0",
     "@tanstack/react-query": "^5.108.4",
     "@trpc/client": "^11.32.2",

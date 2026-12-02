@@ -7,6 +7,7 @@ import { logApiBaseUrl } from './auth/log'
 import { SignedInHome } from './auth/SignedInHome'
 import { SignInScreen } from './auth/SignInScreen'
 import { useAuth } from './auth/use-auth'
+import { theme } from './ui/theme'
 import { idleCoffeesApi } from './coffees/types'
 import { idleEspressoApi } from './espresso/types'
 import type { CoffeesApi } from './coffees/types'
@@ -68,7 +69,7 @@ function Shell({
     <>
       {auth.loading && !auth.session ? (
         <View style={styles.loading}>
-          <ActivityIndicator />
+          <ActivityIndicator color={theme.colors.primary} />
         </View>
       ) : auth.session ? (
         <SignedInHome
@@ -112,6 +113,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: theme.colors.background,
   },
 })
