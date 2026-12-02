@@ -46,6 +46,7 @@ export const SELECT_A_ROAST_LEVEL = 'Select a roast level'
 export const SELECT_PLACEHOLDER = 'Select'
 export const SELECT_COUNTRY_FIRST = 'Select a country first'
 export const ERROR_SAVE_COFFEE = "We couldn't save this coffee. Try again."
+export const ERROR_LOAD_REGIONS = "We couldn't load this country's regions."
 export const ERROR_LOAD_PICK_LISTS =
   "We couldn't load roasters, roast levels, and countries. Try again."
 

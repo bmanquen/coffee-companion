@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -17,6 +18,7 @@ import {
 } from '../ui/fields'
 import {
   ADD_COFFEE_TEST_ID,
+  ADD_ORIGIN,
   COFFEE_FORM_ERROR_TEST_ID,
   COFFEE_FORM_SAVE_TEST_ID,
   COFFEE_FORM_TEST_ID,
@@ -24,6 +26,7 @@ import {
   COFFEE_ROW_TEST_ID_PREFIX,
   EDIT_COFFEE_TEST_ID,
   ENTER_A_NAME,
+  ERROR_LOAD_REGIONS,
   LABEL_NAME,
   LABEL_NOTES,
   LABEL_ROASTER,
@@ -214,6 +217,38 @@ describe('Add and edit a Coffee', () => {
     expect(screen.getByTestId(selectOptionTestId('roaster-sey'))).toBeTruthy()
   })
 
+  it('adds a name once when Add is pressed twice before it re-renders', async () => {
+    let finish: (item: { id: string; name: string }) => void = () => {}
+    const addLookup = jest.fn(
+      () => new Promise<{ id: string; name: string }>((r) => (finish = r)),
+    )
+    const api = fakeApi({ addLookup })
+    await renderHome(api)
+    await fireEvent.press(screen.getByTestId(ADD_COFFEE_TEST_ID))
+    await fireEvent.press(
+      await screen.findByTestId(selectTriggerTestId(LABEL_ROASTER)),
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId(LABEL_ROASTER)),
+      'Heart',
+    )
+
+    const addRow = screen.getByTestId(selectAddTestId(LABEL_ROASTER))
+    // Both presses land before the busy render, as a fast double tap can.
+    const click = { nativeEvent: {}, stopPropagation: () => {} }
+    await act(() => {
+      addRow.props.onClick(click)
+      addRow.props.onClick(click)
+    })
+    await act(() => finish({ id: 'roaster-heart', name: 'Heart' }))
+
+    expect(addLookup).toHaveBeenCalledTimes(1)
+    expect(
+      (await screen.findByTestId(selectValueTestId(LABEL_ROASTER))).props
+        .children,
+    ).toBe('Heart')
+  })
+
   it('edits a Coffee starting from its current values', async () => {
     const api = fakeApi()
     await renderHome(api)
@@ -272,6 +307,111 @@ describe('Add and edit a Coffee', () => {
         ],
       }),
     )
+  })
+
+  it("asks again for a roaster and roast level the user can't see", async () => {
+    // A legacy Coffee can point at another user's private lookup; getAll keeps
+    // the id but hides the name.
+    const legacy: CoffeeRow = { ...GUJI, roaster: null, roastLevel: null }
+    const api = fakeApi({ list: jest.fn(() => Promise.resolve([legacy])) })
+    await renderHome(api)
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI.id}`),
+    )
+    await fireEvent.press(await screen.findByTestId(EDIT_COFFEE_TEST_ID))
+    await screen.findByTestId(selectValueTestId(originLabel(1, 'region')))
+
+    await fireEvent.press(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID))
+
+    expect(screen.getByText(SELECT_A_ROASTER)).toBeTruthy()
+    expect(screen.getByText(SELECT_A_ROAST_LEVEL)).toBeTruthy()
+    expect(api.save).not.toHaveBeenCalled()
+  })
+
+  it('picks a country another origin uses rather than adding it again', async () => {
+    const api = fakeApi()
+    await renderHome(api)
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI.id}`),
+    )
+    await fireEvent.press(await screen.findByTestId(EDIT_COFFEE_TEST_ID))
+    await screen.findByTestId(selectValueTestId(originLabel(1, 'country')))
+    await fireEvent.press(screen.getByText(ADD_ORIGIN))
+
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(originLabel(2, 'country'))),
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId(originLabel(2, 'country'))),
+      'ethiopia',
+    )
+
+    // Origin 1 already has it, so it is neither offered nor added again.
+    expect(
+      screen.queryByTestId(selectAddTestId(originLabel(2, 'country'))),
+    ).toBeNull()
+    expect(
+      screen.queryByTestId(selectOptionTestId('country-ethiopia')),
+    ).toBeNull()
+  })
+
+  it("retries a country's regions that failed to load, and adds none meanwhile", async () => {
+    let fail = true
+    const api = fakeApi({
+      regions: jest.fn(() =>
+        fail
+          ? Promise.reject(new Error('offline'))
+          : Promise.resolve([{ id: 'region-nyeri', name: 'Nyeri' }]),
+      ),
+    })
+    await renderHome(api)
+    await fireEvent.press(screen.getByTestId(ADD_COFFEE_TEST_ID))
+    await screen.findByTestId(selectTriggerTestId(originLabel(1, 'country')))
+    await pick(originLabel(1, 'country'), 'country-kenya')
+
+    expect(await screen.findByText(ERROR_LOAD_REGIONS)).toBeTruthy()
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(originLabel(1, 'region'))),
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId(originLabel(1, 'region'))),
+      'Nyeri',
+    )
+    expect(
+      screen.queryByTestId(selectAddTestId(originLabel(1, 'region'))),
+    ).toBeNull()
+    await fireEvent.press(
+      screen.getByLabelText(`Dismiss ${originLabel(1, 'region')}`),
+    )
+
+    fail = false
+    await fireEvent.press(screen.getByText('Try again'))
+    await pick(originLabel(1, 'region'), 'region-nyeri')
+    expect(
+      screen.getByTestId(selectValueTestId(originLabel(1, 'region'))).props
+        .children,
+    ).toBe('Nyeri')
+  })
+
+  it("offers no new region while the country's regions are still loading", async () => {
+    // A read that lands after an add would drop the added region from the list.
+    const api = fakeApi({ regions: jest.fn(() => new Promise(() => {})) })
+    await renderHome(api)
+    await fireEvent.press(screen.getByTestId(ADD_COFFEE_TEST_ID))
+    await screen.findByTestId(selectTriggerTestId(originLabel(1, 'country')))
+    await pick(originLabel(1, 'country'), 'country-kenya')
+
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(originLabel(1, 'region'))),
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId(originLabel(1, 'region'))),
+      'Nyeri',
+    )
+
+    expect(
+      screen.queryByTestId(selectAddTestId(originLabel(1, 'region'))),
+    ).toBeNull()
   })
 
   it('says what is missing and saves nothing', async () => {

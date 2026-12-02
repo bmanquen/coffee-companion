@@ -122,6 +122,7 @@ export function SelectField({
   error,
   disabled = false,
   onAdd,
+  hidden,
 }: {
   label: string
   value: string
@@ -132,6 +133,8 @@ export function SelectField({
   disabled?: boolean
   // Saves a typed name the list lacks and resolves to its new id.
   onAdd?: (name: string) => Promise<string>
+  // Left off the list but still known, so their names are not added again.
+  hidden?: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -139,15 +142,18 @@ export function SelectField({
   const [addError, setAddError] = useState<string | null>(null)
   // Bumped on close, so an add that answers after it changes nothing.
   const addRequest = useRef(0)
+  // A second press in the same render still sees adding as false.
+  const addInFlight = useRef(false)
   const selected = options.find((option) => option.id === value)
   const selectedText = selected ? optionText(selected) : placeholder
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return options
-    return options.filter((option) =>
-      optionText(option).toLowerCase().includes(needle),
+    return options.filter(
+      (option) =>
+        !hidden?.has(option.id) &&
+        optionText(option).toLowerCase().includes(needle),
     )
-  }, [options, query])
+  }, [options, hidden, query])
 
   const typed = query.trim()
   // Names are unique per user regardless of case, so a match in any case is
@@ -161,6 +167,7 @@ export function SelectField({
 
   const close = () => {
     addRequest.current += 1
+    addInFlight.current = false
     setAdding(false)
     setAddError(null)
     setQuery('')
@@ -168,7 +175,8 @@ export function SelectField({
   }
 
   const add = async () => {
-    if (!onAdd || adding) return
+    if (!onAdd || addInFlight.current) return
+    addInFlight.current = true
     const request = ++addRequest.current
     setAdding(true)
     setAddError(null)
@@ -179,6 +187,7 @@ export function SelectField({
       close()
     } catch (failure) {
       if (request !== addRequest.current) return
+      addInFlight.current = false
       setAdding(false)
       setAddError(apiErrorMessage(failure, ADD_FAILED))
     }
@@ -203,7 +212,9 @@ export function SelectField({
       >
         <Text
           testID={
-            selected ? selectValueTestId(label) : selectPlaceholderTestId(label)
+            selected
+              ? selectValueTestId(label)
+              : selectPlaceholderTestId(label)
           }
           style={selected ? styles.value : styles.placeholder}
         >
@@ -212,7 +223,12 @@ export function SelectField({
       </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {open ? (
-        <Modal visible transparent animationType="slide" onRequestClose={close}>
+        <Modal
+          visible
+          transparent
+          animationType="slide"
+          onRequestClose={close}
+        >
           <KeyboardAvoidingView
             behavior={KEYBOARD_AVOIDING_BEHAVIOR}
             testID={selectKeyboardTestId(label)}

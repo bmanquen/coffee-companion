@@ -25,6 +25,7 @@ import {
   EDIT_COFFEE,
   ENTER_A_NAME,
   ERROR_LOAD_PICK_LISTS,
+  ERROR_LOAD_REGIONS,
   ERROR_SAVE_COFFEE,
   LABEL_NAME,
   LABEL_NOTES,
@@ -73,8 +74,10 @@ function draftFrom(coffee: CoffeeRow | null): Draft {
   }))
   return {
     name: coffee?.name ?? '',
-    roasterId: coffee?.roasterId ?? '',
-    roastLevelId: coffee?.roastLevelId ?? '',
+    // A legacy Coffee can name another user's private lookup, which getAll
+    // hides; the user picks one they can see instead.
+    roasterId: (coffee?.roaster && coffee.roasterId) || '',
+    roastLevelId: (coffee?.roastLevel && coffee.roastLevelId) || '',
     notes: coffee?.notes ?? '',
     origins: origins.length > 0 ? origins : [{ ...emptyOrigin }],
   }
@@ -184,7 +187,6 @@ export function CoffeeForm({
   }
 
   const pickLists = lookups.data
-  const usedCountryIds = new Set(draft.origins.map((o) => o.countryId))
   const selectsDisabled = busy || !pickLists
 
   return (
@@ -255,9 +257,14 @@ export function CoffeeForm({
             api={api}
             userId={userId}
             origin={origin}
-            countries={(pickLists?.country ?? []).filter(
-              (c) => c.id === origin.countryId || !usedCountryIds.has(c.id),
-            )}
+            countries={pickLists?.country ?? []}
+            otherOriginCountryIds={
+              new Set(
+                draft.origins.flatMap((o, i) =>
+                  i !== index && o.countryId ? [o.countryId] : [],
+                ),
+              )
+            }
             processes={pickLists?.process ?? []}
             disabled={selectsDisabled}
             onAddCountry={addLookup('country')}
@@ -329,6 +336,7 @@ function OriginFields({
   userId,
   origin,
   countries,
+  otherOriginCountryIds,
   processes,
   disabled,
   onAddCountry,
@@ -341,6 +349,8 @@ function OriginFields({
   userId: string
   origin: OriginDraft
   countries: Array<Lookup>
+  // A Coffee lists a country once.
+  otherOriginCountryIds: ReadonlySet<string>
   processes: Array<Lookup>
   disabled: boolean
   onAddCountry: (name: string) => Promise<string>
@@ -363,6 +373,7 @@ function OriginFields({
         label={originLabel(n, 'country')}
         value={countryId}
         options={countries}
+        hidden={otherOriginCountryIds}
         placeholder={SELECT_PLACEHOLDER}
         // A region belongs to one country, so a new country clears it.
         onChange={(id) => onChange({ countryId: id, regionId: '' })}
@@ -375,15 +386,33 @@ function OriginFields({
         options={countryId ? (regions.data ?? []) : []}
         placeholder={countryId ? SELECT_PLACEHOLDER : SELECT_COUNTRY_FIRST}
         onChange={(regionId) => onChange({ regionId })}
-        onAdd={async (name) => {
-          const item = await api.addRegion(countryId, name)
-          queryClient.setQueryData<Array<Lookup>>(regionsKey, (old) =>
-            old ? [...old, item] : [item],
-          )
-          return item.id
-        }}
+        // Until the list has loaded, a name may already be on it.
+        onAdd={
+          regions.isSuccess
+            ? async (name) => {
+                const item = await api.addRegion(countryId, name)
+                queryClient.setQueryData<Array<Lookup>>(regionsKey, (old) =>
+                  old ? [...old, item] : [item],
+                )
+                return item.id
+              }
+            : undefined
+        }
         disabled={disabled || !countryId}
       />
+      {regions.isError ? (
+        <View style={styles.retry}>
+          <ErrorBanner message={ERROR_LOAD_REGIONS} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: regions.isFetching }}
+            disabled={regions.isFetching}
+            onPress={() => void regions.refetch()}
+          >
+            <Text>{regions.isFetching ? TRYING_AGAIN : TRY_AGAIN}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <SelectField
         label={originLabel(n, 'process')}
         value={origin.processId}
