@@ -117,6 +117,7 @@ export function parsePourOverDraft(
   }
 }
 
+// ADR-0002: the summary is the dial-in levers only, so water temp is left out.
 export function pourOverSummary(brew: PourOverRow): string {
   if (brew.sealed) return SEALED_SHOT
   const parts = [brew.methodName]
@@ -126,6 +127,5 @@ export function pourOverSummary(brew: PourOverRow): string {
   const ratio = formatBrewRatio(brew.dose, brew.water)
   if (ratio) parts.push(`Ratio ${ratio}`)
   if (brew.brewTime != null) parts.push(`Time ${formatBrewSeconds(brew.brewTime)}`)
-  if (brew.waterTemp != null) parts.push(`${brew.waterTemp}°C`)
   return parts.join(' · ')
 }

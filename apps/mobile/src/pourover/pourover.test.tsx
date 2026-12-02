@@ -5,7 +5,9 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SignedInHome } from '../auth/SignedInHome'
+import { SIGN_OUT_TEST_ID } from '../welcome'
 import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
   BACK,
@@ -18,6 +20,7 @@ import {
   LABEL_GRINDER,
   LABEL_NOTES,
   LABEL_ROAST_DATE,
+  LOAD_MORE_SHOTS,
   LOG_SHOT_TEST_ID,
   SELECT_COFFEE_ERROR,
   SELECT_DEVICE_ERROR,
@@ -48,6 +51,8 @@ import {
   SAVE_MAY_HAVE_GONE_THROUGH,
   SELECT_METHOD_ERROR,
 } from './copy'
+import { PourOverForm } from './PourOverForm'
+import { PourOverList } from './PourOverList'
 import type { PourOverApi, PourOverCatalog, PourOverRow } from './types'
 
 const CATALOG: PourOverCatalog = {
@@ -77,7 +82,6 @@ const BREW: PourOverRow = {
   dose: '15',
   water: '250',
   brewTime: 165,
-  waterTemp: 94,
   sealed: false,
 }
 
@@ -149,7 +153,7 @@ describe('Pour Over on the Brews tab', () => {
     expect(screen.queryByTestId(LOG_SHOT_TEST_ID)).toBeNull()
     expect(
       screen.getByText(
-        'Hoffmann · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s · 94°C',
+        'Hoffmann · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s',
       ),
     ).toBeTruthy()
     expect(api.list).toHaveBeenCalledWith(0, expect.anything())
@@ -342,5 +346,146 @@ describe('Pour Over on the Brews tab', () => {
       expect(screen.queryByText(ERROR_LOAD_POUR_OVER)).toBeNull(),
     )
     expect(list.mock.calls.slice(reads).map(([offset]) => offset)).toEqual([0])
+  })
+
+  it('keeps Sign Out off while a brew is being saved', async () => {
+    let finish: () => void = () => {}
+    const api = fakeApi({
+      create: jest.fn(() => new Promise<void>((resolve) => (finish = resolve))),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+    await pick(LABEL_METHOD, 'method-standard')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(
+      screen.getByTestId(SIGN_OUT_TEST_ID).props.accessibilityState?.disabled,
+    ).toBe(true)
+    await act(() => finish())
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(SIGN_OUT_TEST_ID).props.accessibilityState
+          ?.disabled,
+      ).toBeFalsy(),
+    )
+  })
+})
+
+// The app's own cache settings, which keep a list's rows while it is off
+// screen; the test client drops them at once.
+function appLikeClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+  })
+}
+
+const row = (id: string): PourOverRow => ({ ...BREW, id })
+
+describe('Pour Over list paging and refresh', () => {
+  it('pages on from where the shown rows end', async () => {
+    const client = appLikeClient()
+    const first = Array.from({ length: 20 }, (_, i) => row(`brew-${i}`))
+    const list = jest.fn((offset: number) =>
+      Promise.resolve({
+        items: offset === 0 ? first : [row('brew-20')],
+        total: 21,
+      }),
+    )
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+        </QueryClientProvider>,
+      )
+      await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}brew-0`)
+      await fireEvent.press(screen.getByText(LOAD_MORE_SHOTS))
+
+      // The next page starts after the 20 rows shown, and nothing offers a third.
+      await waitFor(() => expect(screen.queryByText(LOAD_MORE_SHOTS)).toBeNull())
+      expect(list.mock.calls.map(([offset]) => offset)).toEqual([0, 20])
+    } finally {
+      client.clear()
+    }
+  })
+
+  it('retries a failed refresh, not the next page', async () => {
+    const client = appLikeClient()
+    let mode: 'old' | 'fail' | 'new' = 'old'
+    const list = jest.fn(() =>
+      mode === 'fail'
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve({
+            items: [mode === 'old' ? BREW : row('brew-new')],
+            total: 1,
+          }),
+    )
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+        </QueryClientProvider>,
+      )
+      await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`)
+      mode = 'fail'
+      await act(async () => {
+        await client.refetchQueries({ queryKey: ['pour-over-brews'] })
+      })
+      expect(await screen.findByText(ERROR_LOAD_POUR_OVER)).toBeTruthy()
+      // The rows already shown stay while the refresh is down.
+      expect(
+        screen.getByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`),
+      ).toBeTruthy()
+
+      mode = 'new'
+      await fireEvent.press(screen.getByText(TRY_AGAIN))
+
+      expect(
+        await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}brew-new`),
+      ).toBeTruthy()
+      expect(screen.queryByText(ERROR_LOAD_POUR_OVER)).toBeNull()
+    } finally {
+      client.clear()
+    }
+  })
+
+  it('refreshes the list after a save that may have gone through', async () => {
+    const client = appLikeClient()
+    client.setQueryData(['pour-over-brews', 'user-ada'], {
+      pages: [{ items: [BREW], total: 1 }],
+      pageParams: [0],
+    })
+    const api = fakeApi({
+      create: jest.fn(() => Promise.reject(new Error('Network request failed'))),
+    })
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <PourOverForm api={api} userId="user-ada" onSaved={() => {}} onBack={() => {}} />
+        </QueryClientProvider>,
+      )
+      await waitFor(() =>
+        expect(
+          screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)).props
+            .accessibilityState?.disabled,
+        ).toBeFalsy(),
+      )
+      await pick(LABEL_COFFEE, 'coffee-nyeri')
+      await pick(LABEL_METHOD, 'method-standard')
+      await pick(LABEL_GRINDER, 'grinder-ode')
+      await pick(LABEL_DEVICE, 'device-v60')
+      await fillRecipe()
+      await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+      await screen.findByText(SAVE_MAY_HAVE_GONE_THROUGH)
+
+      // Back must not show the list from before the save.
+      expect(
+        client.getQueryState(['pour-over-brews', 'user-ada'])?.isInvalidated,
+      ).toBe(true)
+    } finally {
+      client.clear()
+    }
   })
 })

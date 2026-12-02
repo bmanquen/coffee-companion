@@ -522,6 +522,41 @@ describe('Add and edit a Coffee', () => {
     }
   })
 
+  it('refreshes the Pour Over pick-lists after a save', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    })
+    const pourOverCatalog = ['pour-over-catalog', 'user-ada']
+    client.setQueryData(pourOverCatalog, { coffees: [] })
+    const onSaved = jest.fn()
+    const api = fakeApi()
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <CoffeeForm
+            api={api}
+            userId="user-ada"
+            coffee={GUJI}
+            onSaved={onSaved}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>,
+      )
+      await waitFor(() =>
+        expect(
+          screen.getByTestId(selectValueTestId(LABEL_ROASTER)).props.children,
+        ).toBe('Sey'),
+      )
+      await fireEvent.press(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID))
+      await waitFor(() => expect(onSaved).toHaveBeenCalled())
+
+      // Log Brew's Coffee picker must list the change, as Log Shot's does.
+      expect(client.getQueryState(pourOverCatalog)?.isInvalidated).toBe(true)
+    } finally {
+      client.clear()
+    }
+  })
+
   it('says what is missing and saves nothing', async () => {
     const api = fakeApi()
     await renderHome(api)

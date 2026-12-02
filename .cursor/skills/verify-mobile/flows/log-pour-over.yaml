@@ -106,7 +106,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: pour-over-form-log
 - extendedWaitUntil:
-    visible: "Standard · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s · 94°C"
+    visible: "Standard · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s"
     timeout: 30000
 - takeScreenshot: pour-over-04-logged
 # A second brew of the same Coffee starts from its last setup.

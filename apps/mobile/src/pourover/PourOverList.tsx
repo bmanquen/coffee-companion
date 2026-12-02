@@ -82,8 +82,11 @@ export function PourOverList({
               title={brews.isFetching ? TRYING_AGAIN : TRY_AGAIN}
               variant="outline"
               disabled={brews.isFetching}
+              // A failed refresh is retried as one; paging on would skip it.
               onPress={() =>
-                void (rows.length > 0 ? brews.fetchNextPage() : brews.refetch())
+                void (brews.isFetchNextPageError
+                  ? brews.fetchNextPage()
+                  : brews.refetch())
               }
             />
           </View>

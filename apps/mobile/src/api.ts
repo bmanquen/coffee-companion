@@ -143,7 +143,6 @@ export function createLivePourOverApi(): PourOverApi {
           dose: brew.dose,
           water: brew.water,
           brewTime: brew.brewTime,
-          waterTemp: brew.waterTemp,
           sealed: brew.sealed,
         })),
       }

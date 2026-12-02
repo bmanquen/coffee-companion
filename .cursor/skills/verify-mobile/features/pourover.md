@@ -22,7 +22,7 @@ Preconditions:
 - The e2e seed gives that user no Pour Over device. Add one as that user before the flow: read the `Pour Over` id from `brewingDeviceType.list`, then `POST /api/trpc/brewingDevice.create` with `{"json":{"name":"V60","brand":"Hario","typeId":"<id>"}}` and the e2e persona headers.
 
 - **In-process.** `cd apps/mobile && pnpm exec jest src/pourover` drives the real screens with an injected API.
-- **Device.** `maestro --device <device> test .cursor/skills/verify-mobile/flows/log-pour-over.yaml`. It ends on the list row `Standard · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s · 94°C`, then reopens the form and checks Ethiopia Guji brings back Standard, Niche Zero and V60.
+- **Device.** `maestro --device <device> test .cursor/skills/verify-mobile/flows/log-pour-over.yaml`. It ends on the list row `Standard · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s`, then reopens the form and checks Ethiopia Guji brings back Standard, Niche Zero and V60.
 
 ## Gotchas
 

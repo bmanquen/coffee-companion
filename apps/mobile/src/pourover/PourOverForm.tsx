@@ -55,7 +55,7 @@ import type { PrefillKeep } from '@coffee-companion/brew-display'
 import type { PourOverDraft, PourOverErrors } from './draft'
 import type { PourOverApi, PourOverCatalog, PourOverCreate } from './types'
 
-const CATALOG_QUERY_KEY = 'pour-over-catalog'
+export const POUR_OVER_CATALOG_QUERY_KEY = 'pour-over-catalog'
 
 type Keep = PrefillKeep & { methodId?: boolean }
 
@@ -64,14 +64,17 @@ export function PourOverForm({
   userId,
   onSaved,
   onBack,
+  onSavingChange,
 }: {
   api: PourOverApi
   userId: string
   onSaved: () => void
   onBack: () => void
+  // Lets the screen around it block leaving, such as Sign Out, while a save is out.
+  onSavingChange?: (saving: boolean) => void
 }) {
   const queryClient = useQueryClient()
-  const catalogKey = [CATALOG_QUERY_KEY, userId]
+  const catalogKey = [POUR_OVER_CATALOG_QUERY_KEY, userId]
   const catalog = useQuery({
     queryKey: catalogKey,
     queryFn: () => api.catalog(),
@@ -98,7 +101,13 @@ export function PourOverForm({
       onSaved()
     },
     onError: (error) => {
-      if (mayHaveCommitted(error)) setUnsure(true)
+      if (mayHaveCommitted(error)) {
+        setUnsure(true)
+        // Back must not show a list from before a brew that may be saved.
+        void queryClient.invalidateQueries({
+          queryKey: [POUR_OVER_QUERY_KEY, userId],
+        })
+      }
       // A definite refusal saved nothing, so Log may try again.
       else saveInFlight.current = false
     },
@@ -106,6 +115,10 @@ export function PourOverForm({
   // A saved brew has no idempotency key, so Log stays off until the form closes.
   const saving = save.isPending || save.isSuccess
   const busy = saving || unsure
+  useEffect(() => {
+    onSavingChange?.(saving)
+  }, [saving, onSavingChange])
+  useEffect(() => () => onSavingChange?.(false), [onSavingChange])
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

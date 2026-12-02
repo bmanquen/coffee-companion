@@ -8,7 +8,6 @@ export type PourOverRow = {
   dose: string | null
   water: string | null
   brewTime: number | null
-  waterTemp: number | null
   sealed: boolean
 }
 

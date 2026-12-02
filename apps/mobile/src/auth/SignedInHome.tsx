@@ -100,6 +100,7 @@ function Home({
   const [method, setMethod] = useState<MobileBrewMethod>('espresso')
   const [pourOverForm, setPourOverForm] = useState(false)
   const closePourOverForm = useCallback(() => setPourOverForm(false), [])
+  const [pourOverSaving, setPourOverSaving] = useState(false)
   const [openCoffee, setOpenCoffee] = useState<CoffeeRow | null>(null)
   const [coffeeSearch, setCoffeeSearch] = useState('')
   // 'new' adds a Coffee; a row edits that one.
@@ -166,8 +167,8 @@ function Home({
             variant="outline"
             size="sm"
             // Like Back, it would leave the form while a save is out.
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
+            accessibilityState={{ disabled: busy || pourOverSaving }}
+            disabled={busy || pourOverSaving}
             onPress={onSignOut}
           />
         </View>
@@ -262,6 +263,7 @@ function Home({
             userId={userId}
             onSaved={closePourOverForm}
             onBack={closePourOverForm}
+            onSavingChange={setPourOverSaving}
           />
         ) : (
           <>
