@@ -6,18 +6,20 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
+import { Text } from './text'
+import { theme } from './theme'
+
+const { colors, fontSize, radius, space } = theme
 
 const SEARCH_PLACEHOLDER = 'Search...'
 const NO_RESULTS = 'No results found.'
 const ADD_FAILED = 'Something went wrong. Try again.'
 const ADDING = 'Adding…'
-const KEYBOARD_AVOIDING_BEHAVIOR =
-  Platform.OS === 'ios' ? 'padding' : undefined
+const KEYBOARD_AVOIDING_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : undefined
 
 export function fieldSlug(label: string) {
   return label
@@ -94,7 +96,7 @@ export function Field({
 }) {
   return (
     <View style={styles.field}>
-      <Text>{label}</Text>
+      <Text variant="label">{label}</Text>
       <TextInput
         accessibilityLabel={label}
         // Read after the label, so the error is heard on the control itself.
@@ -106,9 +108,15 @@ export function Field({
         onChangeText={disabled ? undefined : onChange}
         keyboardType={keyboardType}
         multiline={multiline}
-        style={[styles.input, multiline ? styles.multiline : null]}
+        placeholderTextColor={colors.mutedForeground}
+        style={[
+          styles.input,
+          styles.text,
+          multiline ? styles.multiline : null,
+          disabled ? styles.disabled : null,
+        ]}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text variant="error">{error}</Text> : null}
     </View>
   )
 }
@@ -195,7 +203,7 @@ export function SelectField({
 
   return (
     <View style={styles.field}>
-      <Text>{label}</Text>
+      <Text variant="label">{label}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={selectTriggerA11yLabel(label, selectedText)}
@@ -208,27 +216,20 @@ export function SelectField({
           setQuery('')
           setOpen(true)
         }}
-        style={styles.input}
+        style={[styles.input, disabled ? styles.disabled : null]}
       >
         <Text
           testID={
-            selected
-              ? selectValueTestId(label)
-              : selectPlaceholderTestId(label)
+            selected ? selectValueTestId(label) : selectPlaceholderTestId(label)
           }
           style={selected ? styles.value : styles.placeholder}
         >
           {selectedText}
         </Text>
       </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text variant="error">{error}</Text> : null}
       {open ? (
-        <Modal
-          visible
-          transparent
-          animationType="slide"
-          onRequestClose={close}
-        >
+        <Modal visible transparent animationType="slide" onRequestClose={close}>
           <KeyboardAvoidingView
             behavior={KEYBOARD_AVOIDING_BEHAVIOR}
             testID={selectKeyboardTestId(label)}
@@ -245,7 +246,9 @@ export function SelectField({
               testID={selectSheetTestId(label)}
               style={styles.sheet}
             >
-              <Text accessibilityRole="header">{label}</Text>
+              <Text accessibilityRole="header" variant="heading">
+                {label}
+              </Text>
               <TextInput
                 accessibilityLabel={`Search ${label}`}
                 testID={selectSearchTestId(label)}
@@ -257,7 +260,8 @@ export function SelectField({
                 }}
                 autoCorrect={false}
                 autoCapitalize={onAdd ? 'words' : 'none'}
-                style={styles.input}
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.input, styles.text]}
               />
               {canAdd ? (
                 <Pressable
@@ -268,7 +272,9 @@ export function SelectField({
                   onPress={() => void add()}
                   style={styles.option}
                 >
-                  <Text>{adding ? ADDING : `Add "${typed}"`}</Text>
+                  <Text style={styles.add}>
+                    {adding ? ADDING : `Add "${typed}"`}
+                  </Text>
                 </Pressable>
               ) : null}
               {addError ? <ErrorBanner message={addError} /> : null}
@@ -277,7 +283,7 @@ export function SelectField({
                 keyExtractor={(option) => option.id}
                 keyboardShouldPersistTaps="handled"
                 ListEmptyComponent={
-                  canAdd ? undefined : <Text>{NO_RESULTS}</Text>
+                  canAdd ? undefined : <Text variant="muted">{NO_RESULTS}</Text>
                 }
                 renderItem={({ item }) => {
                   const text = optionText(item)
@@ -291,7 +297,10 @@ export function SelectField({
                         onChange(item.id)
                         close()
                       }}
-                      style={styles.option}
+                      style={[
+                        styles.option,
+                        item.id === value ? styles.optionSelected : null,
+                      ]}
                     >
                       <Text>{text}</Text>
                     </Pressable>
@@ -314,7 +323,7 @@ export function ErrorBanner({
   testID?: string
 }) {
   return (
-    <Text accessibilityRole="alert" testID={testID} style={styles.error}>
+    <Text accessibilityRole="alert" testID={testID} variant="error">
       {message}
     </Text>
   )
@@ -323,29 +332,36 @@ export function ErrorBanner({
 const styles = StyleSheet.create({
   field: {
     width: '100%',
-    gap: 4,
+    gap: space(1.5),
   },
+  // Web's Input: border-input rounded-md px-3, on the card surface. 44 tall
+  // instead of web's 36, to meet the touch target.
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: 40,
+    borderColor: colors.input,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    paddingHorizontal: space(3),
+    paddingVertical: space(2),
+    minHeight: 44,
     justifyContent: 'center',
   },
+  text: {
+    ...fontSize.base,
+    color: colors.foreground,
+  },
   multiline: {
-    minHeight: 80,
+    minHeight: 88,
     textAlignVertical: 'top',
   },
+  disabled: {
+    opacity: 0.5,
+  },
   value: {
-    color: '#111',
+    color: colors.foreground,
   },
   placeholder: {
-    color: '#888',
-  },
-  error: {
-    color: '#b00020',
+    color: colors.mutedForeground,
   },
   overlay: {
     flex: 1,
@@ -354,17 +370,25 @@ const styles = StyleSheet.create({
   },
   sheet: {
     maxHeight: '70%',
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 32,
-    gap: 12,
+    backgroundColor: colors.popover,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingHorizontal: space(4),
+    paddingTop: space(4),
+    paddingBottom: space(8),
+    gap: space(3),
   },
   option: {
-    paddingVertical: 12,
+    paddingVertical: space(3),
+    paddingHorizontal: space(2),
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
+  },
+  optionSelected: {
+    backgroundColor: colors.accent,
+  },
+  add: {
+    color: colors.primary,
+    fontWeight: '500',
   },
 })

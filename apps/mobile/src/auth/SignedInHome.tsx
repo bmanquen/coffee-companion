@@ -1,6 +1,6 @@
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
 import { useCallback, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { apiErrorMessage, mayHaveCommitted } from '../api-error'
 import { CoffeeDetail } from '../coffees/CoffeeDetail'
 import { CoffeeForm } from '../coffees/CoffeeForm'
@@ -18,6 +18,10 @@ import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { useEspressoCatalog } from '../espresso/use-espresso-catalog'
 import { QueryProvider } from '../query'
+import { Button } from '../ui/button'
+import { Screen as ScreenView } from '../ui/screen'
+import { Text } from '../ui/text'
+import { theme } from '../ui/theme'
 import {
   SIGN_OUT_TEST_ID,
   WELCOME_A11Y_LABEL,
@@ -109,45 +113,52 @@ function Home({
   } = useEspressoCatalog(espresso, userId)
 
   return (
-    <View
+    <ScreenView
       accessibilityLabel={WELCOME_A11Y_LABEL}
       collapsable={false}
       testID={WELCOME_SCREEN_TEST_ID}
       style={styles.container}
     >
+      {/* Like web's MobileHeader: the app name, and the account on the right. */}
       <View style={styles.top}>
-        <Text
-          accessibilityRole={WELCOME_HEADING_ROLE}
-          testID={WELCOME_HEADING_TEST_ID}
-        >
-          {welcomeMessage()}
-        </Text>
-        <Text>{name}</Text>
-        <Pressable
-          accessibilityRole="button"
+        <View style={styles.brand}>
+          <Text
+            accessibilityRole={WELCOME_HEADING_ROLE}
+            testID={WELCOME_HEADING_TEST_ID}
+            variant="heading"
+          >
+            {welcomeMessage()}
+          </Text>
+          <Text variant="muted">{name}</Text>
+        </View>
+        <Button
           testID={SIGN_OUT_TEST_ID}
+          title={SIGN_OUT}
+          variant="outline"
+          size="sm"
           // Like Back, it would leave the form while a save is out.
           accessibilityState={{ disabled: busy }}
           disabled={busy}
           onPress={onSignOut}
-        >
-          <Text>{SIGN_OUT}</Text>
-        </Pressable>
-        {signOutError ? (
-          <Text accessibilityRole="alert">{signOutError}</Text>
-        ) : null}
+        />
       </View>
+      {signOutError ? (
+        <Text accessibilityRole="alert" variant="error" style={styles.inset}>
+          {signOutError}
+        </Text>
+      ) : null}
       {loadError && screen === 'list' ? (
         <View style={styles.loadError}>
-          <Text accessibilityRole="alert">{loadError}</Text>
-          <Pressable
-            accessibilityRole="button"
+          <Text accessibilityRole="alert" variant="error">
+            {loadError}
+          </Text>
+          <Button
+            title={retrying ? TRYING_AGAIN : TRY_AGAIN}
+            variant="outline"
             accessibilityState={{ disabled: retrying, busy: retrying }}
             disabled={retrying}
             onPress={reload}
-          >
-            <Text>{retrying ? TRYING_AGAIN : TRY_AGAIN}</Text>
-          </Pressable>
+          />
         </View>
       ) : null}
       {screen !== 'form' && !(screen === 'coffees' && coffeeForm) ? (
@@ -169,7 +180,14 @@ function Home({
                 setScreen(tab)
               }}
             >
-              <Text>{label}</Text>
+              <Text
+                style={[
+                  styles.tabLabel,
+                  screen === tab && styles.tabLabelSelected,
+                ]}
+              >
+                {label}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -271,41 +289,58 @@ function Home({
           }}
         />
       )}
-    </View>
+    </ScreenView>
   )
 }
 
+const { colors, fontSize, radius, space } = theme
+
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: '#fff',
     paddingTop: 48,
-    gap: 16,
+    gap: space(4),
   },
   top: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
+    justifyContent: 'space-between',
+    gap: space(3),
+    paddingHorizontal: space(4),
+    paddingBottom: space(3),
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
+  brand: { flexShrink: 1, gap: space(0.5) },
+  inset: { paddingHorizontal: space(4) },
+  // A segmented control: the selected tab is a card on a sand track.
   tabs: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
+    marginHorizontal: space(4),
+    padding: space(1),
+    gap: space(1),
+    borderRadius: radius.lg,
+    backgroundColor: colors.muted,
   },
   tab: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#ccc',
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 36,
+    borderRadius: radius.md,
   },
   tabSelected: {
-    backgroundColor: '#eee',
-    borderColor: '#999',
+    backgroundColor: colors.card,
+    boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
   },
+  tabLabel: {
+    ...fontSize.sm,
+    fontWeight: '500',
+    color: colors.mutedForeground,
+  },
+  tabLabelSelected: { color: colors.foreground },
   loadError: {
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
+    gap: space(2),
+    paddingHorizontal: space(4),
   },
 })

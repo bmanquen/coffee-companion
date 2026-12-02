@@ -22,6 +22,8 @@ const variants = StyleSheet.create({
   },
   heading: { ...fontSize.lg, fontWeight: '600', color: colors.foreground },
   body: { ...fontSize.base, color: colors.foreground },
+  // Web's Label: text-sm font-medium.
+  label: { ...fontSize.sm, fontWeight: '500', color: colors.foreground },
   muted: { ...fontSize.sm, color: colors.mutedForeground },
   error: { ...fontSize.sm, color: colors.destructive },
 })

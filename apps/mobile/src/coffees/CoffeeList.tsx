@@ -4,14 +4,16 @@ import { useMemo } from 'react'
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
+import { Button } from '../ui/button'
+import { ListRow } from '../ui/list-row'
+import { Text } from '../ui/text'
+import { theme } from '../ui/theme'
 import {
   ADD_COFFEE,
   ADD_COFFEE_TEST_ID,
@@ -78,14 +80,15 @@ export function CoffeeList({
       ListHeaderComponent={
         <View style={styles.header}>
           <View style={styles.titleRow}>
-            <Text accessibilityRole="header">{COFFEES_HEADING}</Text>
-            <Pressable
-              accessibilityRole="button"
+            <Text accessibilityRole="header" variant="heading">
+              {COFFEES_HEADING}
+            </Text>
+            <Button
               testID={ADD_COFFEE_TEST_ID}
+              title={ADD_COFFEE}
+              size="sm"
               onPress={onAdd}
-            >
-              <Text>{ADD_COFFEE}</Text>
-            </Pressable>
+            />
           </View>
           {coffees.data && coffees.data.length > 0 ? (
             <TextInput
@@ -98,23 +101,23 @@ export function CoffeeList({
               autoCorrect={false}
               clearButtonMode="while-editing"
               returnKeyType="search"
+              placeholderTextColor={theme.colors.mutedForeground}
               style={styles.search}
             />
           ) : null}
           {/* In the header, so a failed refresh shows beside Coffees already read. */}
           {coffees.isError ? (
             <View style={styles.error}>
-              <Text accessibilityRole="alert">
+              <Text accessibilityRole="alert" variant="error">
                 {apiErrorMessage(coffees.error, ERROR_LOAD_COFFEES)}
               </Text>
-              <Pressable
-                accessibilityRole="button"
+              <Button
+                title={retrying ? TRYING_AGAIN : TRY_AGAIN}
+                variant="outline"
                 accessibilityState={{ disabled: retrying, busy: retrying }}
                 disabled={retrying}
                 onPress={() => void coffees.refetch()}
-              >
-                <Text>{retrying ? TRYING_AGAIN : TRY_AGAIN}</Text>
-              </Pressable>
+              />
             </View>
           ) : null}
         </View>
@@ -122,10 +125,10 @@ export function CoffeeList({
       ListEmptyComponent={
         coffees.isPending ? (
           <View accessibilityLabel={LOADING_COFFEES}>
-            <ActivityIndicator />
+            <ActivityIndicator color={theme.colors.primary} />
           </View>
         ) : coffees.isError ? undefined : (
-          <Text>
+          <Text variant="muted">
             {coffees.data.length === 0 ? EMPTY_COFFEES : NO_MATCHING_COFFEES}
           </Text>
         )
@@ -133,16 +136,16 @@ export function CoffeeList({
       renderItem={({ item }) => {
         const origin = originSummary(item)
         return (
-          <Pressable
-            accessibilityRole="button"
+          <ListRow
             testID={`${COFFEE_ROW_TEST_ID_PREFIX}${item.id}`}
-            style={styles.row}
             onPress={() => onOpen(item)}
           >
             <Text style={styles.name}>{item.name}</Text>
-            {item.roaster ? <Text>{item.roaster.name}</Text> : null}
-            {origin ? <Text>{origin}</Text> : null}
-          </Pressable>
+            {item.roaster ? (
+              <Text variant="muted">{item.roaster.name}</Text>
+            ) : null}
+            {origin ? <Text variant="muted">{origin}</Text> : null}
+          </ListRow>
         )
       }}
     />
@@ -151,26 +154,27 @@ export function CoffeeList({
 
 const styles = StyleSheet.create({
   list: { flex: 1, width: '100%' },
-  content: { gap: 12, paddingHorizontal: 16, paddingBottom: 32 },
-  header: { gap: 8 },
+  content: {
+    paddingHorizontal: theme.space(4),
+    paddingBottom: theme.space(8),
+  },
+  header: { gap: theme.space(3), paddingBottom: theme.space(2) },
   titleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  // Web's Input.
   search: {
+    ...theme.fontSize.base,
+    color: theme.colors.foreground,
+    backgroundColor: theme.colors.card,
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderColor: theme.colors.input,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.space(3),
+    minHeight: 44,
   },
-  error: { alignItems: 'center', gap: 8 },
-  row: {
-    gap: 4,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
+  error: { alignItems: 'center', gap: theme.space(2) },
   name: { fontWeight: '600' },
 })
