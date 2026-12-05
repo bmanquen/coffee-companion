@@ -303,6 +303,33 @@ describe('createLiveFrenchPressApi', () => {
     })
   })
 
+  it("prefills from the Coffee's newest French Press brew that is not Sealed", async () => {
+    const brew = (id: string, coffeeId: string, sealed: boolean) => ({
+      id,
+      coffeeId,
+      sealed,
+      methodId: `method-${id}`,
+      grinderId: `grinder-${id}`,
+      brewingDeviceId: `device-${id}`,
+      roastDate: '2026-11-20',
+    })
+    // getAll is newest first. Pour Over history must not be read.
+    serve({
+      'pouroverBrew.getAll': [brew('pour', 'coffee-a', false)],
+      'frenchpressBrew.getAll': [
+        brew('sealed', 'coffee-a', true),
+        brew('press', 'coffee-a', false),
+      ],
+    })
+
+    await expect(createLiveFrenchPressApi().latest('coffee-a')).resolves.toEqual({
+      methodId: 'method-press',
+      grinderId: 'grinder-press',
+      brewingDeviceId: 'device-press',
+      roastDate: '2026-11-20',
+    })
+  })
+
   it('saves the time as steep time', async () => {
     const bodies: Array<unknown> = []
     global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {

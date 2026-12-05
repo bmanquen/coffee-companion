@@ -21,7 +21,7 @@ Preconditions:
 - The e2e seed gives that user no French Press device. Add one as that user before the flow: read the `French Press` id from `brewingDeviceType.list`, then `POST /api/trpc/brewingDevice.create` with `{"json":{"name":"Chambord","brand":"Bodum","typeId":"<id>"}}` and the e2e persona headers.
 
 - **In-process.** `cd apps/mobile && pnpm exec jest src/method-brew/frenchpress` drives the real screens with an injected API.
-- **Device.** `maestro --device <device> test .cursor/skills/verify-mobile/flows/log-french-press.yaml`. It ends on the list row `Standard · Grind 30 · Dose 30g · Water 500g · Ratio 1:16.67 · Steep 4m 30s`, then reopens the form and checks Ethiopia Guji brings back Standard, Niche Zero and Chambord.
+- **Device.** `maestro --device <device> test .cursor/skills/verify-mobile/flows/log-french-press.yaml`. It enters a grind no earlier run used and ends on the list row `Standard · Grind <that grind> · Dose 30g · Water 500g · Ratio 1:16.67 · Steep 4m 30s`, then reopens the form and checks Ethiopia Guji brings back Standard, Niche Zero and Chambord.
 
 ## Gotchas
 

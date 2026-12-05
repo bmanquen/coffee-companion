@@ -3,8 +3,9 @@ appId: dev.offbyonelabs.coffeecompanion
 # sign-in-screen. Needs one French Press-type brewing device named Chambord,
 # which the e2e seed does not create: add it first (see
 # features/frenchpress.md). Logs a French Press brew, checks it on the list,
-# then opens Log Brew again to check the Coffee's setup carries forward. Each run adds one brew; the list check
-# reads the newest row, so reruns pass.
+# then opens Log Brew again to check the Coffee's setup carries forward. Each
+# run adds one brew with a grind no earlier run used, so the list check can only
+# match this run's row.
 # Options are tapped by text alone: on iOS, Maestro does not reliably match id
 # together with text.
 ---
@@ -96,7 +97,8 @@ appId: dev.offbyonelabs.coffeecompanion
     centerElement: true
 - tapOn:
     id: field-grind-setting
-- inputText: "30"
+- evalScript: ${output.grind = String(Date.now())}
+- inputText: ${output.grind}
 - hideKeyboard
 - scrollUntilVisible:
     element:
@@ -106,7 +108,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: french-press-form-log
 - extendedWaitUntil:
-    visible: "Standard · Grind 30 · Dose 30g · Water 500g · Ratio 1:16.67 · Steep 4m 30s"
+    visible: "Standard · Grind ${output.grind} · Dose 30g · Water 500g · Ratio 1:16.67 · Steep 4m 30s"
     timeout: 30000
 - takeScreenshot: french-press-04-logged
 # A second brew of the same Coffee starts from its last setup.

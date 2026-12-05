@@ -147,7 +147,10 @@ type MethodBrewRecord = {
 }
 
 const toMethodBrewRow = (
-  brew: Omit<MethodBrewRecord, 'coffeeId' | 'methodId' | 'grinderId' | 'brewingDeviceId' | 'roastDate'>,
+  brew: Pick<
+    MethodBrewRecord,
+    'id' | 'coffee' | 'method' | 'grindSetting' | 'dose' | 'water' | 'sealed'
+  >,
   time: number | null,
 ): MethodBrewRow => ({
   id: brew.id,
