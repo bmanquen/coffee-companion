@@ -211,7 +211,7 @@ export function MethodBrewForm({
 
   const log = () => {
     if (saveInFlight.current) return
-    const parsed = parseMethodBrewDraft(draft)
+    const parsed = parseMethodBrewDraft(draft, kind)
     if (!parsed.ok) {
       setErrors(parsed.errors)
       // Otherwise a screen reader hears nothing when Log is refused.
@@ -334,12 +334,14 @@ export function MethodBrewForm({
               />
             </View>
           </View>
-          <Field
-            label={LABEL_WATER_TEMP}
-            keyboardType="number-pad"
-            error={errors.waterTemp}
-            {...fieldProps('waterTemp')}
-          />
+          {kind.waterTemp ? (
+            <Field
+              label={LABEL_WATER_TEMP}
+              keyboardType="number-pad"
+              error={errors.waterTemp}
+              {...fieldProps('waterTemp')}
+            />
+          ) : null}
           <Field
             label={LABEL_GRIND}
             error={errors.grindSetting}

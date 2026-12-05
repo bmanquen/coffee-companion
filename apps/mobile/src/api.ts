@@ -2,6 +2,7 @@ import { ESPRESSO_SHOT_PAGE_SIZE } from '@coffee-companion/api/lib/espresso'
 import { coffeeOptionLabel } from '@coffee-companion/brew-display'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
 import superjson from 'superjson'
+import { isAeropressDevice } from '@coffee-companion/api/lib/aeropress'
 import { isFrenchPressDevice } from '@coffee-companion/api/lib/frenchpress'
 import { isPourOverDevice } from '@coffee-companion/api/lib/pourover'
 import { getSessionCookie } from './auth/auth-client'
@@ -263,6 +264,38 @@ export function createLiveFrenchPressApi(): MethodBrewApi {
     },
     async create({ time, ...input }) {
       await client.frenchpressBrew.create.mutate({ ...input, steepTime: time })
+    },
+  }
+}
+
+export function createLiveAeroPressApi(): MethodBrewApi {
+  const client = createClient()
+  return {
+    async list(offset, signal) {
+      const page = await client.aeropressBrew.getRecent.query(
+        { limit: METHOD_BREW_PAGE_SIZE, offset },
+        { signal },
+      )
+      return {
+        total: page.total,
+        items: page.items.map((brew) => toMethodBrewRow(brew, brew.steepTime)),
+      }
+    },
+    catalog: () =>
+      methodBrewCatalog(
+        client,
+        client.aeropressMethod.list.query(),
+        isAeropressDevice,
+      ),
+    latest: async (coffeeId) =>
+      latestUnsealed(await client.aeropressBrew.getAll.query(), coffeeId),
+    async addMethod(name) {
+      const { id } = await client.aeropressMethod.create.mutate({ name })
+      return { id, name }
+    },
+    // AeroPress brews have no water temp column.
+    async create({ time, waterTemp: _waterTemp, ...input }) {
+      await client.aeropressBrew.create.mutate({ ...input, steepTime: time })
     },
   }
 }

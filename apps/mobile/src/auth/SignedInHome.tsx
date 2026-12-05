@@ -57,6 +57,7 @@ export function SignedInHome({
   coffees = idleCoffeesApi,
   pourOver = idleMethodBrewApi,
   frenchPress = idleMethodBrewApi,
+  aeroPress = idleMethodBrewApi,
 }: {
   name: string
   userId: string
@@ -66,6 +67,7 @@ export function SignedInHome({
   coffees?: CoffeesApi
   pourOver?: MethodBrewApi
   frenchPress?: MethodBrewApi
+  aeroPress?: MethodBrewApi
 }) {
   return (
     <QueryProvider>
@@ -81,6 +83,7 @@ export function SignedInHome({
         coffees={coffees}
         pourOver={pourOver}
         frenchPress={frenchPress}
+        aeroPress={aeroPress}
       />
     </QueryProvider>
   )
@@ -95,6 +98,7 @@ function Home({
   coffees,
   pourOver,
   frenchPress,
+  aeroPress,
 }: {
   name: string
   userId: string
@@ -104,11 +108,16 @@ function Home({
   coffees: CoffeesApi
   pourOver: MethodBrewApi
   frenchPress: MethodBrewApi
+  aeroPress: MethodBrewApi
 }) {
   const [screen, setScreen] = useState<Screen>('list')
   const [method, setMethod] = useState<MobileBrewMethod>('espresso')
   const brewKind = METHOD_BREW_KINDS.find((kind) => kind.id === method)
-  const brewApi = { pourover: pourOver, frenchpress: frenchPress }
+  const brewApi = {
+    pourover: pourOver,
+    frenchpress: frenchPress,
+    aeropress: aeroPress,
+  }
   // The method select is hidden while the form is open, so one flag serves all.
   const [brewForm, setBrewForm] = useState(false)
   const closeBrewForm = useCallback(() => setBrewForm(false), [])

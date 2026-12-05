@@ -19,6 +19,8 @@ function methodBrewKind<TId extends string>(
   id: TId,
   name: string,
   time: { label: string; summary: string },
+  // AeroPress brews have no water temp column.
+  waterTemp = true,
 ) {
   const lower = name.toLowerCase()
   const slug = lower.replace(/ /g, '-')
@@ -33,6 +35,7 @@ function methodBrewKind<TId extends string>(
     labelMinutes: `${time.label} (min)`,
     labelSeconds: `${time.label} (s)`,
     timeSummary: time.summary,
+    waterTemp,
     listTestId: `${slug}-list`,
     rowTestIdPrefix: `${slug}-row-`,
     formTestId: `${slug}-form`,
@@ -53,7 +56,13 @@ export const FRENCH_PRESS = methodBrewKind('frenchpress', 'French Press', {
   label: 'Steep Time',
   summary: 'Steep',
 })
-export const METHOD_BREW_KINDS = [POUR_OVER, FRENCH_PRESS]
+export const AEROPRESS = methodBrewKind(
+  'aeropress',
+  'AeroPress',
+  { label: 'Steep Time', summary: 'Steep' },
+  false,
+)
+export const METHOD_BREW_KINDS = [POUR_OVER, FRENCH_PRESS, AEROPRESS]
 export type MethodBrewKind = (typeof METHOD_BREW_KINDS)[number]
 
 // The Brews tab's method select, as on web's Brews page.
