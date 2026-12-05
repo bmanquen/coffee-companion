@@ -1,7 +1,8 @@
 import type { NamedOption } from '../espresso/types'
+import type { BrewEnvironment } from './copy'
 
-// One brew of a method with a method lookup, dose, water and a time: Pour Over
-// (brew time), French Press and AeroPress (steep time).
+// One brew of a method with dose, water and a time: Pour Over (brew time),
+// French Press, AeroPress and Cold Brew (steep time).
 export type MethodBrewRow = {
   id: string
   coffeeName: string
@@ -15,6 +16,7 @@ export type MethodBrewRow = {
 
 export type MethodBrewCreate = {
   coffeeId: string
+  // Empty for Cold Brew, which has no method.
   methodId: string
   grinderId: string
   brewingDeviceId: string
@@ -22,8 +24,10 @@ export type MethodBrewCreate = {
   dose: string
   water: string
   time: number
-  // Null for AeroPress, which has no water temp.
+  // Null for AeroPress and Cold Brew, which have no water temp.
   waterTemp: number | null
+  // Cold Brew's only; null for the other methods.
+  brewEnvironment: BrewEnvironment | null
   grindSetting: string
   notes: string | null
 }

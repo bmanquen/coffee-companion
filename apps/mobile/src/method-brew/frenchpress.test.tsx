@@ -116,8 +116,8 @@ describe('French Press on the Brews tab', () => {
     await pick(LABEL_DEVICE, 'device-bodum')
     await type(LABEL_DOSE, '30')
     await type(LABEL_WATER, '500')
-    await type(FRENCH_PRESS.labelMinutes, '4')
-    await type(FRENCH_PRESS.labelSeconds, '30')
+    await type(FRENCH_PRESS.labelTimeMajor, '4')
+    await type(FRENCH_PRESS.labelTimeMinor, '30')
     await type(LABEL_WATER_TEMP, '96')
     await type(LABEL_GRIND, '30')
     const listReads = jest.mocked(frenchPress.list).mock.calls.length
@@ -136,6 +136,7 @@ describe('French Press on the Brews tab', () => {
       water: '500',
       time: 270,
       waterTemp: 96,
+      brewEnvironment: null,
       grindSetting: '30',
       notes: null,
     })
