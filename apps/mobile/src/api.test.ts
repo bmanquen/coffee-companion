@@ -509,6 +509,28 @@ describe('createLiveColdBrewApi', () => {
     global.fetch = realFetch
   })
 
+  it('refuses a Cold Brew with no environment and sends nothing', async () => {
+    global.fetch = jest.fn() as typeof fetch
+
+    await expect(
+      createLiveColdBrewApi().create({
+        coffeeId: 'coffee-1',
+        methodId: '',
+        grinderId: 'grinder-1',
+        brewingDeviceId: 'device-1',
+        roastDate: null,
+        dose: '100',
+        water: '1000',
+        time: 1110,
+        waterTemp: null,
+        brewEnvironment: null,
+        grindSetting: '28',
+        notes: null,
+      }),
+    ).rejects.toThrow('Select Counter or Fridge')
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
   it('offers only Cold Brew devices, no methods, and reads steep minutes', async () => {
     serve({
       'coffee.getAll': [],

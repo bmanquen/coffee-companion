@@ -7,6 +7,7 @@ import { isColdBrewDevice } from '@coffee-companion/api/lib/cold-brew'
 import { isFrenchPressDevice } from '@coffee-companion/api/lib/frenchpress'
 import { isPourOverDevice } from '@coffee-companion/api/lib/pourover'
 import { getSessionCookie } from './auth/auth-client'
+import { SELECT_BREW_ENVIRONMENT_ERROR } from './method-brew/copy'
 import { apiBaseUrl } from './auth/config'
 import { espressoDevicesFrom } from './espresso/devices'
 import type {
@@ -333,11 +334,12 @@ export function createLiveColdBrewApi(): MethodBrewApi {
       brewEnvironment,
       ...input
     }) {
+      // The form refuses this first; a caller that skips it gets the same words.
+      if (!brewEnvironment) throw new Error(SELECT_BREW_ENVIRONMENT_ERROR)
       await client.coldBrewBrew.create.mutate({
         ...input,
         steepTime: time,
-        // Log refuses a Cold Brew without one, as the server does.
-        brewEnvironment: brewEnvironment!,
+        brewEnvironment,
       })
     },
   }
