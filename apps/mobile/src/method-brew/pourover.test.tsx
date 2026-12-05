@@ -37,25 +37,33 @@ import {
   selectValueTestId,
 } from '../ui/fields'
 import {
-  ERROR_LOAD_POUR_OVER,
   LABEL_BREW_METHOD,
-  LABEL_BREW_MINUTES,
-  LABEL_BREW_SECONDS,
   LABEL_METHOD,
   LABEL_WATER,
   LABEL_WATER_TEMP,
-  LOG_BREW_TEST_ID,
-  POUR_OVER_FORM_ERROR_TEST_ID,
-  POUR_OVER_FORM_TEST_ID,
-  POUR_OVER_LOG_TEST_ID,
-  POUR_OVER_ROW_TEST_ID_PREFIX,
-  REFRESHING_POUR_OVER,
+  POUR_OVER,
   SAVE_MAY_HAVE_GONE_THROUGH,
   SELECT_METHOD_ERROR,
 } from './copy'
-import { PourOverForm } from './PourOverForm'
-import { PourOverList } from './PourOverList'
-import type { PourOverApi, PourOverCatalog, PourOverRow } from './types'
+import { MethodBrewForm } from './MethodBrewForm'
+import { MethodBrewList } from './MethodBrewList'
+import type {
+  MethodBrewApi as PourOverApi,
+  MethodBrewCatalog as PourOverCatalog,
+  MethodBrewRow as PourOverRow,
+} from './types'
+
+const {
+  errorLoad: ERROR_LOAD_POUR_OVER,
+  labelMinutes: LABEL_BREW_MINUTES,
+  labelSeconds: LABEL_BREW_SECONDS,
+  logBrewTestId: LOG_BREW_TEST_ID,
+  formErrorTestId: POUR_OVER_FORM_ERROR_TEST_ID,
+  formTestId: POUR_OVER_FORM_TEST_ID,
+  logTestId: POUR_OVER_LOG_TEST_ID,
+  rowTestIdPrefix: POUR_OVER_ROW_TEST_ID_PREFIX,
+  refreshing: REFRESHING_POUR_OVER,
+} = POUR_OVER
 
 const CATALOG: PourOverCatalog = {
   coffees: [
@@ -83,7 +91,7 @@ const BREW: PourOverRow = {
   grindSetting: '24',
   dose: '15',
   water: '250',
-  brewTime: 165,
+  time: 165,
   sealed: false,
 }
 
@@ -220,7 +228,7 @@ describe('Pour Over on the Brews tab', () => {
       roastDate: '2026-11-20',
       dose: '15.5',
       water: '250',
-      brewTime: 165,
+      time: 165,
       waterTemp: 94,
       grindSetting: '24 clicks',
       notes: 'Juicy',
@@ -462,7 +470,7 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
         </QueryClientProvider>,
       )
       await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}brew-0`)
@@ -490,7 +498,7 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
         </QueryClientProvider>,
       )
       await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`)
@@ -538,7 +546,7 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
         </QueryClientProvider>,
       )
       expect(await screen.findByText(ERROR_LOAD_POUR_OVER)).toBeTruthy()
@@ -581,7 +589,7 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <PourOverList api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
         </QueryClientProvider>,
       )
       await waitFor(() => expect(list).toHaveBeenCalled())
@@ -618,7 +626,7 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <PourOverForm api={api} userId="user-ada" onSaved={() => {}} onBack={() => {}} />
+          <MethodBrewForm kind={POUR_OVER} api={api} userId="user-ada" onSaved={() => {}} onBack={() => {}} />
         </QueryClientProvider>,
       )
       await waitFor(() =>

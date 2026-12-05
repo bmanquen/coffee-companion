@@ -17,10 +17,14 @@ import { ShotList } from '../espresso/ShotList'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { useEspressoCatalog } from '../espresso/use-espresso-catalog'
-import { BREW_METHODS, LABEL_BREW_METHOD } from '../pourover/copy'
-import { PourOverForm } from '../pourover/PourOverForm'
-import { PourOverList } from '../pourover/PourOverList'
-import { idlePourOverApi } from '../pourover/types'
+import {
+  BREW_METHODS,
+  LABEL_BREW_METHOD,
+  METHOD_BREW_KINDS,
+} from '../method-brew/copy'
+import { MethodBrewForm } from '../method-brew/MethodBrewForm'
+import { MethodBrewList } from '../method-brew/MethodBrewList'
+import { idleMethodBrewApi } from '../method-brew/types'
 import { SelectField } from '../ui/fields'
 import { QueryProvider } from '../query'
 import { Button } from '../ui/button'
@@ -39,8 +43,8 @@ import { SIGN_OUT } from './copy'
 import type { CoffeeRow, CoffeesApi } from '../coffees/types'
 import type { PrefillSource } from '../espresso/ShotForm'
 import type { EspressoApi } from '../espresso/types'
-import type { MobileBrewMethod } from '../pourover/copy'
-import type { PourOverApi } from '../pourover/types'
+import type { MobileBrewMethod } from '../method-brew/copy'
+import type { MethodBrewApi } from '../method-brew/types'
 
 type Screen = 'list' | 'form' | 'coffees'
 
@@ -51,7 +55,8 @@ export function SignedInHome({
   signOutError = null,
   espresso = idleEspressoApi,
   coffees = idleCoffeesApi,
-  pourOver = idlePourOverApi,
+  pourOver = idleMethodBrewApi,
+  frenchPress = idleMethodBrewApi,
 }: {
   name: string
   userId: string
@@ -59,7 +64,8 @@ export function SignedInHome({
   signOutError?: string | null
   espresso?: EspressoApi
   coffees?: CoffeesApi
-  pourOver?: PourOverApi
+  pourOver?: MethodBrewApi
+  frenchPress?: MethodBrewApi
 }) {
   return (
     <QueryProvider>
@@ -74,6 +80,7 @@ export function SignedInHome({
         espresso={espresso}
         coffees={coffees}
         pourOver={pourOver}
+        frenchPress={frenchPress}
       />
     </QueryProvider>
   )
@@ -87,6 +94,7 @@ function Home({
   espresso,
   coffees,
   pourOver,
+  frenchPress,
 }: {
   name: string
   userId: string
@@ -94,13 +102,17 @@ function Home({
   signOutError: string | null
   espresso: EspressoApi
   coffees: CoffeesApi
-  pourOver: PourOverApi
+  pourOver: MethodBrewApi
+  frenchPress: MethodBrewApi
 }) {
   const [screen, setScreen] = useState<Screen>('list')
   const [method, setMethod] = useState<MobileBrewMethod>('espresso')
-  const [pourOverForm, setPourOverForm] = useState(false)
-  const closePourOverForm = useCallback(() => setPourOverForm(false), [])
-  const [pourOverSaving, setPourOverSaving] = useState(false)
+  const brewKind = METHOD_BREW_KINDS.find((kind) => kind.id === method)
+  const brewApi = { pourover: pourOver, frenchpress: frenchPress }
+  // The method select is hidden while the form is open, so one flag serves all.
+  const [brewForm, setBrewForm] = useState(false)
+  const closeBrewForm = useCallback(() => setBrewForm(false), [])
+  const [brewSaving, setBrewSaving] = useState(false)
   const [openCoffee, setOpenCoffee] = useState<CoffeeRow | null>(null)
   const [coffeeSearch, setCoffeeSearch] = useState('')
   // 'new' adds a Coffee; a row edits that one.
@@ -167,8 +179,8 @@ function Home({
             variant="outline"
             size="sm"
             // Like Back, it would leave the form while a save is out.
-            accessibilityState={{ disabled: busy || pourOverSaving }}
-            disabled={busy || pourOverSaving}
+            accessibilityState={{ disabled: busy || brewSaving }}
+            disabled={busy || brewSaving}
             onPress={onSignOut}
           />
         </View>
@@ -194,7 +206,7 @@ function Home({
       ) : null}
       {screen !== 'form' &&
       !(screen === 'coffees' && coffeeForm) &&
-      !(screen === 'list' && pourOverForm) ? (
+      !(screen === 'list' && brewKind && brewForm) ? (
         <View accessibilityRole="tablist" style={styles.tabs}>
           {(
             [
@@ -256,22 +268,24 @@ function Home({
             onAdd={() => setCoffeeForm('new')}
           />
         )
-      ) : screen === 'list' && method === 'pourover' ? (
-        pourOverForm ? (
-          <PourOverForm
-            api={pourOver}
+      ) : screen === 'list' && brewKind ? (
+        brewForm ? (
+          <MethodBrewForm
+            kind={brewKind}
+            api={brewApi[brewKind.id]}
             userId={userId}
-            onSaved={closePourOverForm}
-            onBack={closePourOverForm}
-            onSavingChange={setPourOverSaving}
+            onSaved={closeBrewForm}
+            onBack={closeBrewForm}
+            onSavingChange={setBrewSaving}
           />
         ) : (
           <>
             {methodSelect}
-            <PourOverList
-              api={pourOver}
+            <MethodBrewList
+              kind={brewKind}
+              api={brewApi[brewKind.id]}
               userId={userId}
-              onLog={() => setPourOverForm(true)}
+              onLog={() => setBrewForm(true)}
             />
           </>
         )

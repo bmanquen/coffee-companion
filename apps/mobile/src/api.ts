@@ -2,11 +2,17 @@ import { ESPRESSO_SHOT_PAGE_SIZE } from '@coffee-companion/api/lib/espresso'
 import { coffeeOptionLabel } from '@coffee-companion/brew-display'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
 import superjson from 'superjson'
+import { isFrenchPressDevice } from '@coffee-companion/api/lib/frenchpress'
 import { isPourOverDevice } from '@coffee-companion/api/lib/pourover'
 import { getSessionCookie } from './auth/auth-client'
 import { apiBaseUrl } from './auth/config'
 import { espressoDevicesFrom } from './espresso/devices'
-import type { PourOverApi } from './pourover/types'
+import type {
+  MethodBrewApi,
+  MethodBrewCatalog,
+  MethodBrewPrefill,
+  MethodBrewRow,
+} from './method-brew/types'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
@@ -123,70 +129,137 @@ export function createLiveEspressoApi(): EspressoApi {
   }
 }
 
-export const POUR_OVER_PAGE_SIZE = 20
+export const METHOD_BREW_PAGE_SIZE = 20
 
-export function createLivePourOverApi(): PourOverApi {
+type MethodBrewRecord = {
+  id: string
+  coffeeId: string
+  coffee: Parameters<typeof coffeeOptionLabel>[0]
+  method: { name: string } | null
+  methodId: string | null
+  grinderId: string | null
+  brewingDeviceId: string | null
+  roastDate: string | null
+  grindSetting: string | null
+  dose: string | null
+  water: string | null
+  sealed: boolean
+}
+
+const toMethodBrewRow = (
+  brew: Omit<MethodBrewRecord, 'coffeeId' | 'methodId' | 'grinderId' | 'brewingDeviceId' | 'roastDate'>,
+  time: number | null,
+): MethodBrewRow => ({
+  id: brew.id,
+  coffeeName: coffeeOptionLabel(brew.coffee),
+  methodName: brew.method?.name ?? '',
+  grindSetting: brew.grindSetting,
+  dose: brew.dose,
+  water: brew.water,
+  time,
+  sealed: brew.sealed,
+})
+
+async function methodBrewCatalog(
+  client: Client,
+  methodList: Promise<Array<{ id: string; name: string }>>,
+  isMethodDevice: (device: { type: { name: string } }) => boolean,
+): Promise<MethodBrewCatalog> {
+  const [coffees, methods, grinders, devices] = await Promise.all([
+    client.coffee.getAll.query(),
+    methodList,
+    client.grinder.list.query(),
+    client.brewingDevice.list.query(),
+  ])
+  const named = (rows: Array<{ id: string; name: string }>) =>
+    rows.map(({ id, name }) => ({ id, name }))
+  return {
+    coffees: coffees.map((coffee) => ({
+      id: coffee.id,
+      name: coffee.name,
+      label: coffeeOptionLabel(coffee),
+    })),
+    methods: named(methods),
+    grinders: named(grinders),
+    devices: named(devices.filter(isMethodDevice)),
+  }
+}
+
+// shortcut: there is no per-Coffee latest endpoint, so this takes the whole
+// history, as web's form does; add one if histories grow large.
+function latestUnsealed(
+  brews: Array<Omit<MethodBrewRecord, 'coffee' | 'method'>>,
+  coffeeId: string,
+): MethodBrewPrefill | null {
+  const brew = brews.find((b) => b.coffeeId === coffeeId && !b.sealed)
+  return brew
+    ? {
+        methodId: brew.methodId,
+        grinderId: brew.grinderId,
+        brewingDeviceId: brew.brewingDeviceId,
+        roastDate: brew.roastDate,
+      }
+    : null
+}
+
+export function createLivePourOverApi(): MethodBrewApi {
   const client = createClient()
   return {
     async list(offset, signal) {
       const page = await client.pouroverBrew.getRecent.query(
-        { limit: POUR_OVER_PAGE_SIZE, offset },
+        { limit: METHOD_BREW_PAGE_SIZE, offset },
         { signal },
       )
       return {
         total: page.total,
-        items: page.items.map((brew) => ({
-          id: brew.id,
-          coffeeName: coffeeOptionLabel(brew.coffee),
-          methodName: brew.method?.name ?? '',
-          grindSetting: brew.grindSetting,
-          dose: brew.dose,
-          water: brew.water,
-          brewTime: brew.brewTime,
-          sealed: brew.sealed,
-        })),
+        items: page.items.map((brew) => toMethodBrewRow(brew, brew.brewTime)),
       }
     },
-    async catalog() {
-      const [coffees, methods, grinders, devices] = await Promise.all([
-        client.coffee.getAll.query(),
+    catalog: () =>
+      methodBrewCatalog(
+        client,
         client.pouroverMethod.list.query(),
-        client.grinder.list.query(),
-        client.brewingDevice.list.query(),
-      ])
-      const named = (rows: Array<{ id: string; name: string }>) =>
-        rows.map(({ id, name }) => ({ id, name }))
-      return {
-        coffees: coffees.map((coffee) => ({
-          id: coffee.id,
-          name: coffee.name,
-          label: coffeeOptionLabel(coffee),
-        })),
-        methods: named(methods),
-        grinders: named(grinders),
-        devices: named(devices.filter(isPourOverDevice)),
-      }
-    },
-    async latest(coffeeId) {
-      // shortcut: there is no per-Coffee latest endpoint, so this reads the
-      // whole history, as web's form does; add one if histories grow large.
-      const brews = await client.pouroverBrew.getAll.query()
-      const brew = brews.find((b) => b.coffeeId === coffeeId && !b.sealed)
-      return brew
-        ? {
-            methodId: brew.methodId,
-            grinderId: brew.grinderId,
-            brewingDeviceId: brew.brewingDeviceId,
-            roastDate: brew.roastDate,
-          }
-        : null
-    },
+        isPourOverDevice,
+      ),
+    latest: async (coffeeId) =>
+      latestUnsealed(await client.pouroverBrew.getAll.query(), coffeeId),
     async addMethod(name) {
       const { id } = await client.pouroverMethod.create.mutate({ name })
       return { id, name }
     },
-    async create(input) {
-      await client.pouroverBrew.create.mutate(input)
+    async create({ time, ...input }) {
+      await client.pouroverBrew.create.mutate({ ...input, brewTime: time })
+    },
+  }
+}
+
+export function createLiveFrenchPressApi(): MethodBrewApi {
+  const client = createClient()
+  return {
+    async list(offset, signal) {
+      const page = await client.frenchpressBrew.getRecent.query(
+        { limit: METHOD_BREW_PAGE_SIZE, offset },
+        { signal },
+      )
+      return {
+        total: page.total,
+        items: page.items.map((brew) => toMethodBrewRow(brew, brew.steepTime)),
+      }
+    },
+    catalog: () =>
+      methodBrewCatalog(
+        client,
+        client.frenchpressMethod.list.query(),
+        isFrenchPressDevice,
+      ),
+    latest: async (coffeeId) =>
+      latestUnsealed(await client.frenchpressBrew.getAll.query(), coffeeId),
+    async addMethod(name) {
+      const { id } = await client.frenchpressMethod.create.mutate({ name })
+      return { id, name }
+    },
+    async create({ time, ...input }) {
+      await client.frenchpressBrew.create.mutate({ ...input, steepTime: time })
     },
   }
 }

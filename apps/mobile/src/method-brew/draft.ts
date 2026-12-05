@@ -16,9 +16,10 @@ import {
   USE_CALENDAR_DATE,
 } from '../espresso/copy'
 import { SELECT_METHOD_ERROR } from './copy'
-import type { PourOverCreate, PourOverRow } from './types'
+import type { MethodBrewKind } from './copy'
+import type { MethodBrewCreate, MethodBrewRow } from './types'
 
-export type PourOverDraft = {
+export type MethodBrewDraft = {
   coffeeId: string
   methodId: string
   grinderId: string
@@ -26,7 +27,7 @@ export type PourOverDraft = {
   roastDate: string
   dose: string
   water: string
-  // Brew time is entered as minutes and seconds, as on web.
+  // The time is entered as minutes and seconds, as on web.
   minutes: string
   seconds: string
   waterTemp: string
@@ -34,17 +35,17 @@ export type PourOverDraft = {
   notes: string
 }
 
-export type PourOverErrors = Partial<
-  Record<Exclude<keyof PourOverDraft, 'minutes' | 'seconds'> | 'brewTime', string>
+export type MethodBrewErrors = Partial<
+  Record<Exclude<keyof MethodBrewDraft, 'minutes' | 'seconds'> | 'time', string>
 >
 
 const DECIMAL = /^\d+(\.\d+)?$/
 const WHOLE = /^\d+$/
 const SIGNED_WHOLE = /^-?\d+$/
-// brew_time and water_temp are 32-bit integer columns.
+// The time and water_temp columns are 32-bit integer columns.
 const INT_MAX = 2_147_483_647
 
-export function emptyPourOverDraft(): PourOverDraft {
+export function emptyMethodBrewDraft(): MethodBrewDraft {
   return {
     coffeeId: '',
     methodId: '',
@@ -66,12 +67,12 @@ function decimalError(value: string) {
   return DECIMAL.test(value) ? undefined : MUST_BE_A_NUMBER
 }
 
-export function parsePourOverDraft(
-  draft: PourOverDraft,
+export function parseMethodBrewDraft(
+  draft: MethodBrewDraft,
 ):
-  | { ok: true; value: PourOverCreate }
-  | { ok: false; errors: PourOverErrors } {
-  const errors: PourOverErrors = {}
+  | { ok: true; value: MethodBrewCreate }
+  | { ok: false; errors: MethodBrewErrors } {
+  const errors: MethodBrewErrors = {}
   if (!draft.coffeeId) errors.coffeeId = SELECT_COFFEE_ERROR
   if (!draft.methodId) errors.methodId = SELECT_METHOD_ERROR
   if (!draft.grinderId) errors.grinderId = SELECT_GRINDER_ERROR
@@ -82,11 +83,11 @@ export function parsePourOverDraft(
   if (water) errors.water = water
 
   const { minutes, seconds } = draft
-  const brewTime = Number(minutes || 0) * 60 + Number(seconds || 0)
-  if (!minutes && !seconds) errors.brewTime = ENTER_A_NUMBER
+  const time = Number(minutes || 0) * 60 + Number(seconds || 0)
+  if (!minutes && !seconds) errors.time = ENTER_A_NUMBER
   else if ((minutes && !WHOLE.test(minutes)) || (seconds && !WHOLE.test(seconds)))
-    errors.brewTime = MUST_BE_A_WHOLE_NUMBER
-  else if (brewTime > INT_MAX) errors.brewTime = NUMBER_TOO_LARGE
+    errors.time = MUST_BE_A_WHOLE_NUMBER
+  else if (time > INT_MAX) errors.time = NUMBER_TOO_LARGE
 
   if (!draft.waterTemp) errors.waterTemp = ENTER_A_NUMBER
   else if (!SIGNED_WHOLE.test(draft.waterTemp))
@@ -109,7 +110,7 @@ export function parsePourOverDraft(
       roastDate: draft.roastDate || null,
       dose: draft.dose,
       water: draft.water,
-      brewTime,
+      time,
       waterTemp: Number(draft.waterTemp),
       grindSetting: draft.grindSetting,
       notes: draft.notes || null,
@@ -118,7 +119,10 @@ export function parsePourOverDraft(
 }
 
 // ADR-0002: the summary is the dial-in levers only, so water temp is left out.
-export function pourOverSummary(brew: PourOverRow): string {
+export function methodBrewSummary(
+  brew: MethodBrewRow,
+  kind: MethodBrewKind,
+): string {
   if (brew.sealed) return SEALED_SHOT
   const parts = [brew.methodName]
   if (brew.grindSetting) parts.push(`Grind ${brew.grindSetting}`)
@@ -126,6 +130,7 @@ export function pourOverSummary(brew: PourOverRow): string {
   if (brew.water) parts.push(`Water ${brew.water}g`)
   const ratio = formatBrewRatio(brew.dose, brew.water)
   if (ratio) parts.push(`Ratio ${ratio}`)
-  if (brew.brewTime != null) parts.push(`Time ${formatBrewSeconds(brew.brewTime)}`)
+  if (brew.time != null)
+    parts.push(`${kind.timeSummary} ${formatBrewSeconds(brew.time)}`)
   return parts.join(' · ')
 }

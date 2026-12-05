@@ -1,0 +1,129 @@
+appId: dev.offbyonelabs.coffeecompanion
+# Signed in as e2e-user-with-data (EXPO_PUBLIC_E2E_USER). Starts on
+# sign-in-screen. Needs one French Press-type brewing device named Chambord,
+# which the e2e seed does not create: add it first (see
+# features/frenchpress.md). Logs a French Press brew, checks it on the list,
+# then opens Log Brew again to check the Coffee's setup carries forward. Each run adds one brew; the list check
+# reads the newest row, so reruns pass.
+# Options are tapped by text alone: on iOS, Maestro does not reliably match id
+# together with text.
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn:
+    id: select-trigger-brew-method
+- tapOn: "French Press"
+- extendedWaitUntil:
+    visible:
+      id: french-press-list
+    timeout: 30000
+- takeScreenshot: french-press-01-list
+- tapOn:
+    id: log-french-press
+- extendedWaitUntil:
+    visible:
+      id: french-press-form
+    timeout: 10000
+# Log refuses an empty form and names what is missing.
+- scrollUntilVisible:
+    element:
+      id: french-press-form-log
+    centerElement: true
+- tapOn:
+    id: french-press-form-log
+- scrollUntilVisible:
+    element: "Select a coffee"
+    direction: UP
+- assertVisible: "Select a coffee"
+- assertVisible: "Select a method"
+- takeScreenshot: french-press-02-refused
+- tapOn:
+    id: select-trigger-coffee
+- tapOn: "Ethiopia Guji.*"
+- tapOn:
+    id: select-trigger-method
+- tapOn: "Standard"
+- tapOn:
+    id: select-trigger-grinder
+- tapOn: "Niche Zero"
+- tapOn:
+    id: select-trigger-brewing-device
+# Only French Press devices are offered: the seeded espresso machine is not.
+- assertNotVisible: "Linea Mini"
+- tapOn: "Chambord"
+- scrollUntilVisible:
+    element:
+      id: field-dose-g
+    centerElement: true
+- tapOn:
+    id: field-dose-g
+- inputText: "30"
+- scrollUntilVisible:
+    element:
+      id: field-water-g
+    centerElement: true
+- tapOn:
+    id: field-water-g
+- inputText: "500"
+- scrollUntilVisible:
+    element:
+      id: field-steep-time-min
+    centerElement: true
+- tapOn:
+    id: field-steep-time-min
+- inputText: "4"
+- tapOn:
+    id: field-steep-time-s
+- inputText: "30"
+- scrollUntilVisible:
+    element:
+      id: field-water-temp-c
+    centerElement: true
+- tapOn:
+    id: field-water-temp-c
+- inputText: "96"
+- scrollUntilVisible:
+    element:
+      id: field-grind-setting
+    centerElement: true
+- tapOn:
+    id: field-grind-setting
+- inputText: "30"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: french-press-form-log
+    centerElement: true
+- takeScreenshot: french-press-03-filled
+- tapOn:
+    id: french-press-form-log
+- extendedWaitUntil:
+    visible: "Standard · Grind 30 · Dose 30g · Water 500g · Ratio 1:16.67 · Steep 4m 30s"
+    timeout: 30000
+- takeScreenshot: french-press-04-logged
+# A second brew of the same Coffee starts from its last setup.
+- tapOn:
+    id: log-french-press
+- extendedWaitUntil:
+    visible:
+      id: french-press-form
+    timeout: 10000
+- tapOn:
+    id: select-trigger-coffee
+- tapOn: "Ethiopia Guji.*"
+- extendedWaitUntil:
+    visible:
+      id: select-value-brewing-device
+    timeout: 15000
+- assertVisible: "Chambord"
+- assertVisible: "Standard"
+- assertVisible: "Niche Zero"
+- takeScreenshot: french-press-05-prefilled
