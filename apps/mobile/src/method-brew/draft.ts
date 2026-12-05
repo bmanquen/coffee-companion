@@ -69,6 +69,7 @@ function decimalError(value: string) {
 
 export function parseMethodBrewDraft(
   draft: MethodBrewDraft,
+  kind: Pick<MethodBrewKind, 'waterTemp'>,
 ):
   | { ok: true; value: MethodBrewCreate }
   | { ok: false; errors: MethodBrewErrors } {
@@ -89,11 +90,13 @@ export function parseMethodBrewDraft(
     errors.time = MUST_BE_A_WHOLE_NUMBER
   else if (time > INT_MAX) errors.time = NUMBER_TOO_LARGE
 
-  if (!draft.waterTemp) errors.waterTemp = ENTER_A_NUMBER
-  else if (!SIGNED_WHOLE.test(draft.waterTemp))
-    errors.waterTemp = MUST_BE_A_WHOLE_NUMBER
-  else if (Math.abs(Number(draft.waterTemp)) > INT_MAX)
-    errors.waterTemp = NUMBER_TOO_LARGE
+  if (kind.waterTemp) {
+    if (!draft.waterTemp) errors.waterTemp = ENTER_A_NUMBER
+    else if (!SIGNED_WHOLE.test(draft.waterTemp))
+      errors.waterTemp = MUST_BE_A_WHOLE_NUMBER
+    else if (Math.abs(Number(draft.waterTemp)) > INT_MAX)
+      errors.waterTemp = NUMBER_TOO_LARGE
+  }
 
   if (!draft.grindSetting) errors.grindSetting = ENTER_A_GRIND_SETTING
   if (draft.roastDate && !isCalendarDate(draft.roastDate))
@@ -111,7 +114,7 @@ export function parseMethodBrewDraft(
       dose: draft.dose,
       water: draft.water,
       time,
-      waterTemp: Number(draft.waterTemp),
+      waterTemp: kind.waterTemp ? Number(draft.waterTemp) : null,
       grindSetting: draft.grindSetting,
       notes: draft.notes || null,
     },

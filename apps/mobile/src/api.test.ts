@@ -1,5 +1,6 @@
 import {
   REQUEST_TIMEOUT_MS,
+  createLiveAeroPressApi,
   createLiveCoffeesApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
@@ -371,6 +372,125 @@ describe('createLiveFrenchPressApi', () => {
               steepTime: 270,
               waterTemp: 96,
               grindSetting: '30',
+              notes: null,
+            },
+          },
+        },
+      },
+    ])
+  })
+})
+
+describe('createLiveAeroPressApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('offers only AeroPress devices and reads steep time', async () => {
+    serve({
+      'coffee.getAll': [],
+      'aeropressMethod.list': [{ id: 'm-1', name: 'Inverted' }],
+      'grinder.list': [],
+      'brewingDevice.list': [
+        { id: 'd-go', name: 'AeroPress Go', type: { name: 'AeroPress' } },
+        { id: 'd-bodum', name: 'Chambord', type: { name: 'French Press' } },
+      ],
+      'aeropressBrew.getRecent': {
+        total: 1,
+        items: [
+          {
+            id: 'aero-1',
+            coffee: { name: 'Huila', roaster: null },
+            method: { name: 'Inverted' },
+            grindSetting: '18',
+            dose: '15',
+            water: '220',
+            steepTime: 90,
+            sealed: false,
+          },
+        ],
+      },
+    })
+    const api = createLiveAeroPressApi()
+
+    const catalog = await api.catalog()
+    expect(catalog.devices).toEqual([{ id: 'd-go', name: 'AeroPress Go' }])
+    expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Inverted' }])
+    expect((await api.list(0)).items[0]).toMatchObject({
+      id: 'aero-1',
+      methodName: 'Inverted',
+      time: 90,
+    })
+  })
+
+  it("prefills from the Coffee's newest AeroPress brew that is not Sealed", async () => {
+    const brew = (id: string, coffeeId: string, sealed: boolean) => ({
+      id,
+      coffeeId,
+      sealed,
+      methodId: `method-${id}`,
+      grinderId: `grinder-${id}`,
+      brewingDeviceId: `device-${id}`,
+      roastDate: '2026-11-20',
+    })
+    // getAll is newest first. French Press history must not be read.
+    serve({
+      'frenchpressBrew.getAll': [brew('press', 'coffee-a', false)],
+      'aeropressBrew.getAll': [
+        brew('sealed', 'coffee-a', true),
+        brew('aero', 'coffee-a', false),
+      ],
+    })
+
+    await expect(createLiveAeroPressApi().latest('coffee-a')).resolves.toEqual({
+      methodId: 'method-aero',
+      grinderId: 'grinder-aero',
+      brewingDeviceId: 'device-aero',
+      roastDate: '2026-11-20',
+    })
+  })
+
+  it('saves the time as steep time and sends no water temp', async () => {
+    const bodies: Array<unknown> = []
+    global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+      return Promise.resolve(
+        new Response(JSON.stringify([{ result: { data: { json: null } } }]), {
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    }) as typeof fetch
+
+    await createLiveAeroPressApi().create({
+      coffeeId: 'coffee-1',
+      methodId: 'method-1',
+      grinderId: 'grinder-1',
+      brewingDeviceId: 'device-1',
+      roastDate: null,
+      dose: '15',
+      water: '220',
+      time: 90,
+      waterTemp: null,
+      grindSetting: '18',
+      notes: null,
+    })
+
+    expect(bodies).toEqual([
+      {
+        url: expect.stringContaining('/api/trpc/aeropressBrew.create'),
+        body: {
+          0: {
+            json: {
+              coffeeId: 'coffee-1',
+              methodId: 'method-1',
+              grinderId: 'grinder-1',
+              brewingDeviceId: 'device-1',
+              roastDate: null,
+              dose: '15',
+              water: '220',
+              steepTime: 90,
+              grindSetting: '18',
               notes: null,
             },
           },

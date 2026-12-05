@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import {
+  createLiveAeroPressApi,
   createLiveCoffeesApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
@@ -58,6 +59,7 @@ function Live({
   )
   const livePourOver = useMemo(() => createLivePourOverApi(), [])
   const liveFrenchPress = useMemo(() => createLiveFrenchPressApi(), [])
+  const liveAeroPress = useMemo(() => createLiveAeroPressApi(), [])
   useEffect(() => {
     logApiBaseUrl(apiBaseUrl(), API_URL_DEV_TAG)
   }, [])
@@ -68,6 +70,7 @@ function Live({
       coffees={liveCoffees}
       pourOver={livePourOver}
       frenchPress={liveFrenchPress}
+      aeroPress={liveAeroPress}
     />
   )
 }
@@ -78,12 +81,14 @@ function Shell({
   coffees,
   pourOver,
   frenchPress,
+  aeroPress,
 }: {
   auth: Auth
   espresso: EspressoApi
   coffees: CoffeesApi
   pourOver?: MethodBrewApi
   frenchPress?: MethodBrewApi
+  aeroPress?: MethodBrewApi
 }) {
   return (
     <>
@@ -100,6 +105,7 @@ function Shell({
           coffees={coffees}
           pourOver={pourOver}
           frenchPress={frenchPress}
+          aeroPress={aeroPress}
           signOutError={auth.error?.title ?? null}
           onSignOut={() => {
             void auth.signOut()
