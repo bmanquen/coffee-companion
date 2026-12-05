@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import {
   createLiveAeroPressApi,
   createLiveCoffeesApi,
+  createLiveColdBrewApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
   createLivePourOverApi,
@@ -60,6 +61,7 @@ function Live({
   const livePourOver = useMemo(() => createLivePourOverApi(), [])
   const liveFrenchPress = useMemo(() => createLiveFrenchPressApi(), [])
   const liveAeroPress = useMemo(() => createLiveAeroPressApi(), [])
+  const liveColdBrew = useMemo(() => createLiveColdBrewApi(), [])
   useEffect(() => {
     logApiBaseUrl(apiBaseUrl(), API_URL_DEV_TAG)
   }, [])
@@ -71,6 +73,7 @@ function Live({
       pourOver={livePourOver}
       frenchPress={liveFrenchPress}
       aeroPress={liveAeroPress}
+      coldBrew={liveColdBrew}
     />
   )
 }
@@ -82,6 +85,7 @@ function Shell({
   pourOver,
   frenchPress,
   aeroPress,
+  coldBrew,
 }: {
   auth: Auth
   espresso: EspressoApi
@@ -89,6 +93,7 @@ function Shell({
   pourOver?: MethodBrewApi
   frenchPress?: MethodBrewApi
   aeroPress?: MethodBrewApi
+  coldBrew?: MethodBrewApi
 }) {
   return (
     <>
@@ -106,6 +111,7 @@ function Shell({
           pourOver={pourOver}
           frenchPress={frenchPress}
           aeroPress={aeroPress}
+          coldBrew={coldBrew}
           signOutError={auth.error?.title ?? null}
           onSignOut={() => {
             void auth.signOut()

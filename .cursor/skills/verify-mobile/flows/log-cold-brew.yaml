@@ -1,0 +1,131 @@
+appId: dev.offbyonelabs.coffeecompanion
+# Signed in as e2e-user-with-data (EXPO_PUBLIC_E2E_USER). Starts on
+# sign-in-screen. Needs one Cold Brew-type brewing device named Toddy, which
+# the e2e seed does not create: add it first (see features/coldbrew.md). Logs a
+# Cold Brew, checks it on the list, then opens Log Brew again to check the
+# Coffee's setup carries forward. Each run adds one brew with a grind no
+# earlier run used, so the list check can only match this run's row.
+# Options are tapped by text alone: on iOS, Maestro does not reliably match id
+# together with text.
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn:
+    id: select-trigger-brew-method
+- tapOn: "Cold Brew"
+- extendedWaitUntil:
+    visible:
+      id: cold-brew-list
+    timeout: 30000
+- takeScreenshot: cold-brew-01-list
+- tapOn:
+    id: log-cold-brew
+- extendedWaitUntil:
+    visible:
+      id: cold-brew-form
+    timeout: 10000
+# Log refuses an empty form and names what is missing.
+- scrollUntilVisible:
+    element:
+      id: cold-brew-form-log
+    centerElement: true
+- tapOn:
+    id: cold-brew-form-log
+- scrollUntilVisible:
+    element: "Select a coffee"
+    direction: UP
+- assertVisible: "Select a coffee"
+# Cold Brew has no method.
+- assertNotVisible: "Select a method"
+- takeScreenshot: cold-brew-02-refused
+- tapOn:
+    id: select-trigger-coffee
+- tapOn: "Ethiopia Guji.*"
+- tapOn:
+    id: select-trigger-grinder
+- tapOn: "Niche Zero"
+- tapOn:
+    id: select-trigger-brewing-device
+# Only Cold Brew devices are offered: the seeded espresso machine is not.
+- assertNotVisible: "Linea Mini"
+- tapOn: "Toddy"
+# Picked before typing, so no open keyboard sends later text to a field.
+- scrollUntilVisible:
+    element:
+      id: select-trigger-brew-environment
+    centerElement: true
+- tapOn:
+    id: select-trigger-brew-environment
+- tapOn: "Fridge"
+- scrollUntilVisible:
+    element:
+      id: field-dose-g
+    centerElement: true
+- tapOn:
+    id: field-dose-g
+- inputText: "100"
+- scrollUntilVisible:
+    element:
+      id: field-water-g
+    centerElement: true
+- tapOn:
+    id: field-water-g
+- inputText: "1000"
+- scrollUntilVisible:
+    element:
+      id: field-steep-time-h
+    centerElement: true
+- tapOn:
+    id: field-steep-time-h
+- inputText: "18"
+- tapOn:
+    id: field-steep-time-min
+- inputText: "30"
+# Cold Brew has no water temp.
+- assertNotVisible:
+    id: field-water-temp-c
+- scrollUntilVisible:
+    element:
+      id: field-grind-setting
+    centerElement: true
+- tapOn:
+    id: field-grind-setting
+- evalScript: ${output.grind = String(Date.now())}
+- inputText: ${output.grind}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: cold-brew-form-log
+    centerElement: true
+- takeScreenshot: cold-brew-03-filled
+- tapOn:
+    id: cold-brew-form-log
+- extendedWaitUntil:
+    visible: "Grind ${output.grind} · Dose 100g · Water 1000g · Ratio 1:10 · Steep 18h 30m"
+    timeout: 30000
+- takeScreenshot: cold-brew-04-logged
+# A second brew of the same Coffee starts from its last setup.
+- tapOn:
+    id: log-cold-brew
+- extendedWaitUntil:
+    visible:
+      id: cold-brew-form
+    timeout: 10000
+- tapOn:
+    id: select-trigger-coffee
+- tapOn: "Ethiopia Guji.*"
+- extendedWaitUntil:
+    visible:
+      id: select-value-brewing-device
+    timeout: 15000
+- assertVisible: "Toddy"
+- assertVisible: "Niche Zero"
+- takeScreenshot: cold-brew-05-prefilled

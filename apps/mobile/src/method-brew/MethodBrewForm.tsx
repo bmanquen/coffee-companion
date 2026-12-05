@@ -35,12 +35,15 @@ import { ErrorBanner, Field, SelectField } from '../ui/fields'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
+  BREW_ENVIRONMENTS,
   ERROR_LOAD_BREW_FORM,
   ERROR_PREFILL_BREW,
+  LABEL_BREW_ENVIRONMENT,
   LABEL_METHOD,
   LABEL_WATER,
   LABEL_WATER_TEMP,
   SAVE_MAY_HAVE_GONE_THROUGH,
+  SELECT_BREW_ENVIRONMENT,
   SELECT_METHOD,
 } from './copy'
 import { emptyMethodBrewDraft, parseMethodBrewDraft } from './draft'
@@ -132,7 +135,7 @@ export function MethodBrewForm({
     if (key in KEEPABLE) keep.current = { ...keep.current, [key]: true }
     const next = key === 'dose' || key === 'water' ? decimalFieldText(value) : value
     setDraft((current) => ({ ...current, [key]: next }))
-    const errorKey = key === 'minutes' || key === 'seconds' ? 'time' : key
+    const errorKey = key === 'timeMajor' || key === 'timeMinor' ? 'time' : key
     setErrors((current) => {
       if (!current[errorKey]) return current
       const rest = { ...current }
@@ -272,16 +275,18 @@ export function MethodBrewForm({
             disabled={busy || !list}
             onChange={(id) => list && pickCoffee(id, list)}
           />
-          <SelectField
-            label={LABEL_METHOD}
-            value={draft.methodId}
-            options={list?.methods ?? []}
-            placeholder={SELECT_METHOD}
-            error={errors.methodId}
-            disabled={busy || !list}
-            onChange={(id) => edit('methodId', id)}
-            onAdd={addMethod}
-          />
+          {kind.method ? (
+            <SelectField
+              label={LABEL_METHOD}
+              value={draft.methodId}
+              options={list?.methods ?? []}
+              placeholder={SELECT_METHOD}
+              error={errors.methodId}
+              disabled={busy || !list}
+              onChange={(id) => edit('methodId', id)}
+              onAdd={addMethod}
+            />
+          ) : null}
           <SelectField
             label={LABEL_GRINDER}
             value={draft.grinderId}
@@ -320,17 +325,17 @@ export function MethodBrewForm({
           <View style={styles.row}>
             <View style={styles.fill}>
               <Field
-                label={kind.labelMinutes}
+                label={kind.labelTimeMajor}
                 keyboardType="number-pad"
                 error={errors.time}
-                {...fieldProps('minutes')}
+                {...fieldProps('timeMajor')}
               />
             </View>
             <View style={styles.fill}>
               <Field
-                label={kind.labelSeconds}
+                label={kind.labelTimeMinor}
                 keyboardType="number-pad"
-                {...fieldProps('seconds')}
+                {...fieldProps('timeMinor')}
               />
             </View>
           </View>
@@ -340,6 +345,17 @@ export function MethodBrewForm({
               keyboardType="number-pad"
               error={errors.waterTemp}
               {...fieldProps('waterTemp')}
+            />
+          ) : null}
+          {kind.environment ? (
+            <SelectField
+              label={LABEL_BREW_ENVIRONMENT}
+              value={draft.brewEnvironment}
+              options={[...BREW_ENVIRONMENTS]}
+              placeholder={SELECT_BREW_ENVIRONMENT}
+              error={errors.brewEnvironment}
+              disabled={busy}
+              onChange={(id) => edit('brewEnvironment', id)}
             />
           ) : null}
           <Field

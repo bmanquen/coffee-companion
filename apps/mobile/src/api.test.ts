@@ -2,6 +2,7 @@ import {
   REQUEST_TIMEOUT_MS,
   createLiveAeroPressApi,
   createLiveCoffeesApi,
+  createLiveColdBrewApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
   createLivePourOverApi,
@@ -352,6 +353,7 @@ describe('createLiveFrenchPressApi', () => {
       water: '500',
       time: 270,
       waterTemp: 96,
+      brewEnvironment: null,
       grindSetting: '30',
       notes: null,
     })
@@ -472,6 +474,7 @@ describe('createLiveAeroPressApi', () => {
       water: '220',
       time: 90,
       waterTemp: null,
+      brewEnvironment: null,
       grindSetting: '18',
       notes: null,
     })
@@ -491,6 +494,124 @@ describe('createLiveAeroPressApi', () => {
               water: '220',
               steepTime: 90,
               grindSetting: '18',
+              notes: null,
+            },
+          },
+        },
+      },
+    ])
+  })
+})
+
+describe('createLiveColdBrewApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('offers only Cold Brew devices, no methods, and reads steep minutes', async () => {
+    serve({
+      'coffee.getAll': [],
+      'grinder.list': [],
+      'brewingDevice.list': [
+        { id: 'd-toddy', name: 'Toddy', type: { name: 'Cold Brew' } },
+        { id: 'd-go', name: 'AeroPress Go', type: { name: 'AeroPress' } },
+      ],
+      'coldBrewBrew.getRecent': {
+        total: 1,
+        items: [
+          {
+            id: 'cold-1',
+            coffee: { name: 'Huila', roaster: null },
+            grindSetting: '28',
+            dose: '100',
+            water: '1000',
+            steepTime: 1080,
+            brewEnvironment: 'Fridge',
+            sealed: false,
+          },
+        ],
+      },
+    })
+    const api = createLiveColdBrewApi()
+
+    const catalog = await api.catalog()
+    expect(catalog.devices).toEqual([{ id: 'd-toddy', name: 'Toddy' }])
+    expect(catalog.methods).toEqual([])
+    expect((await api.list(0)).items[0]).toMatchObject({
+      id: 'cold-1',
+      methodName: '',
+      time: 1080,
+    })
+  })
+
+  it("prefills from the Coffee's newest Cold Brew that is not Sealed", async () => {
+    const brew = (id: string, coffeeId: string, sealed: boolean) => ({
+      id,
+      coffeeId,
+      sealed,
+      grinderId: `grinder-${id}`,
+      brewingDeviceId: `device-${id}`,
+      roastDate: '2026-11-20',
+    })
+    // getAll is newest first. AeroPress history must not be read.
+    serve({
+      'aeropressBrew.getAll': [{ ...brew('aero', 'coffee-a', false), methodId: 'm' }],
+      'coldBrewBrew.getAll': [
+        brew('sealed', 'coffee-a', true),
+        brew('cold', 'coffee-a', false),
+      ],
+    })
+
+    await expect(createLiveColdBrewApi().latest('coffee-a')).resolves.toEqual({
+      methodId: null,
+      grinderId: 'grinder-cold',
+      brewingDeviceId: 'device-cold',
+      roastDate: '2026-11-20',
+    })
+  })
+
+  it('saves steep minutes and the environment, with no method or water temp', async () => {
+    const bodies: Array<unknown> = []
+    global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+      return Promise.resolve(
+        new Response(JSON.stringify([{ result: { data: { json: null } } }]), {
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    }) as typeof fetch
+
+    await createLiveColdBrewApi().create({
+      coffeeId: 'coffee-1',
+      methodId: '',
+      grinderId: 'grinder-1',
+      brewingDeviceId: 'device-1',
+      roastDate: null,
+      dose: '100',
+      water: '1000',
+      time: 1110,
+      waterTemp: null,
+      brewEnvironment: 'Fridge',
+      grindSetting: '28',
+      notes: null,
+    })
+
+    expect(bodies).toEqual([
+      {
+        url: expect.stringContaining('/api/trpc/coldBrewBrew.create'),
+        body: {
+          0: {
+            json: {
+              coffeeId: 'coffee-1',
+              grinderId: 'grinder-1',
+              brewingDeviceId: 'device-1',
+              roastDate: null,
+              dose: '100',
+              water: '1000',
+              steepTime: 1110,
+              brewEnvironment: 'Fridge',
+              grindSetting: '28',
               notes: null,
             },
           },

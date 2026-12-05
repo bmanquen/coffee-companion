@@ -129,8 +129,8 @@ describe('AeroPress on the Brews tab', () => {
     await pick(LABEL_DEVICE, 'device-go')
     await type(LABEL_DOSE, '15')
     await type(LABEL_WATER, '220')
-    await type(AEROPRESS.labelMinutes, '1')
-    await type(AEROPRESS.labelSeconds, '30')
+    await type(AEROPRESS.labelTimeMajor, '1')
+    await type(AEROPRESS.labelTimeMinor, '30')
     await type(LABEL_GRIND, '18')
     const listReads = jest.mocked(aeroPress.list).mock.calls.length
     await fireEvent.press(screen.getByTestId(AEROPRESS.logTestId))
@@ -149,6 +149,7 @@ describe('AeroPress on the Brews tab', () => {
       water: '220',
       time: 90,
       waterTemp: null,
+      brewEnvironment: null,
       grindSetting: '18',
       notes: null,
     })

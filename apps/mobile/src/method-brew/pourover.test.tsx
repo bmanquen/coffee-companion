@@ -55,8 +55,8 @@ import type {
 
 const {
   errorLoad: ERROR_LOAD_POUR_OVER,
-  labelMinutes: LABEL_BREW_MINUTES,
-  labelSeconds: LABEL_BREW_SECONDS,
+  labelTimeMajor: LABEL_BREW_MINUTES,
+  labelTimeMinor: LABEL_BREW_SECONDS,
   logBrewTestId: LOG_BREW_TEST_ID,
   formErrorTestId: POUR_OVER_FORM_ERROR_TEST_ID,
   formTestId: POUR_OVER_FORM_TEST_ID,
@@ -230,6 +230,7 @@ describe('Pour Over on the Brews tab', () => {
       water: '250',
       time: 165,
       waterTemp: 94,
+      brewEnvironment: null,
       grindSetting: '24 clicks',
       notes: 'Juicy',
     })

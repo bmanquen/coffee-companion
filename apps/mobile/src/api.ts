@@ -3,6 +3,7 @@ import { coffeeOptionLabel } from '@coffee-companion/brew-display'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
 import superjson from 'superjson'
 import { isAeropressDevice } from '@coffee-companion/api/lib/aeropress'
+import { isColdBrewDevice } from '@coffee-companion/api/lib/cold-brew'
 import { isFrenchPressDevice } from '@coffee-companion/api/lib/frenchpress'
 import { isPourOverDevice } from '@coffee-companion/api/lib/pourover'
 import { getSessionCookie } from './auth/auth-client'
@@ -136,8 +137,9 @@ type MethodBrewRecord = {
   id: string
   coffeeId: string
   coffee: Parameters<typeof coffeeOptionLabel>[0]
-  method: { name: string } | null
-  methodId: string | null
+  // Cold Brew brews have no method.
+  method?: { name: string } | null
+  methodId?: string | null
   grinderId: string | null
   brewingDeviceId: string | null
   roastDate: string | null
@@ -198,7 +200,7 @@ function latestUnsealed(
   const brew = brews.find((b) => b.coffeeId === coffeeId && !b.sealed)
   return brew
     ? {
-        methodId: brew.methodId,
+        methodId: brew.methodId ?? null,
         grinderId: brew.grinderId,
         brewingDeviceId: brew.brewingDeviceId,
         roastDate: brew.roastDate,
@@ -231,7 +233,7 @@ export function createLivePourOverApi(): MethodBrewApi {
       const { id } = await client.pouroverMethod.create.mutate({ name })
       return { id, name }
     },
-    async create({ time, ...input }) {
+    async create({ time, brewEnvironment: _brewEnvironment, ...input }) {
       await client.pouroverBrew.create.mutate({ ...input, brewTime: time })
     },
   }
@@ -262,7 +264,7 @@ export function createLiveFrenchPressApi(): MethodBrewApi {
       const { id } = await client.frenchpressMethod.create.mutate({ name })
       return { id, name }
     },
-    async create({ time, ...input }) {
+    async create({ time, brewEnvironment: _brewEnvironment, ...input }) {
       await client.frenchpressBrew.create.mutate({ ...input, steepTime: time })
     },
   }
@@ -294,8 +296,49 @@ export function createLiveAeroPressApi(): MethodBrewApi {
       return { id, name }
     },
     // AeroPress brews have no water temp column.
-    async create({ time, waterTemp: _waterTemp, ...input }) {
+    async create({
+      time,
+      waterTemp: _waterTemp,
+      brewEnvironment: _brewEnvironment,
+      ...input
+    }) {
       await client.aeropressBrew.create.mutate({ ...input, steepTime: time })
+    },
+  }
+}
+
+export function createLiveColdBrewApi(): MethodBrewApi {
+  const client = createClient()
+  return {
+    async list(offset, signal) {
+      const page = await client.coldBrewBrew.getRecent.query(
+        { limit: METHOD_BREW_PAGE_SIZE, offset },
+        { signal },
+      )
+      return {
+        total: page.total,
+        items: page.items.map((brew) => toMethodBrewRow(brew, brew.steepTime)),
+      }
+    },
+    catalog: () =>
+      methodBrewCatalog(client, Promise.resolve([]), isColdBrewDevice),
+    latest: async (coffeeId) =>
+      latestUnsealed(await client.coldBrewBrew.getAll.query(), coffeeId),
+    addMethod: () => Promise.reject(new Error('Cold Brew has no methods')),
+    // Cold Brew has no method or water temp columns, and its time is minutes.
+    async create({
+      time,
+      methodId: _methodId,
+      waterTemp: _waterTemp,
+      brewEnvironment,
+      ...input
+    }) {
+      await client.coldBrewBrew.create.mutate({
+        ...input,
+        steepTime: time,
+        // Log refuses a Cold Brew without one, as the server does.
+        brewEnvironment: brewEnvironment!,
+      })
     },
   }
 }
