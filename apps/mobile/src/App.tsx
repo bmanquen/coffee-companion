@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import {
   createLiveCoffeesApi,
   createLiveEspressoApi,
+  createLiveFrenchPressApi,
   createLivePourOverApi,
 } from './api'
 import { API_URL_DEV_TAG, apiBaseUrl } from './auth/config'
@@ -16,7 +17,7 @@ import { idleCoffeesApi } from './coffees/types'
 import { idleEspressoApi } from './espresso/types'
 import type { CoffeesApi } from './coffees/types'
 import type { EspressoApi } from './espresso/types'
-import type { PourOverApi } from './pourover/types'
+import type { MethodBrewApi } from './method-brew/types'
 import type { Auth } from './auth/use-auth'
 
 export function App({
@@ -56,6 +57,7 @@ function Live({
     [coffees],
   )
   const livePourOver = useMemo(() => createLivePourOverApi(), [])
+  const liveFrenchPress = useMemo(() => createLiveFrenchPressApi(), [])
   useEffect(() => {
     logApiBaseUrl(apiBaseUrl(), API_URL_DEV_TAG)
   }, [])
@@ -65,6 +67,7 @@ function Live({
       espresso={liveEspresso}
       coffees={liveCoffees}
       pourOver={livePourOver}
+      frenchPress={liveFrenchPress}
     />
   )
 }
@@ -74,11 +77,13 @@ function Shell({
   espresso,
   coffees,
   pourOver,
+  frenchPress,
 }: {
   auth: Auth
   espresso: EspressoApi
   coffees: CoffeesApi
-  pourOver?: PourOverApi
+  pourOver?: MethodBrewApi
+  frenchPress?: MethodBrewApi
 }) {
   return (
     <>
@@ -94,6 +99,7 @@ function Shell({
           espresso={espresso}
           coffees={coffees}
           pourOver={pourOver}
+          frenchPress={frenchPress}
           signOutError={auth.error?.title ?? null}
           onSignOut={() => {
             void auth.signOut()

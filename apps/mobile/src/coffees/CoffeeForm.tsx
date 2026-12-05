@@ -11,7 +11,7 @@ import {
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
-import { POUR_OVER_CATALOG_QUERY_KEY } from '../pourover/PourOverForm'
+import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
@@ -149,9 +149,11 @@ export function CoffeeForm({
         queryClient.invalidateQueries({
           queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
         }),
-        queryClient.invalidateQueries({
-          queryKey: [POUR_OVER_CATALOG_QUERY_KEY, userId],
-        }),
+        ...METHOD_BREW_KINDS.map((kind) =>
+          queryClient.invalidateQueries({
+            queryKey: [kind.catalogKey, userId],
+          }),
+        ),
       ])
       onSaved()
     },

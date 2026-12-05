@@ -5,33 +5,24 @@ import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
-import {
-  EMPTY_POUR_OVER,
-  ERROR_LOAD_POUR_OVER,
-  LOADING_POUR_OVER,
-  LOG_BREW,
-  LOG_BREW_TEST_ID,
-  POUR_OVER_HEADING,
-  POUR_OVER_LIST_TEST_ID,
-  POUR_OVER_ROW_TEST_ID_PREFIX,
-  REFRESHING_POUR_OVER,
-} from './copy'
-import { pourOverSummary } from './draft'
-import type { PourOverApi } from './types'
+import { LOG_BREW } from './copy'
+import { methodBrewSummary } from './draft'
+import type { MethodBrewKind } from './copy'
+import type { MethodBrewApi } from './types'
 
-export const POUR_OVER_QUERY_KEY = 'pour-over-brews'
-
-export function PourOverList({
+export function MethodBrewList({
+  kind,
   api,
   userId,
   onLog,
 }: {
-  api: PourOverApi
+  kind: MethodBrewKind
+  api: MethodBrewApi
   userId: string
   onLog: () => void
 }) {
   const brews = useInfiniteQuery({
-    queryKey: [POUR_OVER_QUERY_KEY, userId],
+    queryKey: [kind.queryKey, userId],
     queryFn: ({ pageParam, signal }) => api.list(pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
@@ -54,8 +45,8 @@ export function PourOverList({
 
   return (
     <FlatList
-      testID={POUR_OVER_LIST_TEST_ID}
-      accessibilityLabel={POUR_OVER_HEADING}
+      testID={kind.listTestId}
+      accessibilityLabel={kind.name}
       style={styles.list}
       contentContainerStyle={styles.content}
       data={rows}
@@ -63,16 +54,16 @@ export function PourOverList({
       ListHeaderComponent={
         <View style={styles.header}>
           <Text accessibilityRole="header" variant="heading">
-            {POUR_OVER_HEADING}
+            {kind.name}
           </Text>
           <View style={styles.actions}>
             {refreshing ? (
-              <View accessibilityLabel={REFRESHING_POUR_OVER}>
+              <View accessibilityLabel={kind.refreshing}>
                 <ActivityIndicator color={theme.colors.primary} />
               </View>
             ) : null}
             <Button
-              testID={LOG_BREW_TEST_ID}
+              testID={kind.logBrewTestId}
               title={LOG_BREW}
               size="sm"
               disabled={stale}
@@ -84,18 +75,18 @@ export function PourOverList({
       }
       ListEmptyComponent={
         brews.isPending ? (
-          <View accessibilityLabel={LOADING_POUR_OVER}>
+          <View accessibilityLabel={kind.loading}>
             <ActivityIndicator color={theme.colors.primary} />
           </View>
         ) : failedFirst ? undefined : (
-          <Text variant="muted">{EMPTY_POUR_OVER}</Text>
+          <Text variant="muted">{kind.empty}</Text>
         )
       }
       ListFooterComponent={
         brews.isError ? (
           <View style={styles.footer}>
             <Text accessibilityRole="alert" variant="error">
-              {ERROR_LOAD_POUR_OVER}
+              {kind.errorLoad}
             </Text>
             <Button
               title={brews.isFetching ? TRYING_AGAIN : TRY_AGAIN}
@@ -123,9 +114,9 @@ export function PourOverList({
         ) : undefined
       }
       renderItem={({ item }) => (
-        <Card testID={`${POUR_OVER_ROW_TEST_ID_PREFIX}${item.id}`}>
+        <Card testID={`${kind.rowTestIdPrefix}${item.id}`}>
           <Text style={styles.name}>{item.coffeeName}</Text>
-          <Text variant="muted">{pourOverSummary(item)}</Text>
+          <Text variant="muted">{methodBrewSummary(item, kind)}</Text>
         </Card>
       )}
     />

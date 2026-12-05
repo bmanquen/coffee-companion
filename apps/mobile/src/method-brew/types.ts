@@ -1,17 +1,19 @@
 import type { NamedOption } from '../espresso/types'
 
-export type PourOverRow = {
+// One brew of a method with a method lookup, dose, water, a time and water
+// temp: Pour Over (brew time) and French Press (steep time).
+export type MethodBrewRow = {
   id: string
   coffeeName: string
   methodName: string
   grindSetting: string | null
   dose: string | null
   water: string | null
-  brewTime: number | null
+  time: number | null
   sealed: boolean
 }
 
-export type PourOverCreate = {
+export type MethodBrewCreate = {
   coffeeId: string
   methodId: string
   grinderId: string
@@ -19,43 +21,43 @@ export type PourOverCreate = {
   roastDate: string | null
   dose: string
   water: string
-  brewTime: number
+  time: number
   waterTemp: number
   grindSetting: string
   notes: string | null
 }
 
 // What a Coffee's latest unsealed brew carries into a new one.
-export type PourOverPrefill = {
+export type MethodBrewPrefill = {
   methodId: string | null
   grinderId: string | null
   brewingDeviceId: string | null
   roastDate: string | null
 }
 
-export type PourOverCatalog = {
+export type MethodBrewCatalog = {
   coffees: Array<NamedOption>
   methods: Array<NamedOption>
   grinders: Array<NamedOption>
-  // Pour Over-type devices only; the server refuses any other.
+  // Devices of this method's type only; the server refuses any other.
   devices: Array<NamedOption>
 }
 
-export type PourOverPage = { items: Array<PourOverRow>; total: number }
+export type MethodBrewPage = { items: Array<MethodBrewRow>; total: number }
 
-export type PourOverApi = {
-  list: (offset: number, signal?: AbortSignal) => Promise<PourOverPage>
-  catalog: () => Promise<PourOverCatalog>
-  latest: (coffeeId: string) => Promise<PourOverPrefill | null>
+export type MethodBrewApi = {
+  list: (offset: number, signal?: AbortSignal) => Promise<MethodBrewPage>
+  catalog: () => Promise<MethodBrewCatalog>
+  latest: (coffeeId: string) => Promise<MethodBrewPrefill | null>
   addMethod: (name: string) => Promise<NamedOption>
-  create: (input: PourOverCreate) => Promise<void>
+  create: (input: MethodBrewCreate) => Promise<void>
 }
 
-export const idlePourOverApi: PourOverApi = {
+export const idleMethodBrewApi: MethodBrewApi = {
   list: () => Promise.resolve({ items: [], total: 0 }),
   catalog: () =>
     Promise.resolve({ coffees: [], methods: [], grinders: [], devices: [] }),
   latest: () => Promise.resolve(null),
-  addMethod: () => Promise.reject(new Error('Pour Over API is not configured')),
-  create: () => Promise.reject(new Error('Pour Over API is not configured')),
+  addMethod: () => Promise.reject(new Error('Brew API is not configured')),
+  create: () => Promise.reject(new Error('Brew API is not configured')),
 }

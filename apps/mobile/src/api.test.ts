@@ -2,6 +2,7 @@ import {
   REQUEST_TIMEOUT_MS,
   createLiveCoffeesApi,
   createLiveEspressoApi,
+  createLiveFrenchPressApi,
   createLivePourOverApi,
 } from './api'
 
@@ -188,27 +189,27 @@ describe('createLiveCoffeesApi', () => {
   })
 })
 
+function serve(feeds: Record<string, unknown>) {
+  global.fetch = jest.fn((url: RequestInfo | URL) => {
+    const paths = decodeURIComponent(
+      new URL(String(url)).pathname.split('/api/trpc/')[1],
+    ).split(',')
+    return Promise.resolve(
+      new Response(
+        JSON.stringify(
+          paths.map((path) => ({ result: { data: { json: feeds[path] } } })),
+        ),
+        { headers: { 'content-type': 'application/json' } },
+      ),
+    )
+  }) as typeof fetch
+}
+
 describe('createLivePourOverApi', () => {
   const realFetch = global.fetch
   afterEach(() => {
     global.fetch = realFetch
   })
-
-  function serve(feeds: Record<string, unknown>) {
-    global.fetch = jest.fn((url: RequestInfo | URL) => {
-      const paths = decodeURIComponent(
-        new URL(String(url)).pathname.split('/api/trpc/')[1],
-      ).split(',')
-      return Promise.resolve(
-        new Response(
-          JSON.stringify(
-            paths.map((path) => ({ result: { data: { json: feeds[path] } } })),
-          ),
-          { headers: { 'content-type': 'application/json' } },
-        ),
-      )
-    }) as typeof fetch
-  }
 
   it('offers only Pour Over devices, since the server refuses others', async () => {
     serve({
@@ -253,5 +254,128 @@ describe('createLivePourOverApi', () => {
       brewingDeviceId: 'device-open',
       roastDate: '2026-11-20',
     })
+  })
+})
+
+describe('createLiveFrenchPressApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('offers only French Press devices and reads steep time', async () => {
+    serve({
+      'coffee.getAll': [],
+      'frenchpressMethod.list': [{ id: 'm-1', name: 'Hoffmann' }],
+      'grinder.list': [],
+      'brewingDevice.list': [
+        { id: 'd-bodum', name: 'Chambord', type: { name: 'French Press' } },
+        { id: 'd-v60', name: 'V60', type: { name: 'Pour Over' } },
+      ],
+      'frenchpressBrew.getRecent': {
+        total: 1,
+        items: [
+          {
+            id: 'press-1',
+            coffee: { name: 'Huila', roaster: null },
+            method: { name: 'Hoffmann' },
+            grindSetting: '30',
+            dose: '30',
+            water: '500',
+            steepTime: 240,
+            sealed: false,
+          },
+        ],
+      },
+    })
+    const api = createLiveFrenchPressApi()
+
+    expect((await api.catalog()).devices).toEqual([
+      { id: 'd-bodum', name: 'Chambord' },
+    ])
+    expect((await api.catalog()).methods).toEqual([
+      { id: 'm-1', name: 'Hoffmann' },
+    ])
+    expect((await api.list(0)).items[0]).toMatchObject({
+      id: 'press-1',
+      methodName: 'Hoffmann',
+      time: 240,
+    })
+  })
+
+  it("prefills from the Coffee's newest French Press brew that is not Sealed", async () => {
+    const brew = (id: string, coffeeId: string, sealed: boolean) => ({
+      id,
+      coffeeId,
+      sealed,
+      methodId: `method-${id}`,
+      grinderId: `grinder-${id}`,
+      brewingDeviceId: `device-${id}`,
+      roastDate: '2026-11-20',
+    })
+    // getAll is newest first. Pour Over history must not be read.
+    serve({
+      'pouroverBrew.getAll': [brew('pour', 'coffee-a', false)],
+      'frenchpressBrew.getAll': [
+        brew('sealed', 'coffee-a', true),
+        brew('press', 'coffee-a', false),
+      ],
+    })
+
+    await expect(createLiveFrenchPressApi().latest('coffee-a')).resolves.toEqual({
+      methodId: 'method-press',
+      grinderId: 'grinder-press',
+      brewingDeviceId: 'device-press',
+      roastDate: '2026-11-20',
+    })
+  })
+
+  it('saves the time as steep time', async () => {
+    const bodies: Array<unknown> = []
+    global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+      return Promise.resolve(
+        new Response(JSON.stringify([{ result: { data: { json: null } } }]), {
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    }) as typeof fetch
+
+    await createLiveFrenchPressApi().create({
+      coffeeId: 'coffee-1',
+      methodId: 'method-1',
+      grinderId: 'grinder-1',
+      brewingDeviceId: 'device-1',
+      roastDate: null,
+      dose: '30',
+      water: '500',
+      time: 270,
+      waterTemp: 96,
+      grindSetting: '30',
+      notes: null,
+    })
+
+    expect(bodies).toEqual([
+      {
+        url: expect.stringContaining('/api/trpc/frenchpressBrew.create'),
+        body: {
+          0: {
+            json: {
+              coffeeId: 'coffee-1',
+              methodId: 'method-1',
+              grinderId: 'grinder-1',
+              brewingDeviceId: 'device-1',
+              roastDate: null,
+              dose: '30',
+              water: '500',
+              steepTime: 270,
+              waterTemp: 96,
+              grindSetting: '30',
+              notes: null,
+            },
+          },
+        },
+      },
+    ])
   })
 })
