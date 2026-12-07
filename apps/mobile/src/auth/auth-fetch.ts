@@ -91,7 +91,8 @@ async function sessionSummaryFromResponse(response: Response): Promise<string> {
     const text = await response.clone().text()
     if (!text) return 'empty'
     try {
-      return authResponseSessionSummary(JSON.parse(text) as unknown)
+      const body: unknown = JSON.parse(text)
+      return authResponseSessionSummary(body)
     } catch {
       return 'non-json'
     }
@@ -141,7 +142,7 @@ export async function loggedAuthFetch(
     : undefined
   const epoch = authFetchEpoch
   try {
-    const response = await impl(input as RequestInfo, next)
+    const response = await impl(input, next)
     let returned = isStaleGetSession(epoch, url)
       ? emptyStaleGetSessionResponse()
       : response

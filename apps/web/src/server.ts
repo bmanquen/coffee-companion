@@ -9,10 +9,7 @@ export default createServerEntry(
   withRequestLog(
     Sentry.wrapFetchWithSentry({
       fetch(request, opts) {
-        return handler.fetch(
-          request,
-          opts as Parameters<typeof handler.fetch>[1],
-        )
+        return handler.fetch(request, opts)
       },
     }),
     {

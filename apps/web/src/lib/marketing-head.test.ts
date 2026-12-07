@@ -28,8 +28,8 @@ describe('marketingHead', () => {
       head()
         .meta.filter((tag) => key in tag)
         .map((tag) => {
-          const entry = tag as unknown as Record<string, string>
-          return [entry[key], entry.content]
+          const entry = new Map<string, unknown>(Object.entries(tag))
+          return [entry.get(key), entry.get('content')]
         }),
     )
 

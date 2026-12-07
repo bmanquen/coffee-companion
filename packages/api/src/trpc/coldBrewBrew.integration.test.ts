@@ -113,7 +113,8 @@ describe('coldBrewBrew.create', () => {
   it('rejects a brew without a brew environment', async () => {
     const { brewEnvironment: _, ...withoutEnvironment } = baseBrew()
     await expect(
-      asA.coldBrewBrew.create(withoutEnvironment as never),
+      // @ts-expect-error -- the input deliberately omits a required field
+      asA.coldBrewBrew.create(withoutEnvironment),
     ).rejects.toThrow()
   })
 

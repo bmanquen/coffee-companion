@@ -55,9 +55,9 @@ export const auth = betterAuth({
     google: {
       clientId:
         googleClientIds.length <= 1
-          ? (googleClientIds[0] ?? (process.env.GOOGLE_CLIENT_ID as string))
+          ? (googleClientIds.at(0) ?? process.env.GOOGLE_CLIENT_ID ?? '')
           : googleClientIds,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
     },
   },
   hooks: {

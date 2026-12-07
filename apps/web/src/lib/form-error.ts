@@ -6,9 +6,14 @@ export type MappedFormError =
   | { kind: 'plan-limit'; message: string }
 
 export function trpcErrorCode(error: unknown): string | null {
-  if (!(error instanceof Error)) return null
-  const data = (error as { data?: { code?: unknown } }).data
-  return typeof data?.code === 'string' ? data.code : null
+  if (!(error instanceof Error) || !('data' in error)) return null
+  const { data } = error
+  return typeof data === 'object' &&
+    data !== null &&
+    'code' in data &&
+    typeof data.code === 'string'
+    ? data.code
+    : null
 }
 
 function trpcErrorMessage(error: unknown): string {
@@ -67,6 +72,7 @@ export function applyMutationError(
 ): MappedFormError | null {
   const mapped = mapMutationError(error, fieldByCode)
   if (mapped?.kind === 'field') {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- FormLike takes never so any form fits; every form accepts an onServer field map
     form.setErrorMap({
       onServer: { fields: { [mapped.name]: mapped.message } },
     } as never)

@@ -13,11 +13,16 @@ const defaultValues: CoffeeFormValues = {
   origins: [{ ...emptyOrigin }],
 }
 
+const noResource: ReturnType<typeof useSearchSelectResource> = {
+  options: [],
+  onAddItem: undefined,
+}
+
 export const CoffeeOriginEditor = withForm({
   defaultValues,
   props: {
-    countries: {} as ReturnType<typeof useSearchSelectResource>,
-    processes: {} as ReturnType<typeof useSearchSelectResource>,
+    countries: noResource,
+    processes: noResource,
   },
   render: function Render({ form, countries, processes }) {
     const origins = useStore(form.store, (s) => s.values.origins)

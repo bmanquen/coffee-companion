@@ -167,18 +167,10 @@ export function useEspressoShotPages(filters: EspressoShotPageFilters = {}) {
 
   const removeShot = useCallback(
     (shotId: string) => {
-      queryClient.setQueriesData(
-        trpc.espressoShot.getRecent.infiniteQueryFilter(),
-        (data) =>
-          withoutShotFromInfinitePages(
-            data as
-              | InfiniteData<
-                  { items: Array<{ id: string }>; total: number },
-                  unknown
-                >
-              | undefined,
-            shotId,
-          ),
+      queryClient.setQueriesData<
+        InfiniteData<{ items: Array<{ id: string }>; total: number }, unknown>
+      >(trpc.espressoShot.getRecent.infiniteQueryFilter(), (data) =>
+        withoutShotFromInfinitePages(data, shotId),
       )
     },
     [queryClient, trpc],

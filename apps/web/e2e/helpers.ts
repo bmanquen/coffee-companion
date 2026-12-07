@@ -94,9 +94,11 @@ type ReactFiber = {
 // predicate in lockstep with the fill wait in
 // .cursor/skills/verify-coffee-companion/helpers/control.mjs.
 function isReactCommitIdle(el: Element) {
-  const fiberKey = Object.keys(el).find((key) => key.startsWith('__reactFiber$'))
+  const fiberKey = Object.keys(el).find((key) =>
+    key.startsWith('__reactFiber$'),
+  )
   if (!fiberKey) return false
-  let fiber = (el as unknown as Record<string, ReactFiber | undefined>)[fiberKey]
+  let fiber: ReactFiber | undefined = Reflect.get(el, fiberKey)
   if (!fiber) return false
   while (fiber.return) fiber = fiber.return
   if (fiber.tag !== 3) return false

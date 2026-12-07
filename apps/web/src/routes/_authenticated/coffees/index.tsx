@@ -70,13 +70,13 @@ type CoffeeRow = {
     region: { name: string } | null
     process: { name: string } | null
   }>
-  varieties: Array<{ name: string }>
+  varieties: Array<{ name: string } | null>
   isDialedIn: boolean
 }
 
 const columnHelper = createColumnHelper<AppFeatures, CoffeeRow>()
 
-function CoffeeNameCell({ row }: CellContext<AppFeatures, CoffeeRow, unknown>) {
+function CoffeeNameCell({ row }: CellContext<AppFeatures, CoffeeRow, string>) {
   const trpc = useTRPC()
   const { data: shelf } = useQuery(trpc.coffee.shelf.queryOptions())
   const coffee = row.original
@@ -180,10 +180,7 @@ export function Coffee() {
 
   // Memoized so the table keeps a stable data reference between renders.
   const visibleCoffees = useMemo(
-    () =>
-      (coffees as Array<CoffeeRow>).filter((c) =>
-        coffeeMatchesSearch(search, c),
-      ),
+    () => coffees.filter((c) => coffeeMatchesSearch(search, c)),
     [coffees, search],
   )
 
@@ -258,7 +255,9 @@ export function Coffee() {
               <CoffeeDetails
                 process={formatOriginNames(row.original.origins, 'process')}
                 roastLevel={row.original.roastLevel?.name ?? null}
-                varieties={row.original.varieties.map((v) => v.name)}
+                varieties={row.original.varieties.flatMap((v) =>
+                  v ? [v.name] : [],
+                )}
                 dialedIn={row.original.isDialedIn ? 'Yes' : '-'}
                 notes={row.original.notes}
               />

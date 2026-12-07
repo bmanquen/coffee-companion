@@ -20,10 +20,20 @@ type DeviceOption = RouterOutputs['brewingDevice']['list'][number]
 const createdAt = new Date('2026-06-01T08:00:00.000Z')
 const updatedAt = new Date('2026-06-15T10:30:00.000Z')
 
-function namedLookup(id: string, name: string) {
+function namedLookup(
+  id: string,
+  name: string,
+): {
+  id: string
+  userId: string | null
+  name: string
+  nameKey: string
+  createdAt: Date
+  updatedAt: Date
+} {
   return {
     id,
-    userId: null as string | null,
+    userId: null,
     name,
     nameKey: name.toLowerCase(),
     createdAt,

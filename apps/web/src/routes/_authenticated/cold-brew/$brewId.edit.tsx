@@ -20,7 +20,12 @@ import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
-import type { InsertColdBrewBrew } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
+
+type ColdBrewInput = z.input<typeof insertColdBrewBrewSchema>
+type ColdBrewDraft = Omit<ColdBrewInput, 'brewEnvironment'> & {
+  brewEnvironment: ColdBrewInput['brewEnvironment'] | '' | null
+}
 
 export const Route = createFileRoute('/_authenticated/cold-brew/$brewId/edit')({
   loader: async ({ context, params }) => {
@@ -79,7 +84,7 @@ function EditColdBrewBrew() {
     }),
   )
 
-  const defaultBrew = {
+  const defaultBrew: ColdBrewDraft = {
     coffeeId: brew.coffeeId,
     // Blank on a Sealed Brew: its equipment is withheld along with the rest.
     grinderId: brew.grinderId ?? '',
@@ -91,16 +96,19 @@ function EditColdBrewBrew() {
     brewEnvironment: brew.brewEnvironment,
     grindSetting: brew.grindSetting ?? '',
     notes: brew.notes,
-  } as unknown as InsertColdBrewBrew
+  }
 
   const form = useAppForm({
     defaultValues: defaultBrew,
     validators: {
-      onChange: insertColdBrewBrewSchema as never,
+      onChange: insertColdBrewBrewSchema,
     },
     onSubmit: async ({ value }) => {
+      const { brewEnvironment } = value
+      if (!brewEnvironment) return
       await submitFormMutation(form, updateBrew.mutateAsync, {
         ...value,
+        brewEnvironment,
         id: brewId,
       })
     },
@@ -165,8 +173,8 @@ function EditColdBrewBrew() {
             // The SearchSelect emits '' when the current choice is toggled off;
             // treat that as unset so required enum validation can fail closed.
             onChange: ({ value }) => {
-              if ((value as unknown as string) === '') {
-                form.setFieldValue('brewEnvironment', null as never)
+              if (value === '') {
+                form.setFieldValue('brewEnvironment', null)
               }
             },
           }}

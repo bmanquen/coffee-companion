@@ -31,6 +31,14 @@ const methods = [
 ] as const
 type Method = (typeof methods)[number]
 
+const blankPerMethod = (): Record<Method, string> => ({
+  espressoShot: '',
+  aeropressBrew: '',
+  pouroverBrew: '',
+  frenchpressBrew: '',
+  coldBrewBrew: '',
+})
+
 const deviceTypeOf: Record<Method, string> = {
   espressoShot: ESPRESSO_DEVICE_TYPE,
   aeropressBrew: AEROPRESS_DEVICE_TYPE,
@@ -45,16 +53,12 @@ const USERS = {
   brewingDevice: 'sealing-one-way-device',
   race: 'sealing-one-way-race',
   sealedWhileWaiting: 'sealing-one-way-sealed-while-waiting',
-  ...Object.fromEntries(methods.map((m) => [m, `sealing-one-way-${m}`])),
-} as Record<
-  | 'coffee'
-  | 'grinder'
-  | 'brewingDevice'
-  | 'race'
-  | 'sealedWhileWaiting'
-  | Method,
-  string
->
+  espressoShot: 'sealing-one-way-espressoShot',
+  aeropressBrew: 'sealing-one-way-aeropressBrew',
+  pouroverBrew: 'sealing-one-way-pouroverBrew',
+  frenchpressBrew: 'sealing-one-way-frenchpressBrew',
+  coldBrewBrew: 'sealing-one-way-coldBrewBrew',
+}
 
 const types = deviceTypes()
 seedUsers(Object.values(USERS), types.cleanup)
@@ -70,7 +74,7 @@ async function scenario(userId: string, filler: Method) {
 
   const grinder = await as.grinder.create({ name: uniq('G'), brand: 'x' })
   const fillerGrinder = await as.grinder.create({ name: uniq('G2'), brand: 'x' })
-  const devices = {} as Record<Method, string>
+  const devices = blankPerMethod()
   for (const method of methods) {
     const typeId = await types.findOrCreate(deviceTypeOf[method])
     devices[method] = (
@@ -141,7 +145,7 @@ async function scenario(userId: string, filler: Method) {
   const five = []
   for (let i = 0; i < 5; i++) five.push(await createCoffee(uniq(`C${i}`)))
   const x = await createCoffee(uniq('X'))
-  const xBrews = {} as Record<Method, string>
+  const xBrews = blankPerMethod()
   for (const method of methods) {
     xBrews[method] = (
       await log(method, {
@@ -222,8 +226,9 @@ it('a forged Coffee createdAt keeps Sealed Brews Sealed', async () => {
     name: unbrewed.name,
     roasterId: unbrewed.roasterId!,
     roastLevelId: unbrewed.roastLevelId!,
+    // @ts-expect-error -- createdAt is not part of the input; the server must drop it
     createdAt: new Date('2000-01-01T00:00:00Z'),
-  } as never)
+  })
 
   expect(await read()).toEqual(sealed)
 })
@@ -257,10 +262,11 @@ describe.each(methods)(
         method,
       )
       const moved = fillerBrews[fillerBrews.length - 1]
+      // @ts-expect-error -- a read Brew sent back as a save, the way a client would
       const updated = await as[method].update({
         ...moved,
         coffeeId: x.id,
-      } as never)
+      })
       // The moved Brew itself was readable and stays readable.
       expect(updated).toMatchObject({ id: moved.id, coffeeId: x.id })
       const readable = await as[method].getById(moved.id)
@@ -370,9 +376,11 @@ describe('concurrent Shelf-changing writes', () => {
     let moveB2: Promise<unknown> | undefined
     let moveB0: Promise<unknown> | undefined
     try {
-      moveB2 = as.espressoShot.update({ ...b2, coffeeId: c2.id } as never)
+      // @ts-expect-error -- a read Brew sent back as a save, the way a client would
+      moveB2 = as.espressoShot.update({ ...b2, coffeeId: c2.id })
       await waitForLockWaiters(1)
-      moveB0 = as.espressoShot.update({ ...b0, coffeeId: c0.id } as never)
+      // @ts-expect-error -- a read Brew sent back as a save, the way a client would
+      moveB0 = as.espressoShot.update({ ...b0, coffeeId: c0.id })
       // It can be refused while the test still awaits moveB2 or the release.
       moveB0.catch(() => {})
       await reachShelfLock()
@@ -435,10 +443,11 @@ describe('concurrent Shelf-changing writes', () => {
       await holder.query('select pg_advisory_lock(hashtextextended($1, 0))', [
         userId,
       ])
+      // @ts-expect-error -- a read Brew sent back as a save, the way a client would
       editing = as.espressoShot.update({
         ...edited,
         notes: 'overwritten',
-      } as never)
+      })
       editing.catch(() => {})
       await reachShelfLock()
       await createCoffee(uniq('newest'))

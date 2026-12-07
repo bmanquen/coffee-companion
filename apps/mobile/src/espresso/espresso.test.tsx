@@ -258,7 +258,7 @@ async function raiseKeyboardOver(
   await act(async () => {
     for (const [event, handler] of keyboardListeners.mock.calls) {
       if (event !== 'keyboardWillShow') continue
-      ;(handler as (e: unknown) => void)({
+      handler({
         duration: 0,
         endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 },
       })

@@ -7,21 +7,19 @@ import {
 } from './auth-fetch'
 import { APP_SCHEME, apiBaseUrl } from './config'
 import { SESSION_STORAGE_PREFIX, sessionStore } from './session-store'
-import type { BetterAuthClientPlugin } from 'better-auth/client'
 
 export const authClient = createAuthClient({
   baseURL: apiBaseUrl(),
   fetchOptions: {
-    customFetchImpl: ((input: RequestInfo | URL, init?: RequestInit) =>
-      loggedAuthFetch(input, init)) as never,
+    customFetchImpl: (input: RequestInfo | URL, init?: RequestInit) =>
+      loggedAuthFetch(input, init),
   },
   plugins: [
-    // 1.6.26 types reject expoClient; runtime is fine. See better-auth#10571.
     expoClient({
       scheme: APP_SCHEME,
       storagePrefix: SESSION_STORAGE_PREFIX,
       storage: sessionStore,
-    }) as BetterAuthClientPlugin,
+    }),
   ],
 })
 
@@ -43,13 +41,11 @@ type SessionAtom = {
 }
 
 // better-auth 1.6.26: useSession does not see a cookie-only bypass until this
-// store atom is refetched. Keep one cast so the e2e path test cannot drift.
+// store atom is refetched.
 let guardedSessionAtom: SessionAtom | null = null
 
 export function sessionAtom() {
-  const atom = (
-    authClient as unknown as { $store: { atoms: { session: SessionAtom } } }
-  ).$store.atoms.session
+  const atom: SessionAtom = authClient.$store.atoms.session
   if (guardedSessionAtom !== atom) {
     const inner = atom.set.bind(atom)
     atom.set = (value) => applySessionAtomSet(inner, value)

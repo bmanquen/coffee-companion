@@ -17,6 +17,9 @@ import {
 import { E2E_USER_ENV, E2E_USER_WITH_DATA } from './e2e'
 import { useAuth } from './use-auth'
 
+const mockSession: { current: null | { user: { name: string } } } = {
+  current: null,
+}
 const mocks = {
   signInWithGoogle: jest.fn(),
   signInWithApple: jest.fn(),
@@ -30,7 +33,6 @@ const mocks = {
   readSessionCookie: jest.fn(),
   restoreSessionCookie: jest.fn(),
   appleAvailable: true,
-  session: null as null | { user: { name: string } },
   pending: false,
 }
 
@@ -54,7 +56,7 @@ jest.mock('./session-store', () => ({
 
 jest.mock('./auth-client', () => ({
   authClient: {
-    useSession: () => ({ data: mocks.session, isPending: mocks.pending }),
+    useSession: () => ({ data: mockSession.current, isPending: mocks.pending }),
     signOut: () => mocks.signOut(),
     getSession: (...args: Array<unknown>) => mocks.getSession(...args),
   },
@@ -83,7 +85,7 @@ describe('useAuth', () => {
     mocks.readSessionCookie.mockReturnValue(null)
     mocks.restoreSessionCookie.mockResolvedValue(undefined)
     mocks.appleAvailable = true
-    mocks.session = null
+    mockSession.current = null
     mocks.pending = false
   })
 

@@ -317,6 +317,7 @@ function withSealing<T extends SealableBrew>(
   shelf: Shelf,
 ): Sealable<T> {
   if (!isSealed(brew, shelf)) {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- TypeScript cannot check a mapped conditional type against a generic T
     return { ...brew, sealed: false } as Sealable<T>
   }
 
@@ -326,6 +327,7 @@ function withSealing<T extends SealableBrew>(
       return [key, typeof value === 'boolean' ? false : null]
     }),
   )
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Object.fromEntries loses the keys; readableFields keeps them in step with Sealable<T>
   return { ...blanked, sealed: true } as Sealable<T>
 }
 
@@ -360,9 +362,9 @@ export async function sealBrewPage<
   const [page, resolved] = await Promise.all([load(), shelf()])
   return {
     ...page,
-    items: page.items.map((brew) => withSealing(brew, resolved)) as Array<
-      Sealable<TPage['items'][number]>
-    >,
+    items: page.items.map((brew) =>
+      withSealing<TPage['items'][number]>(brew, resolved),
+    ),
   }
 }
 

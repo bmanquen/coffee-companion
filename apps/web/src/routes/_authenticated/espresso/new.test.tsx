@@ -141,9 +141,15 @@ function seeded() {
 
 const NewEspressoShot = Route.options.component!
 
+function requestBody(init: unknown) {
+  return typeof init === 'object' && init !== null && 'body' in init
+    ? init.body
+    : undefined
+}
+
 function callText(call: Array<unknown>) {
   const url = String(call[0])
-  const body = String((call[1] as RequestInit | undefined)?.body ?? '')
+  const body = String(requestBody(call[1]) ?? '')
   return `${url}\n${body}`
 }
 
@@ -174,10 +180,8 @@ function batchResponse(
   const procedures = decodeURIComponent(
     url.pathname.split('/').pop() ?? '',
   ).split(',')
-  const inputs = JSON.parse(url.searchParams.get('input') ?? '{}') as Record<
-    string,
-    { json?: { coffeeId?: string } } | undefined
-  >
+  const inputs: Record<string, { json?: { coffeeId?: string } } | undefined> =
+    JSON.parse(url.searchParams.get('input') ?? '{}')
   const head = Object.fromEntries(
     procedures.map((procedure, index) => {
       const coffeeId = inputs[index]?.json?.coffeeId
@@ -212,9 +216,9 @@ function createCalls(fetchSpy: { mock: { calls: Array<Array<unknown>> } }) {
 // Each create request's input, in order, as the API receives it.
 function createInputs(fetchSpy: { mock: { calls: Array<Array<unknown>> } }) {
   return createCalls(fetchSpy).map((call) => {
-    const body = JSON.parse(
-      String((call[1] as RequestInit | undefined)?.body ?? '{}'),
-    ) as Record<string, { json: Record<string, unknown> }>
+    const body: Record<string, { json: Record<string, unknown> }> = JSON.parse(
+      String(requestBody(call[1]) ?? '{}'),
+    )
     return body['0'].json
   })
 }
@@ -1238,7 +1242,7 @@ describe('NewEspressoShot form', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Log' }))
       await waitFor(() => expect(createCalls(fetchSpy).length).toBe(2))
       const bodies = createCalls(fetchSpy).map((call) =>
-        String((call[1] as RequestInit | undefined)?.body ?? ''),
+        String(requestBody(call[1]) ?? ''),
       )
       expect(bodies[0]).toContain('idempotencyKey')
       expect(bodies[1]).toBe(bodies[0])
@@ -1608,7 +1612,7 @@ describe('NewEspressoShot form', () => {
         await logAndSettle(pending ? 4 : 3)
 
         const bodies = createCalls(fetchSpy).map((call) =>
-          String((call[1] as RequestInit | undefined)?.body ?? ''),
+          String(requestBody(call[1]) ?? ''),
         )
         // The 18 g retry sends exactly what the 18 g save sent, so the API
         // replays it instead of storing a second shot.
@@ -1941,9 +1945,10 @@ describe('NewEspressoShot form', () => {
       const procedures = decodeURIComponent(
         url.pathname.split('/').pop() ?? '',
       ).split(',')
-      const inputs = JSON.parse(
-        url.searchParams.get('input') ?? '{}',
-      ) as Record<string, { json?: { coffeeId?: string } } | undefined>
+      const inputs: Record<
+        string,
+        { json?: { coffeeId?: string } } | undefined
+      > = JSON.parse(url.searchParams.get('input') ?? '{}')
       return trpcStreamResponse(
         Object.fromEntries(
           procedures.map((procedure, index) => [
@@ -2631,7 +2636,7 @@ describe('NewEspressoShot form', () => {
       await log(2)
 
       const bodies = createCalls(fetchSpy).map((call) =>
-        String((call[1] as RequestInit | undefined)?.body ?? ''),
+        String(requestBody(call[1]) ?? ''),
       )
       // The form looks as it did, so the retry sends the same shot.
       expect(createKeys(fetchSpy)[0]).toMatch(IDEMPOTENCY_KEY_PATTERN)
@@ -3085,7 +3090,8 @@ describe('NewEspressoShot form', () => {
     expect(log.getAttribute('aria-busy')).toBe('true')
     const completeCreate = await waitFor(() => {
       expect(finishCreate).toBeTypeOf('function')
-      return finishCreate as () => void
+      if (!finishCreate) throw new Error('create has not started')
+      return finishCreate
     })
     completeCreate()
     expect(await screen.findByRole('button', { name: 'Log' })).toBeTruthy()

@@ -37,6 +37,7 @@ describe('plaintext OAuth rows', () => {
 
       const ctx = await auth.$context
       expect(ctx.options.account.encryptOAuthTokens).toBe(true)
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- auth.$context is typed for this config; decryptOAuthToken takes the generic AuthContext it is at runtime
       const decryptCtx = ctx as unknown as Parameters<
         typeof decryptOAuthToken
       >[1]

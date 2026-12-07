@@ -98,7 +98,11 @@ function seedLog(
 }
 
 function trpcCallText(input: unknown, init?: unknown) {
-  const body = String((init as RequestInit | undefined)?.body ?? '')
+  const body = String(
+    typeof init === 'object' && init !== null && 'body' in init
+      ? init.body
+      : '',
+  )
   return `${String(input)}\n${body}`
 }
 
@@ -236,7 +240,7 @@ describe('EspressoBrewsSection', () => {
       expect(screen.getByText(ESPRESSO_COFFEES_LOAD_FAILED)).toBeTruthy()
 
       fireEvent.click(
-        within(coffeeError.parentElement as HTMLElement).getByRole('button', {
+        within(coffeeError.parentElement!).getByRole('button', {
           name: 'Try again',
         }),
       )
@@ -648,9 +652,9 @@ describe('EspressoBrewsSection', () => {
     const dataRow = within(screen.getByRole('table'))
       .getByText(name)
       .closest('tr')!
-    return dataRow.nextElementSibling!.querySelector(
+    return dataRow.nextElementSibling!.querySelector<HTMLElement>(
       '[class*="grid-rows-"]',
-    ) as HTMLElement
+    )!
   }
 
   it('expands a desktop row on click to reveal the brew detail', () => {
@@ -926,10 +930,10 @@ describe('EspressoBrewsSection', () => {
         String(fetchSpy.mock.calls[0][0]),
         'http://localhost',
       ).searchParams.get('input')
-      expect(
-        (JSON.parse(input ?? '{}') as Record<string, { json?: unknown }>)['0']
-          .json,
-      ).toMatchObject({ coffeeId: 'c2' })
+      const batch: Record<string, { json?: unknown }> = JSON.parse(
+        input ?? '{}',
+      )
+      expect(batch['0'].json).toMatchObject({ coffeeId: 'c2' })
     } finally {
       fetchSpy.mockRestore()
     }
@@ -1241,10 +1245,9 @@ describe('EspressoBrewsSection', () => {
       const input = new URL(String(url), 'http://localhost').searchParams.get(
         'input',
       )
-      const batch = JSON.parse(input ?? '{}') as Record<
-        string,
-        { json?: { cursor?: string } }
-      >
+      const batch: Record<string, { json?: { cursor?: string } }> = JSON.parse(
+        input ?? '{}',
+      )
       return batch['0'].json?.cursor
     })
     const cursor = espressoShotCursor(first[first.length - 1])
@@ -1280,7 +1283,7 @@ describe('EspressoBrewsSection', () => {
       const ethiopiaRow = table.getByText('Ethiopia Guji').closest('tr')
       expect(ethiopiaRow).toBeTruthy()
       fireEvent.click(
-        within(ethiopiaRow as HTMLElement).getByRole('button', {
+        within(ethiopiaRow!).getByRole('button', {
           name: 'Delete shot',
         }),
       )
@@ -1292,7 +1295,7 @@ describe('EspressoBrewsSection', () => {
 
       const shotError = await screen.findByText(ESPRESSO_LOAD_FAILED)
       expect(
-        within(shotError.parentElement as HTMLElement).getByRole('button', {
+        within(shotError.parentElement!).getByRole('button', {
           name: 'Try again',
         }),
       ).toBeTruthy()
@@ -1348,7 +1351,7 @@ describe('EspressoBrewsSection', () => {
       const removedRow = table.getByText('Coffee removed').closest('tr')
       expect(removedRow).toBeTruthy()
       fireEvent.click(
-        within(removedRow as HTMLElement).getByRole('button', {
+        within(removedRow!).getByRole('button', {
           name: 'Delete shot',
         }),
       )
@@ -1390,7 +1393,7 @@ describe('EspressoBrewsSection', () => {
       const kenyaRow = table.getByText('Kenya AA').closest('tr')
       expect(kenyaRow).toBeTruthy()
       fireEvent.click(
-        within(kenyaRow as HTMLElement).getByRole('button', {
+        within(kenyaRow!).getByRole('button', {
           name: 'Delete shot',
         }),
       )

@@ -148,15 +148,18 @@ describe('DataTable', () => {
   })
 
   describe('card layout — cardFullWidth', () => {
-    const cardColumns = [
-      columnHelper.accessor('name', { header: 'Coffee', meta: { cardTitle: true } }),
+    const cardColumns = columnHelper.columns([
+      columnHelper.accessor('name', {
+        header: 'Coffee',
+        meta: { cardTitle: true },
+      }),
       columnHelper.accessor('roaster', { header: 'Roaster' }),
       columnHelper.accessor('notes', {
         header: 'Notes',
         cell: (info) => info.getValue(),
         meta: { cardFullWidth: true },
       }),
-    ] as Array<ColumnDef<AppFeatures, CoffeeRow, any>>
+    ])
 
     it('renders a cardFullWidth column outside the two-column body', () => {
       const { container } = render(
@@ -185,7 +188,7 @@ describe('DataTable', () => {
     })
 
     it('still renders a cardFullWidth column when the body is empty', () => {
-      const onlyNotes = [
+      const onlyNotes = columnHelper.columns([
         columnHelper.accessor('name', {
           header: 'Coffee',
           meta: { cardTitle: true },
@@ -195,7 +198,7 @@ describe('DataTable', () => {
           cell: (info) => info.getValue(),
           meta: { cardFullWidth: true },
         }),
-      ] as Array<ColumnDef<AppFeatures, CoffeeRow, any>>
+      ])
       const { container } = render(
         <DataTableHarness
           columns={onlyNotes}
@@ -218,7 +221,7 @@ describe('DataTable', () => {
     }
     const brewHelper = createColumnHelper<AppFeatures, BrewLike>()
     // name = title, grind = summary (labeled), grinder = detail (default).
-    const brewColumns = [
+    const brewColumns = brewHelper.columns([
       brewHelper.accessor('name', {
         header: 'Coffee',
         meta: { cardTitle: true },
@@ -228,7 +231,7 @@ describe('DataTable', () => {
         meta: { cardSummary: true, cardSummaryLabel: true },
       }),
       brewHelper.accessor('grinder', { header: 'Grinder' }),
-    ] as Array<ColumnDef<AppFeatures, BrewLike, any>>
+    ])
 
     // A DataTable with accordion expansion wired (as every real caller does).
     function ExpandableHarness({
@@ -265,7 +268,7 @@ describe('DataTable', () => {
     it('omits a summary cell whose renderer returns nothing', () => {
       type BrewWithRatio = BrewLike & { ratio: string | null }
       const helper = createColumnHelper<AppFeatures, BrewWithRatio>()
-      const columnsWithRatio = [
+      const columnsWithRatio = helper.columns([
         helper.accessor('name', {
           header: 'Coffee',
           meta: { cardTitle: true },
@@ -283,7 +286,7 @@ describe('DataTable', () => {
             cardSkipEmpty: true,
           },
         }),
-      ] as Array<ColumnDef<AppFeatures, BrewWithRatio, any>>
+      ])
 
       function RatioHarness({ data }: { data: Array<BrewWithRatio> }) {
         const expansion = useAccordionExpansion()
@@ -375,7 +378,7 @@ describe('DataTable', () => {
     })
 
     it('renders a flat card (no expander, not tappable) when there is no detail', () => {
-      const flatColumns = [
+      const flatColumns = brewHelper.columns([
         brewHelper.accessor('name', {
           header: 'Coffee',
           meta: { cardTitle: true },
@@ -384,7 +387,7 @@ describe('DataTable', () => {
           header: 'Grind',
           meta: { cardSummary: true, cardSummaryLabel: true },
         }),
-      ] as Array<ColumnDef<AppFeatures, BrewLike, any>>
+      ])
       const { container } = render(
         <ExpandableHarness
           columns={flatColumns}
@@ -398,7 +401,7 @@ describe('DataTable', () => {
 
     it('does not expand the card when an action control is activated', () => {
       const onAction = vi.fn()
-      const actionColumns = [
+      const actionColumns = brewHelper.columns([
         brewHelper.accessor('name', {
           header: 'Coffee',
           meta: { cardTitle: true },
@@ -414,7 +417,7 @@ describe('DataTable', () => {
           ),
           meta: { cardHideLabel: true },
         }),
-      ] as Array<ColumnDef<AppFeatures, BrewLike, any>>
+      ])
       const { container } = render(
         <ExpandableHarness
           columns={actionColumns}

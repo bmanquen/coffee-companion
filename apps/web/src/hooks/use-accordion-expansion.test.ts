@@ -43,7 +43,7 @@ describe('useAccordionExpansion', () => {
 
     act(() =>
       result.current.onExpandedChange((old) => ({
-        ...(old as Record<string, boolean>),
+        ...(old === true ? {} : old),
         b: true,
       })),
     )

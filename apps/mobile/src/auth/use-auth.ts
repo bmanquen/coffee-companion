@@ -57,10 +57,10 @@ export type Auth = {
 
 export function useAuth(): Auth {
   // expoClient's 1.6.26 types collapse useSession; the runtime payload is fine.
-  const session = authClient.useSession() as {
+  const session: {
     data: AuthSession | null
     isPending: boolean
-  }
+  } = authClient.useSession()
   const [mode, setMode] = useState<AuthMode>('sign-in')
   const [error, setError] = useState<AuthError | null>(null)
   const [busy, setBusy] = useState(false)

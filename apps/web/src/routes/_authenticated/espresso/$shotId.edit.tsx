@@ -20,7 +20,7 @@ import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { refreshEspressoShotReads } from '@/hooks/use-espresso-shot-pages'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
-import type { InsertEspressoShot } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/espresso/$shotId/edit')({
   loader: async ({ context, params }) => {
@@ -90,7 +90,7 @@ function EditEspressoShot() {
     }),
   )
 
-  const defaultShot = {
+  const defaultShot: z.input<typeof insertEspressoShotSchema> = {
     coffeeId: shot.coffeeId,
     // Blank on a Sealed shot: its equipment is withheld along with the rest.
     grinderId: shot.grinderId ?? '',
@@ -101,12 +101,12 @@ function EditEspressoShot() {
     time: shot.time,
     grindSetting: shot.grindSetting ?? '',
     notes: shot.notes,
-  } as unknown as InsertEspressoShot
+  }
 
   const form = useAppForm({
     defaultValues: defaultShot,
     validators: {
-      onChange: insertEspressoShotSchema as never,
+      onChange: insertEspressoShotSchema,
     },
     onSubmit: async ({ value }) => {
       await submitFormMutation(form, updateShot.mutateAsync, {

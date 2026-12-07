@@ -49,17 +49,38 @@ export {
   isDevOrTestRuntime,
 }
 
-function makeSession(userId: string) {
+function makeSession(userId: string): {
+  user: {
+    id: string
+    name: string
+    email: string
+    emailVerified: boolean
+    image: string | null
+    createdAt: Date
+    updatedAt: Date
+    deletedAt: Date | null
+  }
+  session: {
+    id: string
+    token: string
+    userId: string
+    expiresAt: Date
+    createdAt: Date
+    updatedAt: Date
+    ipAddress: string | null
+    userAgent: string | null
+  }
+} {
   return {
     user: {
       id: userId,
       name: 'E2E Tester',
       email: `${userId}@example.com`,
       emailVerified: true,
-      image: null as string | null,
+      image: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
-      deletedAt: null as Date | null,
+      deletedAt: null,
     },
     session: {
       id: `e2e-session-${userId}`,
@@ -68,8 +89,8 @@ function makeSession(userId: string) {
       expiresAt: new Date(8640000000000000),
       createdAt: new Date(0),
       updatedAt: new Date(0),
-      ipAddress: null as string | null,
-      userAgent: null as string | null,
+      ipAddress: null,
+      userAgent: null,
     },
   }
 }

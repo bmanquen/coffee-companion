@@ -58,8 +58,8 @@ seedUsers([OWNER, OTHER], async () => {
 })
 
 type Gear = { coffeeId: string; grinderId: string }
-const own = {} as Gear
-const foreign = {} as Gear & { brewingDeviceId: string }
+const own: Gear = { coffeeId: '', grinderId: '' }
+const foreign = { coffeeId: '', grinderId: '', brewingDeviceId: '' }
 const create: Record<string, (gear: Gear) => Promise<{ id: string }>> = {}
 
 const methods = [

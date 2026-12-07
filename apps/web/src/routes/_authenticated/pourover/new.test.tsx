@@ -268,7 +268,7 @@ describe('NewPouroverBrew form', () => {
         String(url).includes('pouroverBrew.create'),
       )
       expect(creates).toHaveLength(1)
-      expect((log as HTMLButtonElement).disabled).toBe(true)
+      expect(log).toHaveProperty('disabled', true)
     } finally {
       fetchSpy.mockRestore()
     }

@@ -22,7 +22,7 @@ import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
 import { useTRPC } from '@/integrations/trpc/react'
 import { track } from '@/lib/analytics'
 import { submitFormMutation } from '@/lib/form-error'
-import type { InsertAeropressBrew } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/aeropress/new')({
   loader: async ({ context }) => {
@@ -96,7 +96,7 @@ function NewAeropressBrew() {
     }),
   )
 
-  const defaultBrew = {
+  const defaultBrew: z.input<typeof insertAeropressBrewSchema> = {
     coffeeId: '',
     methodId: '',
     grinderId: '',
@@ -107,12 +107,12 @@ function NewAeropressBrew() {
     steepTime: null,
     grindSetting: '',
     notes: null,
-  } as unknown as InsertAeropressBrew
+  }
 
   const form = useAppForm({
     defaultValues: defaultBrew,
     validators: {
-      onChange: insertAeropressBrewSchema as never,
+      onChange: insertAeropressBrewSchema,
     },
     onSubmit: async ({ value }) => {
       await submitFormMutation(form, createBrew.mutateAsync, value)

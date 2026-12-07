@@ -630,10 +630,8 @@ describe('Dashboard', () => {
     const input = new URL(String(call[0]), 'http://localhost').searchParams.get(
       'input',
     )
-    const parsed = JSON.parse(input ?? '{}') as Record<
-      string,
-      { json?: { cursor?: string } } | undefined
-    >
+    const parsed: Record<string, { json?: { cursor?: string } } | undefined> =
+      JSON.parse(input ?? '{}')
     return parsed['0']?.json?.cursor
   }
 
@@ -1100,8 +1098,10 @@ describe('Dashboard', () => {
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Brazil Cerrado')
-      .closest('.rounded-lg') as HTMLElement
-    const brewStat = within(noneCard).getByText('Brew').closest('div') as HTMLElement
+      .closest<HTMLElement>('.rounded-lg')!
+    const brewStat = within(noneCard)
+      .getByText('Brew')
+      .closest<HTMLElement>('div')!
     expect(within(brewStat).getByText('-')).toBeTruthy()
   })
 
@@ -1152,10 +1152,10 @@ describe('Dashboard', () => {
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Colombia Huila')
-      .closest('.rounded-lg') as HTMLElement
+      .closest<HTMLElement>('.rounded-lg')!
     const steepStat = within(noneCard)
       .getByText('Steep')
-      .closest('div') as HTMLElement
+      .closest<HTMLElement>('div')!
     expect(within(steepStat).getByText('-')).toBeTruthy()
   })
 
@@ -1291,10 +1291,9 @@ describe('Dashboard', () => {
       const input = new URL(String(url), 'http://localhost').searchParams.get(
         'input',
       )
-      const batch = JSON.parse(input ?? '{}') as Record<
-        string,
-        { json?: { cursor?: string } }
-      >
+      const batch: Record<string, { json?: { cursor?: string } }> = JSON.parse(
+        input ?? '{}',
+      )
       return batch['0'].json?.cursor
     })
     expect(cursors).toEqual([
@@ -1329,8 +1328,9 @@ describe('Dashboard', () => {
       if (typeof loader !== 'function') throw new Error('no loader')
       await expect(
         loader({
+          // @ts-expect-error -- the loader reads only context
           context: { queryClient, trpc },
-        } as never),
+        }),
       ).resolves.toBeUndefined()
       expect(
         queryClient.getQueryState(trpc.coffee.getAll.queryKey())?.fetchStatus,
@@ -1377,7 +1377,8 @@ describe('Dashboard', () => {
     )
     const loader = Route.options.loader
     if (typeof loader !== 'function') throw new Error('no loader')
-    await loader({ context: { queryClient, trpc } } as never)
+    // @ts-expect-error -- the loader reads only context
+    await loader({ context: { queryClient, trpc } })
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -1392,7 +1393,8 @@ describe('Dashboard', () => {
     })
     const navigateSpy = vi
       .spyOn(Route, 'useNavigate')
-      .mockReturnValue(navigate as never)
+      // @ts-expect-error -- a bare mock stands in for the router navigate function
+      .mockReturnValue(navigate)
     try {
       const shot = makeRecentShot({
         roastDate: '2026-05-25',
@@ -1460,7 +1462,8 @@ describe('Dashboard', () => {
     })
     const navigateSpy = vi
       .spyOn(Route, 'useNavigate')
-      .mockReturnValue(navigate as never)
+      // @ts-expect-error -- a bare mock stands in for the router navigate function
+      .mockReturnValue(navigate)
     try {
       // More shots than one table page, all loaded: Next pages locally.
       const shots = Array.from({ length: 6 }, (_, index) =>
@@ -1520,10 +1523,8 @@ describe('Dashboard', () => {
       if (!url.pathname.includes('espressoShot.getRecent')) {
         return Promise.reject(new Error('Network request failed'))
       }
-      const batch = JSON.parse(url.searchParams.get('input') ?? '{}') as Record<
-        string,
-        { json?: { cursor?: string | null } }
-      >
+      const batch: Record<string, { json?: { cursor?: string | null } }> =
+        JSON.parse(url.searchParams.get('input') ?? '{}')
       if (batch['0'].json?.cursor) {
         return Promise.resolve(
           trpcSuccess({
@@ -1555,7 +1556,8 @@ describe('Dashboard', () => {
     })
     const navigateSpy = vi
       .spyOn(Route, 'useNavigate')
-      .mockReturnValue(navigate as never)
+      // @ts-expect-error -- a bare mock stands in for the router navigate function
+      .mockReturnValue(navigate)
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders({
         fetch: fetchMock,
@@ -1617,9 +1619,7 @@ describe('Dashboard', () => {
     }
     let resolvePage: ((page: EspressoPage) => void) | null = null
     const searchSpy = vi.spyOn(Route, 'useSearch').mockReturnValue({})
-    const navigateSpy = vi
-      .spyOn(Route, 'useNavigate')
-      .mockReturnValue(vi.fn() as never)
+    const navigateSpy = vi.spyOn(Route, 'useNavigate').mockReturnValue(vi.fn())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [
@@ -1679,7 +1679,8 @@ describe('Dashboard', () => {
     })
     const navigateSpy = vi
       .spyOn(Route, 'useNavigate')
-      .mockReturnValue(navigate as never)
+      // @ts-expect-error -- a bare mock stands in for the router navigate function
+      .mockReturnValue(navigate)
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [
@@ -1737,9 +1738,7 @@ describe('Dashboard', () => {
     const searchSpy = vi
       .spyOn(Route, 'useSearch')
       .mockReturnValue({ method: 'pourover' })
-    const navigateSpy = vi
-      .spyOn(Route, 'useNavigate')
-      .mockReturnValue(vi.fn() as never)
+    const navigateSpy = vi.spyOn(Route, 'useNavigate').mockReturnValue(vi.fn())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [
@@ -1766,9 +1765,7 @@ describe('Dashboard', () => {
 
   it('picks the method from a later espresso page when a delete emptied page one', async () => {
     const searchSpy = vi.spyOn(Route, 'useSearch').mockReturnValue({})
-    const navigateSpy = vi
-      .spyOn(Route, 'useNavigate')
-      .mockReturnValue(vi.fn() as never)
+    const navigateSpy = vi.spyOn(Route, 'useNavigate').mockReturnValue(vi.fn())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [
@@ -1818,9 +1815,7 @@ describe('Dashboard', () => {
     const searchSpy = vi
       .spyOn(Route, 'useSearch')
       .mockReturnValue({ method: 'pourover' })
-    const navigateSpy = vi
-      .spyOn(Route, 'useNavigate')
-      .mockReturnValue(vi.fn() as never)
+    const navigateSpy = vi.spyOn(Route, 'useNavigate').mockReturnValue(vi.fn())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [])
@@ -1861,9 +1856,7 @@ describe('Dashboard', () => {
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('Network request failed'))
     const searchSpy = vi.spyOn(Route, 'useSearch').mockReturnValue({})
-    const navigateSpy = vi
-      .spyOn(Route, 'useNavigate')
-      .mockReturnValue(vi.fn() as never)
+    const navigateSpy = vi.spyOn(Route, 'useNavigate').mockReturnValue(vi.fn())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [])
@@ -1890,9 +1883,7 @@ describe('Dashboard', () => {
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('Network request failed'))
     const searchSpy = vi.spyOn(Route, 'useSearch').mockReturnValue({})
-    const navigateSpy = vi
-      .spyOn(Route, 'useNavigate')
-      .mockReturnValue(vi.fn() as never)
+    const navigateSpy = vi.spyOn(Route, 'useNavigate').mockReturnValue(vi.fn())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [
@@ -1921,9 +1912,7 @@ describe('Dashboard', () => {
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('Network request failed'))
     const searchSpy = vi.spyOn(Route, 'useSearch').mockReturnValue({})
-    const navigateSpy = vi
-      .spyOn(Route, 'useNavigate')
-      .mockReturnValue(vi.fn() as never)
+    const navigateSpy = vi.spyOn(Route, 'useNavigate').mockReturnValue(vi.fn())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [
@@ -2016,7 +2005,7 @@ describe('Dashboard', () => {
       expect(screen.getByText(ESPRESSO_COFFEES_LOAD_FAILED)).toBeTruthy()
 
       fireEvent.click(
-        within(coffeeError.parentElement as HTMLElement).getByRole('button', {
+        within(coffeeError.parentElement!).getByRole('button', {
           name: 'Try again',
         }),
       )
@@ -2068,7 +2057,7 @@ describe('Dashboard', () => {
         const ownBefore = callsTo(own)
         const otherBefore = callsTo(other)
         fireEvent.click(
-          within(error.parentElement as HTMLElement).getByRole('button', {
+          within(error.parentElement!).getByRole('button', {
             name: 'Try again',
           }),
         )

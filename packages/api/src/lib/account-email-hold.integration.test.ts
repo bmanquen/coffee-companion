@@ -103,11 +103,9 @@ describe('takeUnverifiedEmailHold', () => {
 
     try {
       const snapshot = await db.query.user.findFirst({ where: { id } })
-      await db
-        .update(user)
-        .set({ emailVerified: true })
-        .where(eq(user.id, id))
+      await db.update(user).set({ emailVerified: true }).where(eq(user.id, id))
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a stand-in for the one Drizzle query takeUnverifiedEmailHold makes
       const store = {
         query: {
           user: {

@@ -418,9 +418,9 @@ describe('ColdBrewBrewsSection', () => {
     const dataRow = within(screen.getByRole('table'))
       .getByText(name)
       .closest('tr')!
-    return dataRow.nextElementSibling!.querySelector(
+    return dataRow.nextElementSibling!.querySelector<HTMLElement>(
       '[class*="grid-rows-"]',
-    ) as HTMLElement
+    )!
   }
 
   it('expands a desktop row on click to reveal the brew detail with environment', () => {

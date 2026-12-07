@@ -128,8 +128,9 @@ describe('Brews loader', () => {
       if (typeof loader !== 'function') throw new Error('no loader')
       expect(
         loader({
+          // @ts-expect-error -- the loader reads only context
           context: { queryClient, trpc },
-        } as never),
+        }),
       ).toBeUndefined()
       await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalled())
       await new Promise((resolve) => setTimeout(resolve, 0))

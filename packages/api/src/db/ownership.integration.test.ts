@@ -50,17 +50,30 @@ function insertLookup(table: Lookup, userId: string | null) {
 }
 
 type Ids = Record<Lookup, string>
-const shared = {} as Ids
-const own = {} as Ids
-const theirs = {} as Ids
-const gear = {} as {
-  coffee: string
-  greenCoffee: string
-  grinder: string
-  device: string
-  theirCoffee: string
-  theirGrinder: string
-  theirDevice: string
+const blankIds = (): Ids => ({
+  countries: '',
+  regions: '',
+  farms: '',
+  roasters: '',
+  roast_levels: '',
+  coffee_processes: '',
+  varieties: '',
+  brewing_device_types: '',
+  aeropress_methods: '',
+  pourover_methods: '',
+  frenchpress_methods: '',
+})
+const shared = blankIds()
+const own = blankIds()
+const theirs = blankIds()
+const gear = {
+  coffee: '',
+  greenCoffee: '',
+  grinder: '',
+  device: '',
+  theirCoffee: '',
+  theirGrinder: '',
+  theirDevice: '',
 }
 
 beforeAll(async () => {

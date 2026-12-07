@@ -151,9 +151,9 @@ export function appleNativeConfig(): AppleNativeConfig | null {
 
   return {
     bundleId,
-    teamId: process.env.APPLE_TEAM_ID as string,
-    keyId: process.env.APPLE_KEY_ID as string,
-    privateKey: process.env.APPLE_PRIVATE_KEY as string,
+    teamId: process.env.APPLE_TEAM_ID ?? '',
+    keyId: process.env.APPLE_KEY_ID ?? '',
+    privateKey: process.env.APPLE_PRIVATE_KEY ?? '',
   }
 }
 
@@ -234,11 +234,7 @@ export async function exchangeAppleAuthorizationCode(
 
   const json: unknown = await response.json()
   if (!json || typeof json !== 'object') throw new AppleTokenExchangeFailed()
-  const token = json as {
-    refresh_token?: unknown
-    access_token?: unknown
-    id_token?: unknown
-  }
+  const token: Record<string, unknown> = { ...json }
 
   return {
     refreshToken:

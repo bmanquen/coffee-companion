@@ -8,7 +8,7 @@ describe('jsonSafe', () => {
       right: { type: 'Text', props: { style } },
     }
 
-    const parsed = JSON.parse(jsonSafe(tree)) as typeof tree
+    const parsed: typeof tree = JSON.parse(jsonSafe(tree))
 
     expect(parsed.left.props.style).toEqual(style)
     expect(parsed.right.props.style).toEqual(style)
@@ -27,10 +27,10 @@ describe('jsonSafe', () => {
       right: { type: 'Text', props: { metadata, fiber } },
     }
 
-    const parsed = JSON.parse(jsonSafe(tree)) as {
+    const parsed: {
       left: { props: Record<string, unknown> }
       right: { props: Record<string, unknown> }
-    }
+    } = JSON.parse(jsonSafe(tree))
 
     expect(parsed.left.props.metadata).toEqual(metadata)
     expect(parsed.right.props.metadata).toEqual(metadata)
@@ -46,10 +46,10 @@ describe('jsonSafe', () => {
     node.children.push(node)
 
     expect(() => jsonSafe(node)).not.toThrow()
-    const parsed = JSON.parse(jsonSafe(node)) as {
+    const parsed: {
       type: string
       children: Array<unknown>
-    }
+    } = JSON.parse(jsonSafe(node))
     expect(parsed.type).toBe('View')
     expect(parsed.children).toEqual([null])
   })

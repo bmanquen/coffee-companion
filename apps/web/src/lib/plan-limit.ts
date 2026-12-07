@@ -2,10 +2,17 @@
 // validation is BAD_REQUEST and a fault is INTERNAL_SERVER_ERROR. That is what
 // lets a refusal be offered as an upgrade rather than reported as an error.
 export function planLimitMessage(error: unknown): string | null {
-  if (!(error instanceof Error)) return null
+  if (!(error instanceof Error) || !('data' in error)) return null
 
-  const data = (error as { data?: { code?: unknown } }).data
-  if (data?.code !== 'FORBIDDEN') return null
+  const { data } = error
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('code' in data) ||
+    data.code !== 'FORBIDDEN'
+  ) {
+    return null
+  }
 
   return error.message
 }

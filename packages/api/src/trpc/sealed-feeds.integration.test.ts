@@ -414,11 +414,21 @@ describe('espressoShot.getLatestUnsealed', () => {
 })
 
 describe('the enumeration itself', () => {
-  const procedures = trpcRouter._def.procedures as unknown as Record<
-    string,
-    { _def: { type: string } }
-  >
-  const paths = Object.keys(procedures)
+  const procedures = new Map(
+    Object.entries<unknown>(trpcRouter._def.procedures),
+  )
+  const paths = [...procedures.keys()]
+  const isQuery = (path: string) => {
+    const procedure = procedures.get(path)
+    return (
+      typeof procedure === 'function' &&
+      '_def' in procedure &&
+      typeof procedure._def === 'object' &&
+      procedure._def !== null &&
+      'type' in procedure._def &&
+      procedure._def.type === 'query'
+    )
+  }
 
   it('covers every router that owns Brews', () => {
     const owners = new Set(
@@ -446,7 +456,7 @@ describe('the enumeration itself', () => {
       // Every query, whatever its name; mutations are checked elsewhere.
       const reads = paths
         .filter((path) => path.startsWith(`${method}.`))
-        .filter((path) => procedures[path]._def.type === 'query')
+        .filter(isQuery)
 
       expect(
         reads.filter(
@@ -466,7 +476,8 @@ describe.each(methods)('%s writes', (method) => {
     const filledIn = await asUser[method].getById(readableId(method))
 
     await expect(
-      asUser[method].update({ ...filledIn, id: sealedId(method) } as never),
+      // @ts-expect-error -- a read Brew sent back as a save, the way a client would
+      asUser[method].update({ ...filledIn, id: sealedId(method) }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 
@@ -478,10 +489,11 @@ describe.each(methods)('%s writes', (method) => {
 
     await asUser[method].update({
       ...before,
+      // @ts-expect-error -- timestamps are not part of the input; the server must drop them
       createdAt: forged,
       updatedAt: forged,
       sealedAt: forged,
-    } as never)
+    })
 
     const after = await asUser[method].getById(readableId(method))
     expect(after.createdAt).toEqual(before.createdAt)

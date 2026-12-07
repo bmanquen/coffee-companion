@@ -43,13 +43,13 @@ describe('useFieldRequired', () => {
 
   it('is false when the form schema accepts empty', () => {
     function Harness() {
-      const defaultCoffee = {
+      const defaultCoffee: InsertCoffee = {
         name: 'Ethiopia',
         roasterId: '',
         roastLevelId: '',
         notes: null,
         isActive: false,
-      } as InsertCoffee
+      }
       const form = useAppForm({
         defaultValues: defaultCoffee,
         validators: { onChange: insertCoffeeSchema },

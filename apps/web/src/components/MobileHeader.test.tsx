@@ -14,11 +14,13 @@ function renderHeader(ui: ReactNode) {
   )
 }
 
-const authState = vi.hoisted(() => ({
-  session: null as {
-    user: { name: string; email: string; image: string | null }
-  } | null,
-}))
+const authState = vi.hoisted(
+  (): {
+    session: {
+      user: { name: string; email: string; image: string | null }
+    } | null
+  } => ({ session: null }),
+)
 const mocks = vi.hoisted(() => ({
   signInSocial: vi.fn(),
   signOut: vi.fn(async () => ({})),

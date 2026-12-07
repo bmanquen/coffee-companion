@@ -70,10 +70,10 @@ describe('AeropressBrewFeed', () => {
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Brazil Cerrado')
-      .closest('.rounded-lg') as HTMLElement
+      .closest<HTMLElement>('.rounded-lg')!
     const steepStat = within(noneCard)
       .getByText('Steep')
-      .closest('div') as HTMLElement
+      .closest<HTMLElement>('div')!
     expect(within(steepStat).getByText('-')).toBeTruthy()
   })
 })

@@ -22,7 +22,7 @@ import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
 import { useTRPC } from '@/integrations/trpc/react'
 import { track } from '@/lib/analytics'
 import { submitFormMutation } from '@/lib/form-error'
-import type { InsertPouroverBrew } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/pourover/new')({
   loader: async ({ context }) => {
@@ -96,7 +96,7 @@ function NewPouroverBrew() {
     }),
   )
 
-  const defaultBrew = {
+  const defaultBrew: z.input<typeof insertPouroverBrewSchema> = {
     coffeeId: '',
     methodId: '',
     grinderId: '',
@@ -108,12 +108,12 @@ function NewPouroverBrew() {
     waterTemp: null,
     grindSetting: '',
     notes: null,
-  } as unknown as InsertPouroverBrew
+  }
 
   const form = useAppForm({
     defaultValues: defaultBrew,
     validators: {
-      onChange: insertPouroverBrewSchema as never,
+      onChange: insertPouroverBrewSchema,
     },
     onSubmit: async ({ value }) => {
       await submitFormMutation(form, createBrew.mutateAsync, value)

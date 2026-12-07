@@ -153,7 +153,7 @@ describe('createLiveCoffeesApi', () => {
           { headers: { 'content-type': 'application/json' } },
         ),
       )
-    }) as typeof fetch
+    })
 
     const brews = await createLiveCoffeesApi().listBrews(LINTONG)
 
@@ -174,7 +174,7 @@ describe('createLiveCoffeesApi', () => {
     global.fetch = jest.fn((_url: RequestInfo | URL, init?: RequestInit) => {
       signals.push(init?.signal)
       return new Promise<Response>(() => {})
-    }) as typeof fetch
+    })
     const controller = new AbortController()
 
     void createLiveCoffeesApi()
@@ -204,7 +204,7 @@ function serve(feeds: Record<string, unknown>) {
         { headers: { 'content-type': 'application/json' } },
       ),
     )
-  }) as typeof fetch
+  })
 }
 
 describe('createLivePourOverApi', () => {
@@ -341,7 +341,7 @@ describe('createLiveFrenchPressApi', () => {
           headers: { 'content-type': 'application/json' },
         }),
       )
-    }) as typeof fetch
+    })
 
     await createLiveFrenchPressApi().create({
       coffeeId: 'coffee-1',
@@ -462,7 +462,7 @@ describe('createLiveAeroPressApi', () => {
           headers: { 'content-type': 'application/json' },
         }),
       )
-    }) as typeof fetch
+    })
 
     await createLiveAeroPressApi().create({
       coffeeId: 'coffee-1',
@@ -510,7 +510,7 @@ describe('createLiveColdBrewApi', () => {
   })
 
   it('refuses a Cold Brew with no environment and sends nothing', async () => {
-    global.fetch = jest.fn() as typeof fetch
+    global.fetch = jest.fn()
 
     await expect(
       createLiveColdBrewApi().create({
@@ -602,7 +602,7 @@ describe('createLiveColdBrewApi', () => {
           headers: { 'content-type': 'application/json' },
         }),
       )
-    }) as typeof fetch
+    })
 
     await createLiveColdBrewApi().create({
       coffeeId: 'coffee-1',

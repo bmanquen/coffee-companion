@@ -31,6 +31,7 @@ import { loadPersonDeleteConfigured } from '@/lib/person-delete-configured'
 import { authClient } from '@/lib/auth-client'
 import { useSignOut } from '@/hooks/use-sign-out'
 import { useTRPC } from '@/integrations/trpc/react'
+import { trpcErrorCode } from '@/lib/form-error'
 import type {
   CurrentGrant,
   CurrentSubscription,
@@ -117,7 +118,7 @@ function AccountContainer() {
 function deleteFailureDescription(error: unknown) {
   if (
     error instanceof Error &&
-    (error as { data?: { code?: string } }).data?.code === 'PRECONDITION_FAILED'
+    trpcErrorCode(error) === 'PRECONDITION_FAILED'
   ) {
     return error.message
   }
