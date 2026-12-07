@@ -65,8 +65,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.16",
-    "@playwright/test": "^1.65.0",
+    "@babel/core": "^7.29.17",
+    "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tanstack/devtools-vite": "^0.8.7",
@@ -77,16 +77,16 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^10.16.0",
     "jsdom": "^31.0.1",
     "pino-pretty": "13.2.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }
