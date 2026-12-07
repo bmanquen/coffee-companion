@@ -5,6 +5,7 @@ import {
   createLiveAeroPressApi,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
+  createLiveEquipmentApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
   createLivePourOverApi,
@@ -18,6 +19,7 @@ import { theme } from './ui/theme'
 import { idleCoffeesApi } from './coffees/types'
 import { idleEspressoApi } from './espresso/types'
 import type { CoffeesApi } from './coffees/types'
+import type { EquipmentApi } from './equipment/types'
 import type { EspressoApi } from './espresso/types'
 import type { MethodBrewApi } from './method-brew/types'
 import type { Auth } from './auth/use-auth'
@@ -62,6 +64,7 @@ function Live({
   const liveFrenchPress = useMemo(() => createLiveFrenchPressApi(), [])
   const liveAeroPress = useMemo(() => createLiveAeroPressApi(), [])
   const liveColdBrew = useMemo(() => createLiveColdBrewApi(), [])
+  const liveEquipment = useMemo(() => createLiveEquipmentApi(), [])
   useEffect(() => {
     logApiBaseUrl(apiBaseUrl(), API_URL_DEV_TAG)
   }, [])
@@ -74,6 +77,7 @@ function Live({
       frenchPress={liveFrenchPress}
       aeroPress={liveAeroPress}
       coldBrew={liveColdBrew}
+      equipment={liveEquipment}
     />
   )
 }
@@ -86,6 +90,7 @@ function Shell({
   frenchPress,
   aeroPress,
   coldBrew,
+  equipment,
 }: {
   auth: Auth
   espresso: EspressoApi
@@ -94,6 +99,7 @@ function Shell({
   frenchPress?: MethodBrewApi
   aeroPress?: MethodBrewApi
   coldBrew?: MethodBrewApi
+  equipment?: EquipmentApi
 }) {
   return (
     <>
@@ -112,6 +118,7 @@ function Shell({
           frenchPress={frenchPress}
           aeroPress={aeroPress}
           coldBrew={coldBrew}
+          equipment={equipment}
           signOutError={auth.error?.title ?? null}
           onSignOut={() => {
             void auth.signOut()

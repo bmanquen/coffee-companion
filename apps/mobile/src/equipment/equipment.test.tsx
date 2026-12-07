@@ -1,0 +1,353 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native'
+import { SignedInHome } from '../auth/SignedInHome'
+import { TRY_AGAIN } from '../espresso/copy'
+import { idleEspressoApi } from '../espresso/types'
+import { writeHostTreeArtifacts } from '../test/host-tree'
+import {
+  fieldTestId,
+  selectAddTestId,
+  selectSearchTestId,
+  selectTriggerTestId,
+  selectValueTestId,
+} from '../ui/fields'
+import {
+  CANCEL,
+  ENTER_A_BRAND,
+  ENTER_A_NAME,
+  EQUIPMENT_CONFIRM_DELETE_TEST_ID,
+  EQUIPMENT_DELETE_TEST_ID,
+  EQUIPMENT_FORM_ERROR_TEST_ID,
+  EQUIPMENT_FORM_TEST_ID,
+  EQUIPMENT_LIST_TEST_ID,
+  EQUIPMENT_SAVE_TEST_ID,
+  ERROR_LOAD_PLAN,
+  GEAR,
+  GEAR_ROW_TEST_ID_PREFIX,
+  LABEL_BRAND,
+  LABEL_NAME,
+  LABEL_TYPE,
+  SELECT_A_TYPE,
+  TAB_EQUIPMENT_TEST_ID,
+} from './copy'
+import type { PlanId } from '@coffee-companion/api/lib/plan'
+import type { EspressoApi } from '../espresso/types'
+import type { Equipment, EquipmentApi } from './types'
+
+const EQUIPMENT: Equipment = {
+  grinders: [{ id: 'grinder-niche', name: 'Zero', brand: 'Niche' }],
+  devices: [
+    {
+      id: 'device-v60',
+      name: 'V60 02',
+      brand: 'Hario',
+      typeId: 'type-pour-over',
+      typeName: 'Pour Over',
+    },
+    {
+      id: 'device-linea',
+      name: 'Linea Mini',
+      brand: 'La Marzocco',
+      typeId: 'type-espresso',
+      typeName: 'Espresso',
+    },
+  ],
+}
+
+const TYPES = [
+  { id: 'type-espresso', name: 'Espresso' },
+  { id: 'type-pour-over', name: 'Pour Over' },
+]
+
+function fakeApi(overrides: Partial<EquipmentApi> = {}, plan: PlanId = 'free') {
+  const api: EquipmentApi = {
+    list: jest.fn(() => Promise.resolve(EQUIPMENT)),
+    plan: jest.fn(() => Promise.resolve(plan)),
+    deviceTypes: jest.fn(() => Promise.resolve(TYPES)),
+    addDeviceType: jest.fn((name: string) =>
+      Promise.resolve({ id: `type-${name}`, name }),
+    ),
+    save: jest.fn(() => Promise.resolve()),
+    brewCount: jest.fn(() => Promise.resolve(3)),
+    remove: jest.fn(() => Promise.resolve()),
+    ...overrides,
+  }
+  return api
+}
+
+async function openEquipment(
+  api: EquipmentApi,
+  espresso: EspressoApi = idleEspressoApi,
+) {
+  const view = await render(
+    <SignedInHome
+      name="Ada Lovelace"
+      userId="user-ada"
+      onSignOut={() => {}}
+      espresso={espresso}
+      equipment={api}
+    />,
+  )
+  await fireEvent.press(screen.getByTestId(TAB_EQUIPMENT_TEST_ID))
+  await screen.findByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-linea`)
+  return view
+}
+
+const type = (label: string, text: string) =>
+  fireEvent.changeText(screen.getByTestId(fieldTestId(label)), text)
+
+describe('Equipment tab', () => {
+  it("lists grinders and brewing devices, and says Free's limit in place of Add once it is reached", async () => {
+    const view = await openEquipment(fakeApi())
+
+    expect(screen.getByTestId(EQUIPMENT_LIST_TEST_ID)).toBeTruthy()
+    expect(screen.getByText('Niche Zero')).toBeTruthy()
+    expect(screen.getByText('Hario V60 02')).toBeTruthy()
+    expect(screen.getByText('Pour Over')).toBeTruthy()
+    expect(screen.getByText('La Marzocco Linea Mini')).toBeTruthy()
+    expect(
+      await screen.findByText('Free holds 1 Grinder. Subscribe to add more.'),
+    ).toBeTruthy()
+    expect(screen.queryByTestId(GEAR.grinder.addTestId)).toBeNull()
+    expect(screen.getByTestId(GEAR.device.addTestId)).toBeTruthy()
+    writeHostTreeArtifacts(view)
+  })
+
+  it('offers Add on a Plan without limits', async () => {
+    await openEquipment(fakeApi({}, 'pro'))
+
+    expect(await screen.findByTestId(GEAR.grinder.addTestId)).toBeTruthy()
+    expect(screen.queryByText(/holds/)).toBeNull()
+  })
+
+  it('adds a brewing device of a new type, and the brew forms see it', async () => {
+    const api = fakeApi()
+    const espresso: EspressoApi = {
+      ...idleEspressoApi,
+      load: jest.fn(idleEspressoApi.load),
+    }
+    await openEquipment(api, espresso)
+    const espressoLoads = jest.mocked(espresso.load).mock.calls.length
+    const listReads = jest.mocked(api.list).mock.calls.length
+
+    await fireEvent.press(screen.getByTestId(GEAR.device.addTestId))
+    expect(await screen.findByText(GEAR.device.add)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+    expect(screen.getByText(ENTER_A_NAME)).toBeTruthy()
+    expect(screen.getByText(ENTER_A_BRAND)).toBeTruthy()
+    expect(screen.getByText(SELECT_A_TYPE)).toBeTruthy()
+    expect(api.save).not.toHaveBeenCalled()
+
+    await type(LABEL_NAME, ' Chemex 6-cup ')
+    await type(LABEL_BRAND, 'Chemex')
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(selectTriggerTestId(LABEL_TYPE)).props
+          .accessibilityState?.disabled,
+      ).toBeFalsy(),
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId(LABEL_TYPE)))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId(LABEL_TYPE)),
+      'Siphon',
+    )
+    await fireEvent.press(screen.getByTestId(selectAddTestId(LABEL_TYPE)))
+    expect(
+      (await screen.findByTestId(selectValueTestId(LABEL_TYPE))).props.children,
+    ).toBe('Siphon')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    await screen.findByTestId(EQUIPMENT_LIST_TEST_ID)
+    expect(api.addDeviceType).toHaveBeenCalledWith('Siphon')
+    expect(api.save).toHaveBeenCalledWith({
+      kind: 'device',
+      name: 'Chemex 6-cup',
+      brand: 'Chemex',
+      typeId: 'type-Siphon',
+    })
+    await waitFor(() =>
+      expect(jest.mocked(api.list).mock.calls.length).toBeGreaterThan(
+        listReads,
+      ),
+    )
+    await fireEvent.press(screen.getByTestId('tab-espresso'))
+    await waitFor(() =>
+      expect(jest.mocked(espresso.load).mock.calls.length).toBeGreaterThan(
+        espressoLoads,
+      ),
+    )
+  })
+
+  it('renames a grinder, keeping its id', async () => {
+    const api = fakeApi()
+    await openEquipment(api)
+
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+    )
+    expect(await screen.findByText(GEAR.grinder.edit)).toBeTruthy()
+    expect(screen.getByTestId(fieldTestId(LABEL_NAME)).props.value).toBe('Zero')
+    expect(screen.queryByTestId(selectTriggerTestId(LABEL_TYPE))).toBeNull()
+    await type(LABEL_NAME, 'Zero (Black)')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    await screen.findByTestId(EQUIPMENT_LIST_TEST_ID)
+    expect(api.save).toHaveBeenCalledWith({
+      kind: 'grinder',
+      id: 'grinder-niche',
+      name: 'Zero (Black)',
+      brand: 'Niche',
+    })
+  })
+
+  it("shows the server's refusal and keeps the form", async () => {
+    const conflict = Object.assign(
+      new Error('A brewing device with this name already exists'),
+      { data: { code: 'CONFLICT' } },
+    )
+    const api = fakeApi({ save: jest.fn(() => Promise.reject(conflict)) })
+    await openEquipment(api)
+
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-v60`),
+    )
+    expect(
+      (await screen.findByTestId(selectValueTestId(LABEL_TYPE))).props.children,
+    ).toBe('Pour Over')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    expect(
+      (await screen.findByTestId(EQUIPMENT_FORM_ERROR_TEST_ID)).props.children,
+    ).toBe('A brewing device with this name already exists')
+    expect(screen.getByTestId(EQUIPMENT_FORM_TEST_ID)).toBeTruthy()
+  })
+
+  it('says how many brews a delete takes with it before deleting', async () => {
+    const api = fakeApi()
+    await openEquipment(api)
+
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+    )
+    await fireEvent.press(await screen.findByTestId(EQUIPMENT_DELETE_TEST_ID))
+    expect(
+      await screen.findByText(
+        'Are you sure you want to delete "Zero"? This also permanently deletes 3 brews made with it, including any you marked as dialed in. This cannot be undone.',
+      ),
+    ).toBeTruthy()
+    expect(api.brewCount).toHaveBeenCalledWith('grinder', 'grinder-niche')
+
+    await fireEvent.press(screen.getByText(CANCEL))
+    expect(screen.queryByTestId(EQUIPMENT_CONFIRM_DELETE_TEST_ID)).toBeNull()
+    expect(api.remove).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_DELETE_TEST_ID))
+    const confirm = await screen.findByTestId(EQUIPMENT_CONFIRM_DELETE_TEST_ID)
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Delete grinder and 3 brews' }),
+      ).toBeTruthy(),
+    )
+    await fireEvent.press(confirm)
+
+    await screen.findByTestId(EQUIPMENT_LIST_TEST_ID)
+    expect(api.remove).toHaveBeenCalledWith('grinder', 'grinder-niche')
+  })
+
+  it('drops the last count while a reopened confirmation counts again', async () => {
+    const api = fakeApi()
+    await openEquipment(api)
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+    )
+    await fireEvent.press(await screen.findByTestId(EQUIPMENT_DELETE_TEST_ID))
+    await screen.findByRole('button', { name: 'Delete grinder and 3 brews' })
+    await fireEvent.press(screen.getByText(CANCEL))
+
+    jest.mocked(api.brewCount).mockReturnValue(new Promise(() => {}))
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_DELETE_TEST_ID))
+
+    expect(
+      await screen.findByText(
+        'Are you sure you want to delete "Zero"? This also permanently deletes every brew made with it, including any you marked as dialed in. This cannot be undone.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()
+  })
+
+  it("keeps the confirmation open with the server's refusal when a delete fails", async () => {
+    const refusal = Object.assign(new Error('Grinder not found'), {
+      data: { code: 'NOT_FOUND' },
+    })
+    const api = fakeApi({ remove: jest.fn(() => Promise.reject(refusal)) })
+    await openEquipment(api)
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+    )
+    await fireEvent.press(await screen.findByTestId(EQUIPMENT_DELETE_TEST_ID))
+    await fireEvent.press(
+      await screen.findByTestId(EQUIPMENT_CONFIRM_DELETE_TEST_ID),
+    )
+
+    expect(
+      (await screen.findByTestId(EQUIPMENT_FORM_ERROR_TEST_ID)).props.children,
+    ).toBe('Grinder not found')
+    expect(screen.getByTestId(EQUIPMENT_CONFIRM_DELETE_TEST_ID)).toBeTruthy()
+    expect(screen.queryByTestId(EQUIPMENT_LIST_TEST_ID)).toBeNull()
+  })
+
+  it('does not count the brews of gear it has just deleted', async () => {
+    const api = fakeApi()
+    await openEquipment(api)
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+    )
+    await fireEvent.press(await screen.findByTestId(EQUIPMENT_DELETE_TEST_ID))
+    await screen.findByRole('button', { name: 'Delete grinder and 3 brews' })
+
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_CONFIRM_DELETE_TEST_ID))
+    await screen.findByTestId(EQUIPMENT_LIST_TEST_ID)
+
+    expect(api.brewCount).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers no Add until the Plan is known, and retries a failed Plan read', async () => {
+    const plan = jest
+      .fn<Promise<PlanId>, []>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue('pro')
+    await openEquipment(fakeApi({ plan }))
+
+    expect(await screen.findByText(ERROR_LOAD_PLAN)).toBeTruthy()
+    expect(screen.queryByTestId(GEAR.grinder.addTestId)).toBeNull()
+    expect(screen.queryByTestId(GEAR.device.addTestId)).toBeNull()
+
+    await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
+
+    expect(await screen.findByTestId(GEAR.grinder.addTestId)).toBeTruthy()
+    expect(screen.getByTestId(GEAR.device.addTestId)).toBeTruthy()
+    expect(screen.queryByText(ERROR_LOAD_PLAN)).toBeNull()
+  })
+
+  it('warns without a number when the brew count cannot be read', async () => {
+    const api = fakeApi({
+      brewCount: jest.fn(() => Promise.reject(new Error('offline'))),
+    })
+    await openEquipment(api)
+
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-linea`),
+    )
+    await fireEvent.press(await screen.findByTestId(EQUIPMENT_DELETE_TEST_ID))
+    expect(
+      await screen.findByText(
+        'Are you sure you want to delete "Linea Mini"? This also permanently deletes every brew made with it, including any you marked as dialed in. This cannot be undone.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()
+  })
+})
