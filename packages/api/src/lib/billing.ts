@@ -11,9 +11,9 @@ import type { BillingPeriod, PlanId, PlanPrice } from './plan'
 // The Plans a customer can hand over money for. Free is sellable in the
 // catalogue's sense — it has a call to action — but nothing is charged for it,
 // so it carries no price.
-const purchasable = (Object.keys(sellable) as Array<PlanId>).filter(
-  (planId) => sellable[planId] && planId !== 'free',
-)
+const purchasable = Object.keys(sellable)
+  .filter((planId): planId is PlanId => planId in sellable)
+  .filter((planId) => sellable[planId] && planId !== 'free')
 
 // STRIPE_PRICE_PRO_MONTHLY, STRIPE_PRICE_PRO_PLUS_ANNUAL, and so on. Derived
 // rather than listed so making a Plan sellable needs no change here.
@@ -79,7 +79,7 @@ export function billingConfig(): BillingConfig | null {
     // The version webhook events arrive in is a separate thing, set on the
     // endpoint — see docs/runbooks/stripe-managed-payments.md.
     client: new Stripe(secretKey),
-    webhookSecret: webhookSecret as string,
+    webhookSecret: webhookSecret ?? '',
     plans,
   }
 }

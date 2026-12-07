@@ -48,7 +48,7 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
         pageParam: EspressoShotCursor | undefined
         signal: AbortSignal
       }) => api.listShots(pageParam, signal),
-      initialPageParam: undefined as EspressoShotCursor | undefined,
+      initialPageParam: undefined,
       getNextPageParam: (lastPage: ShotPage) =>
         lastPage.nextCursor ?? undefined,
     }),

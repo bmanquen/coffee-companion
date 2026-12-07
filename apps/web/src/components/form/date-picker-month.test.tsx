@@ -67,9 +67,11 @@ function dateInNextMonth(day: number): Date {
   return new Date(today.getFullYear(), today.getMonth() + 1, day)
 }
 
+const noRoastDate: { roastDate: string | null } = { roastDate: null }
+
 function Harness() {
   const form = useAppForm({
-    defaultValues: { roastDate: null as string | null },
+    defaultValues: noRoastDate,
   })
   return (
     <form.AppField name="roastDate">

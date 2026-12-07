@@ -12,7 +12,7 @@ export type SentryUser = {
   id?: string | number
   email?: string
   username?: string
-  ip_address?: string
+  ip_address?: string | null
 }
 
 export type SentryRequest = {
@@ -25,7 +25,7 @@ export type SentryEventLike = {
   user?: SentryUser
   request?: SentryRequest
   extra?: Record<string, unknown>
-  exception?: { values?: Array<{ type?: string }> }
+  exception?: { values?: Array<{ type?: string; value?: string }> }
 }
 
 export function trimSetting(value: string | undefined): string | undefined {
@@ -131,16 +131,16 @@ export function sentryUserFrom(
 // controller once a batch's stream is drained, and WebKit reports that teardown
 // as an unhandled `AbortError: Fetch is aborted` after the request already
 // returned 200 — noise, and never actionable.
-export function isAbortEvent<T>(event: T): boolean {
-  const values = (event as T & SentryEventLike).exception?.values
+export function isAbortEvent(event: SentryEventLike): boolean {
+  const values = event.exception?.values
   if (!values?.length) return false
   return values.every((value) => value.type === 'AbortError')
 }
 
 // Sentry attaches cookies, bodies, and emails unless we strip them —
 // easy to drop.
-export function scrubSentryEvent<T>(event: T): T {
-  const next = event as T & SentryEventLike
+export function scrubSentryEvent<T extends SentryEventLike>(event: T): T {
+  const next: SentryEventLike = event
 
   if (next.user) {
     next.user = next.user.id != null ? { id: next.user.id } : undefined
@@ -190,7 +190,13 @@ export function scrubSentrySpan<T extends { attributes?: object }>(span: T): T {
 }
 
 function scrubRecord(record: Record<string, unknown>): Record<string, unknown> {
-  return scrubValue(record, new WeakSet()) as Record<string, unknown>
+  const seen = new WeakSet<object>([record])
+  return Object.fromEntries(
+    Object.entries(record).map(([key, item]) => [
+      key,
+      SENSITIVE_KEY.test(key) ? '[Filtered]' : scrubValue(item, seen, 1),
+    ]),
+  )
 }
 
 const MAX_SCRUB_DEPTH = 10

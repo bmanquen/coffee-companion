@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import BottomNav from './BottomNav'
 import type { ReactNode } from 'react'
 
-const authState = vi.hoisted(() => ({
-  session: null as { user: { name: string; image: string | null } } | null,
-}))
+const authState = vi.hoisted(
+  (): { session: { user: { name: string; image: string | null } } | null } => ({
+    session: null,
+  }),
+)
 
 vi.mock('@/lib/auth-client', () => ({
   authClient: {

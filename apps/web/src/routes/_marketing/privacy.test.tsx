@@ -9,7 +9,9 @@ import { PrivacyPage } from './privacy'
 
 // jsdom textContent concatenates adjacent blocks without spaces.
 function regionPlainText(element: HTMLElement): string {
-  const clone = element.cloneNode(true) as HTMLElement
+  const clone = element.cloneNode(true)
+  if (!(clone instanceof HTMLElement))
+    throw new Error('clone is not an element')
   for (const el of clone.querySelectorAll('*')) {
     el.insertAdjacentText('beforebegin', ' ')
     el.insertAdjacentText('afterend', ' ')

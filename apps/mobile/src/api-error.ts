@@ -1,4 +1,15 @@
-type TrpcShapedError = Error & { data?: { code?: unknown } }
+function trpcCodeOf(error: unknown): unknown {
+  if (
+    error instanceof Error &&
+    'data' in error &&
+    typeof error.data === 'object' &&
+    error.data !== null &&
+    'code' in error.data
+  ) {
+    return error.data.code
+  }
+  return undefined
+}
 
 export const TRPC_FORBIDDEN = 'FORBIDDEN'
 export const TRPC_NOT_FOUND = 'NOT_FOUND'
@@ -15,7 +26,7 @@ const USER_FACING_TRPC_CODES = new Set([
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (!(error instanceof Error) || !error.message) return fallback
-  const code = (error as TrpcShapedError).data?.code
+  const code = trpcCodeOf(error)
   if (typeof code !== 'string' || !USER_FACING_TRPC_CODES.has(code)) {
     return fallback
   }
@@ -25,6 +36,6 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
 // The API answers a refusal with a tRPC code before it saves anything; a lost
 // response, or a server error, may have come after the save committed.
 export function mayHaveCommitted(error: unknown): boolean {
-  const code = (error as TrpcShapedError | null)?.data?.code
+  const code = trpcCodeOf(error)
   return typeof code !== 'string' || code === 'INTERNAL_SERVER_ERROR'
 }

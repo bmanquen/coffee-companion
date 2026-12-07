@@ -158,7 +158,7 @@ test('a Free user can export Sealed Brews in full', async ({ page }) => {
   const path = await download.path()
   if (!path) throw new Error('export download wrote no file')
 
-  const exported = JSON.parse(readFileSync(path, 'utf8')) as {
+  const exported: {
     brews: {
       espresso: Array<{
         coffee: { name: string }
@@ -166,7 +166,7 @@ test('a Free user can export Sealed Brews in full', async ({ page }) => {
         dose: string | null
       }>
     }
-  }
+  } = JSON.parse(readFileSync(path, 'utf8'))
   const sealed = exported.brews.espresso.find(
     (brew) => brew.coffee.name === OFF_SHELF_DIALED_IN_COFFEE.name,
   )

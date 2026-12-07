@@ -147,13 +147,14 @@ describe('TextField', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     })
     await act(async () => {
+      // @ts-expect-error -- only the onServer map matters to this field
       setErrorMap?.({
         onServer: {
           fields: {
             name: 'A coffee with this name already exists for this roaster',
           },
         },
-      } as never)
+      })
     })
     const input = screen.getByRole('textbox', { name: 'Name' })
     expect(
@@ -205,13 +206,13 @@ describe('TextField', () => {
 
   it('leaves optional fields unmarked even when the form has a schema', () => {
     function OptionalHarness() {
-      const defaultCoffee = {
+      const defaultCoffee: InsertCoffee = {
         name: 'Ethiopia',
         roasterId: '',
         roastLevelId: '',
         notes: null,
         isActive: false,
-      } as InsertCoffee
+      }
       const form = useAppForm({
         defaultValues: defaultCoffee,
         validators: { onChange: insertCoffeeSchema },

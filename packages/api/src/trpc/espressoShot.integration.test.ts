@@ -413,11 +413,11 @@ describe('espressoShot.update', () => {
 
   it('keeps timestamps server-owned so a create or edit cannot move the shot', async () => {
     const backdated = new Date('2020-01-01T00:00:00Z')
-    const timestamps = {
+    const timestamps: object = {
       createdAt: backdated,
       updatedAt: backdated,
       sealedAt: backdated,
-    } as object
+    }
     const created = await asA.espressoShot.create({
       coffeeId: coffeeAId,
       grinderId,
@@ -1670,7 +1670,8 @@ describe('espressoShot.getRecent', () => {
 
   it('rejects an offset from a client that predates cursors', async () => {
     await expect(
-      asA.espressoShot.getRecent({ limit: 2, offset: 20 } as never),
+      // @ts-expect-error -- offset is the retired pagination input
+      asA.espressoShot.getRecent({ limit: 2, offset: 20 }),
     ).rejects.toMatchObject({ code: TRPC_BAD_REQUEST })
   })
 

@@ -142,7 +142,7 @@ const deliver = async (event: unknown, signedWith?: string) => {
         'content-type': 'application/json',
         'stripe-signature': Stripe.webhooks.generateTestHeaderString({
           payload,
-          secret: signedWith ?? (process.env.STRIPE_WEBHOOK_SECRET as string),
+          secret: signedWith ?? process.env.STRIPE_WEBHOOK_SECRET ?? '',
         }),
       },
       body: payload,

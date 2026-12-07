@@ -14,11 +14,13 @@ export function SteepMinutesInput({
   onChange,
   onBlur,
 }: {
-  value: number | null
+  value: number | string | null
   onChange: (minutes: number | null) => void
   onBlur: () => void
 }) {
-  const { hours, minutes } = fromSeconds(value == null ? null : value * 60)
+  const { hours, minutes } = fromSeconds(
+    value === null || value === '' ? null : Number(value) * 60,
+  )
   const setSteep = (h: string, m: string) => {
     const seconds = toSeconds(h, m, '')
     onChange(seconds == null ? null : seconds / 60)

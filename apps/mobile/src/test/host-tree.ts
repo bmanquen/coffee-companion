@@ -67,26 +67,22 @@ export function formatHostTree(
   }
   ancestors.push(node)
 
-  const element = node as {
-    type?: unknown
-    props?: Record<string, unknown>
-    children?: unknown
-  }
+  const props: Record<string, unknown> =
+    'props' in node && typeof node.props === 'object' ? { ...node.props } : {}
+  const type = 'type' in node ? node.type : undefined
+  const children = 'children' in node ? node.children : undefined
   const role =
-    typeof element.props?.accessibilityRole === 'string'
-      ? element.props.accessibilityRole
-      : String(element.type ?? 'node')
+    typeof props.accessibilityRole === 'string'
+      ? props.accessibilityRole
+      : String(type ?? 'node')
   const name =
-    typeof element.props?.accessibilityLabel === 'string'
-      ? element.props.accessibilityLabel
-      : ''
-  const testId =
-    typeof element.props?.testID === 'string' ? element.props.testID : ''
+    typeof props.accessibilityLabel === 'string' ? props.accessibilityLabel : ''
+  const testId = typeof props.testID === 'string' ? props.testID : ''
   const extras = [name ? `"${name}"` : '', testId ? `testID=${testId}` : '']
     .filter(Boolean)
     .join(' ')
   const line = `${' '.repeat(indent)}${role}${extras ? ` ${extras}` : ''}\n`
-  const body = formatHostTree(element.children, indent + 2, ancestors)
+  const body = formatHostTree(children, indent + 2, ancestors)
   ancestors.pop()
   return line + body
 }

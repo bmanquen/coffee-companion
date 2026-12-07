@@ -81,20 +81,22 @@ async function appleFixture() {
 
 async function signInGoogle(email: string, accountId: string) {
   const context = await auth.$context
-  return handleOAuthUserInfo({ context } as unknown as Parameters<
-    typeof handleOAuthUserInfo
-  >[0], {
-    userInfo: {
-      id: accountId,
-      email,
-      emailVerified: true,
-      name: 'Google User',
+  return handleOAuthUserInfo(
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a full endpoint context is not needed; handleOAuthUserInfo reads only context
+    { context } as unknown as Parameters<typeof handleOAuthUserInfo>[0],
+    {
+      userInfo: {
+        id: accountId,
+        email,
+        emailVerified: true,
+        name: 'Google User',
+      },
+      account: {
+        providerId: 'google',
+        accountId,
+      },
     },
-    account: {
-      providerId: 'google',
-      accountId,
-    },
-  })
+  )
 }
 
 async function withGoogleSocial(
@@ -119,11 +121,11 @@ async function withGoogleSocial(
     const info = await methods.getUserInfo(token)
     return info?.user ? { ...info, data: { sub: info.user.id } } : info
   }
-  const providers = ctx.socialProviders as Array<{
+  const providers: Array<{
     id: string
     options?: { verifyIdToken?: typeof methods.verifyIdToken }
     getUserInfo?: typeof methods.getUserInfo
-  }>
+  }> = ctx.socialProviders
   const google = providers.find((item) => item.id === 'google')
   if (google) {
     const saved = {
@@ -457,7 +459,7 @@ describe('Google account linking', () => {
       async () => {
         const response = await postSocialSignIn(email)
         expect(response.ok).toBe(true)
-        const body = (await response.json()) as { user?: { id?: string } }
+        const body: { user?: { id?: string } } = await response.json()
         if (body.user?.id) remember(body.user.id)
       },
     )
@@ -521,7 +523,7 @@ describe('Google account linking', () => {
       async () => {
         const response = await postSocialSignIn(email)
         expect(response.ok).toBe(true)
-        const body = (await response.json()) as { user?: { id?: string } }
+        const body: { user?: { id?: string } } = await response.json()
         if (body.user?.id) remember(body.user.id)
       },
     )
@@ -613,7 +615,7 @@ describe('Google account linking', () => {
       async () => {
         const response = await postSocialSignIn(email, realToken)
         expect(response.ok).toBe(true)
-        const body = (await response.json()) as { user?: { id?: string } }
+        const body: { user?: { id?: string } } = await response.json()
         if (body.user?.id) remember(body.user.id)
       },
     )

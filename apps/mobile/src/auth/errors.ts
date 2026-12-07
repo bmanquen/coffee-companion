@@ -51,7 +51,7 @@ export function isSignInConflictCode(
 ): code is (typeof SIGN_IN_CONFLICT_CODES)[number] {
   return (
     code !== null &&
-    (SIGN_IN_CONFLICT_CODES as ReadonlyArray<string>).includes(code)
+    SIGN_IN_CONFLICT_CODES.some((conflict) => conflict === code)
   )
 }
 

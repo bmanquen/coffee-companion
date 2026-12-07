@@ -33,9 +33,14 @@ export function hasE2EAuthHeader(headers: HeadersInit | undefined): boolean {
 export function authResponseSessionSummary(body: unknown): string {
   if (body == null) return 'null'
   if (typeof body !== 'object') return 'non-object'
-  const user = (body as { user?: { id?: unknown } | null }).user
+  const user = 'user' in body ? body.user : undefined
   if (user == null) return 'user=null'
-  if (typeof user === 'object' && typeof user.id === 'string' && user.id) {
+  if (
+    typeof user === 'object' &&
+    'id' in user &&
+    typeof user.id === 'string' &&
+    user.id
+  ) {
     // Ordinary ids are PII in a shared log; E2E personas are the allow-list.
     return E2E_PERSONA_IDS.has(user.id) ? `user=${user.id}` : 'user=present'
   }

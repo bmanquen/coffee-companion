@@ -6,7 +6,7 @@ export const GOOGLE_PROVIDER_ID = 'google'
 export const accountLinking = {
   enabled: true,
   requireLocalEmailVerified: true,
-  trustedProviders: [] as Array<string>,
+  trustedProviders: new Array<string>(),
 }
 
 export const accountOptions = {

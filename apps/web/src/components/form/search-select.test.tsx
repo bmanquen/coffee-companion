@@ -80,6 +80,8 @@ function Harness({
   )
 }
 
+const noProcess: { processId: string | null } = { processId: null }
+
 describe('SearchSelect', () => {
   it('shows the placeholder when nothing is selected', () => {
     render(<Harness />)
@@ -414,7 +416,7 @@ describe('SearchSelect', () => {
     function OptionalHarness() {
       const schema = z.object({ processId: z.string().nullable() })
       const form = useAppForm({
-        defaultValues: { processId: null as string | null },
+        defaultValues: noProcess,
         validators: { onChange: schema },
       })
       return (

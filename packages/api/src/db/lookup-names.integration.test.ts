@@ -94,11 +94,14 @@ function rowFor(
 
 type LookupRow = { id: string; name: string; userId: string | null }
 
+/* eslint-disable @typescript-eslint/consistent-type-assertions -- the row's columns depend on which lookup table it is, so Drizzle cannot type it */
 function insert(lookup: Lookup, row: Record<string, unknown>) {
-  return db.insert(lookup.table).values(row as never).returning() as Promise<
-    Array<LookupRow>
-  >
+  return db
+    .insert(lookup.table)
+    .values(row as never)
+    .returning() as Promise<Array<LookupRow>>
 }
+/* eslint-enable @typescript-eslint/consistent-type-assertions */
 
 describe.each(lookupTables())('$sqlName names', (lookup) => {
   it('refuses a second shared default of the same name, ignoring case', async () => {
@@ -116,6 +119,7 @@ describe.each(lookupTables())('$sqlName names', (lookup) => {
     await insert(lookup, rowFor(lookup, saved, null, parentId))
     const ignored = await db
       .insert(lookup.table)
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row's columns depend on which lookup table it is, so Drizzle cannot type it
       .values(rowFor(lookup, saved.toLowerCase(), null, parentId) as never)
       .onConflictDoNothing()
       .returning()

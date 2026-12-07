@@ -57,8 +57,16 @@ describe('select sheet on Android', () => {
       await act(async () => {
         for (const [event, handler] of keyboardListeners.mock.calls) {
           if (event !== 'keyboardDidShow') continue
-          ;(handler as (e: unknown) => void)({
+          handler({
             duration: 0,
+            easing: 'keyboard',
+            isEventFromThisApp: true,
+            startCoordinates: {
+              screenX: 0,
+              screenY: 800,
+              width: 390,
+              height: 0,
+            },
             endCoordinates: {
               screenX: 0,
               screenY: 500,

@@ -161,7 +161,10 @@ function Home({
         value={method}
         options={[...BREW_METHODS]}
         placeholder={LABEL_BREW_METHOD}
-        onChange={(id) => setMethod(id as MobileBrewMethod)}
+        onChange={(id) => {
+          const picked = BREW_METHODS.find((option) => option.id === id)
+          if (picked) setMethod(picked.id)
+        }}
       />
     </View>
   )

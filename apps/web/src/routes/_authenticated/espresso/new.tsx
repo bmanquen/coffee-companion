@@ -36,7 +36,7 @@ import {
   trpcErrorCode,
 } from '@/lib/form-error'
 import type { PrefillKeep } from '@coffee-companion/brew-display'
-import type { InsertEspressoShot } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/espresso/new')({
   loader: async ({ context }) => {
@@ -53,19 +53,21 @@ export const Route = createFileRoute('/_authenticated/espresso/new')({
   component: NewEspressoShot,
 })
 
+type ShotDraft = z.input<typeof insertEspressoShotSchema>
+
 const PREFILL_FAILED =
   "We couldn't load this coffee's last shot. Enter it yourself, or try again."
 
 // An emptied Notes field holds '' where an untouched one holds null; both
 // mean no notes, and are sent and fingerprinted as null.
-function withBlankNotesAsNull(value: InsertEspressoShot): InsertEspressoShot {
+function withBlankNotesAsNull(value: ShotDraft): ShotDraft {
   return { ...value, notes: value.notes || null }
 }
 
 // Matches the API's replay check, so 18 and 18.0, or 30 and 030, reuse the
 // same key.
-function draftFingerprint(value: InsertEspressoShot) {
-  const time = value.time as number | string | null
+function draftFingerprint(value: ShotDraft) {
+  const time = value.time
   return JSON.stringify({
     ...withBlankNotesAsNull(value),
     dose: normalizeDecimal(value.dose),
@@ -84,7 +86,7 @@ const RECIPE_FIELDS = new Set([
   'notes',
 ])
 
-function recipeFingerprint(value: InsertEspressoShot) {
+function recipeFingerprint(value: ShotDraft) {
   return draftFingerprint({
     ...value,
     coffeeId: '',
@@ -97,8 +99,14 @@ function recipeFingerprint(value: InsertEspressoShot) {
 // A 4xx means the API answered before inserting anything; a network failure
 // or 5xx may have come after the shot was saved.
 function rejectedBeforeSave(error: unknown) {
-  const status = (error as { data?: { httpStatus?: unknown } } | null)?.data
-    ?.httpStatus
+  const data =
+    typeof error === 'object' && error !== null && 'data' in error
+      ? error.data
+      : undefined
+  const status =
+    typeof data === 'object' && data !== null && 'httpStatus' in data
+      ? data.httpStatus
+      : undefined
   return typeof status === 'number' && status >= 400 && status < 500
 }
 
@@ -190,7 +198,7 @@ export function NewEspressoShot() {
     }),
   )
 
-  const defaultShot = {
+  const defaultShot: ShotDraft = {
     coffeeId: '',
     grinderId: '',
     brewingDeviceId: '',
@@ -200,12 +208,12 @@ export function NewEspressoShot() {
     time: null,
     grindSetting: '',
     notes: null,
-  } as unknown as InsertEspressoShot
+  }
 
   const form = useAppForm({
     defaultValues: defaultShot,
     validators: {
-      onChange: insertEspressoShotSchema as never,
+      onChange: insertEspressoShotSchema,
     },
     listeners: {
       // Editing the recipe back to a lost save's restores that save's gear
@@ -457,8 +465,13 @@ export function NewEspressoShot() {
       queryClient.getMutationCache().subscribe((event) => {
         if (event.type !== 'updated') return
         const { action } = event
-        const variables = event.mutation.state.variables as
-          { idempotencyKey?: string } | undefined
+        const { variables } = event.mutation.state
+        const savedKey =
+          typeof variables === 'object' &&
+          variables !== null &&
+          'idempotencyKey' in variables
+            ? variables.idempotencyKey
+            : undefined
         const mayHaveSaved =
           action.type === 'success' ||
           (action.type === 'error' &&
@@ -466,7 +479,7 @@ export function NewEspressoShot() {
               keyDeletedError(action.error)))
         if (
           mayHaveSaved &&
-          variables?.idempotencyKey !== ownSaveKey.current &&
+          savedKey !== ownSaveKey.current &&
           prefillCoffeeId.current &&
           !unresolvedSaves.current.get(prefillCoffeeId.current)?.size &&
           matchMutation(

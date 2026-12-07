@@ -88,10 +88,10 @@ describe('GET /api/auth/get-session', () => {
     )
 
     expect(response.status).toBe(200)
-    const body = (await response.json()) as {
+    const body: {
       user?: { id?: string }
       session?: { userId?: string }
-    }
+    } = await response.json()
     expect(body.user?.id).toBe(E2E_USER_WITH_DATA)
     expect(body.session?.userId).toBe(E2E_USER_WITH_DATA)
   })
@@ -110,7 +110,7 @@ describe('GET /api/auth/get-session', () => {
     )
 
     expect(response.status).toBe(200)
-    const body = (await response.json()) as { user?: { id?: string } }
+    const body: { user?: { id?: string } } = await response.json()
     expect(body.user?.id).toBe(E2E_USER_WITH_DATA)
   })
 })

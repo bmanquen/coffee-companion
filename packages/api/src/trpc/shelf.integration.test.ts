@@ -489,6 +489,7 @@ describe('espressoShot.getLatestUnsealed', () => {
         transaction(async (tx) => {
           const execute = tx.execute.bind(tx)
           let paused = false
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Drizzle's execute is generic over its result row; the wrapper passes it through unchanged
           tx.execute = (async (query: Parameters<typeof execute>[0]) => {
             const result = await execute(query)
             if (!paused) {

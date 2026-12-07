@@ -18,11 +18,13 @@ export function MinutesSecondsInput({
   onBlur,
 }: {
   label: string
-  value: number | null
+  value: number | string | null
   onChange: (seconds: number | null) => void
   onBlur: () => void
 }) {
-  const parts = fromSeconds(value)
+  const parts = fromSeconds(
+    value === null || value === '' ? null : Number(value),
+  )
   const empty =
     parts.hours === '' && parts.minutes === '' && parts.seconds === ''
   const minutes = empty

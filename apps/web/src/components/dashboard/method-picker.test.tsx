@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MethodPicker } from './method-picker'
 import type { ReactNode } from 'react'
-import type { DashboardMethod, MethodFeed } from './methods'
+import type { MethodFeed } from './methods'
 
 // Mock the cmdk command primitives with plain elements, as search-select.test
 // does, so this can unit-test MethodPicker's own open/close/select logic
@@ -38,13 +38,13 @@ const NOW = new Date('2026-03-01T12:00:00Z')
 
 // Only espresso has been brewed; the picker lists every method regardless, so
 // the rest fall back to "No brews yet".
-const feeds = [
+const feeds: Array<MethodFeed> = [
   {
-    method: 'espresso' as DashboardMethod,
+    method: 'espresso',
     brews: [{ createdAt: new Date('2026-02-28T12:00:00Z') }],
   },
-  { method: 'pourover' as DashboardMethod, brews: [] },
-] as unknown as Array<MethodFeed>
+  { method: 'pourover', brews: [] },
+]
 
 function renderPicker() {
   const onSelectMethod = vi.fn()

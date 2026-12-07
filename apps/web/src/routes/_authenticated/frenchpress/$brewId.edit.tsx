@@ -20,7 +20,7 @@ import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
-import type { InsertFrenchpressBrew } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
 
 export const Route = createFileRoute(
   '/_authenticated/frenchpress/$brewId/edit',
@@ -102,7 +102,7 @@ function EditFrenchpressBrew() {
     }),
   )
 
-  const defaultBrew = {
+  const defaultBrew: z.input<typeof insertFrenchpressBrewSchema> = {
     coffeeId: brew.coffeeId,
     methodId: brew.methodId ?? '',
     // Blank on a Sealed Brew: its equipment is withheld along with the rest.
@@ -115,12 +115,12 @@ function EditFrenchpressBrew() {
     waterTemp: brew.waterTemp,
     grindSetting: brew.grindSetting ?? '',
     notes: brew.notes,
-  } as unknown as InsertFrenchpressBrew
+  }
 
   const form = useAppForm({
     defaultValues: defaultBrew,
     validators: {
-      onChange: insertFrenchpressBrewSchema as never,
+      onChange: insertFrenchpressBrewSchema,
     },
     onSubmit: async ({ value }) => {
       await submitFormMutation(form, updateBrew.mutateAsync, {

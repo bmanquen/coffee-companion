@@ -180,7 +180,8 @@ describe('EditColdBrewBrew form', () => {
     // another brew would show the old brew's values and save them over it.
     const deps = (brewId: string) =>
       JSON.stringify(
-        Route.options.remountDeps?.({ params: { brewId } } as never),
+        // @ts-expect-error -- remountDeps reads only params
+        Route.options.remountDeps?.({ params: { brewId } }),
       )
     expect(deps('a')).not.toBe(deps('b'))
   })

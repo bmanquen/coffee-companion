@@ -8,7 +8,9 @@ vi.mock('../lib/auth', () => ({ auth: { api: { getSession } } }))
 const resolvePlan = vi.hoisted(() => vi.fn(async () => 'pro'))
 vi.mock('../lib/allowance', () => ({ resolvePlan }))
 vi.mock('../lib/shelf', () => ({ shelfLoader: () => async () => new Set() }))
-const deletedAtOf = vi.hoisted(() => vi.fn(async () => null as Date | null))
+const deletedAtOf = vi.hoisted(() =>
+  vi.fn(async (): Promise<Date | null> => null),
+)
 vi.mock('../lib/account-status', () => ({ deletedAtOf }))
 
 const router = createTRPCRouter({

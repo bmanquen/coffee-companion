@@ -172,11 +172,11 @@ export function CoffeeForm({
   const edit = (next: Partial<Draft>) => {
     save.reset()
     setDraft((current) => ({ ...current, ...next }))
-    setErrors((current) => {
-      const kept = { ...current }
-      for (const key of Object.keys(next)) delete kept[key as keyof DraftErrors]
-      return kept
-    })
+    setErrors((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([key]) => !(key in next)),
+      ),
+    )
   }
   const editOrigin = (index: number, next: Partial<OriginDraft>) =>
     edit({

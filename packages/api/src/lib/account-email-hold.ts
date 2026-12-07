@@ -42,12 +42,6 @@ export const RELEASED_EMAIL_HOLD = Symbol.for(
   'coffee-companion.released-email-hold',
 )
 
-type HoldContext = {
-  [RELEASED_EMAIL_HOLD]?: ReleasedEmailHold
-  returned?: unknown
-  responseHeaders?: Headers
-}
-
 // better-auth 1.6.26 /sign-in/social writes this cookie (optionally
 // `__Secure-` prefixed) and returns the session token in the JSON body.
 const SESSION_TOKEN_COOKIE = 'session_token'
@@ -57,11 +51,23 @@ export function rememberReleasedEmailHold(
   hold: ReleasedEmailHold | null | undefined,
 ) {
   if (!hold) return
-  ;(context as HoldContext)[RELEASED_EMAIL_HOLD] = hold
+  Object.assign(context, { [RELEASED_EMAIL_HOLD]: hold })
 }
 
 export function releasedEmailHoldOf(context: object) {
-  return (context as HoldContext)[RELEASED_EMAIL_HOLD]
+  if (!(RELEASED_EMAIL_HOLD in context)) return undefined
+  const hold: unknown = context[RELEASED_EMAIL_HOLD]
+  if (
+    hold &&
+    typeof hold === 'object' &&
+    'email' in hold &&
+    typeof hold.email === 'string' &&
+    'userId' in hold &&
+    typeof hold.userId === 'string'
+  ) {
+    return { email: hold.email, userId: hold.userId }
+  }
+  return undefined
 }
 
 export async function releaseUnverifiedEmailHold(
@@ -188,7 +194,7 @@ function sessionTokenFromBody(body: object) {
   if (!('session' in body) || body.session == null || typeof body.session !== 'object') {
     return false
   }
-  const session = body.session as { token?: unknown }
+  const session: Record<string, unknown> = { ...body.session }
   return typeof session.token === 'string' && Boolean(session.token)
 }
 
@@ -228,8 +234,12 @@ export async function restoreReleasedEmailHoldIfSignInFailed(
   body?: unknown,
 ) {
   const hold = releasedEmailHoldOf(context)
-  const ctx = context as HoldContext
-  if (!(await socialSignInFailed(ctx.returned, ctx.responseHeaders))) return
+  const returned = 'returned' in context ? context.returned : undefined
+  const headers =
+    'responseHeaders' in context && context.responseHeaders instanceof Headers
+      ? context.responseHeaders
+      : undefined
+  if (!(await socialSignInFailed(returned, headers))) return
   if (hold) {
     await restoreUnverifiedEmailHold(hold)
     return

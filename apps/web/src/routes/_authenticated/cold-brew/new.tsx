@@ -22,7 +22,12 @@ import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
 import { useTRPC } from '@/integrations/trpc/react'
 import { track } from '@/lib/analytics'
 import { submitFormMutation } from '@/lib/form-error'
-import type { InsertColdBrewBrew } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
+
+type ColdBrewInput = z.input<typeof insertColdBrewBrewSchema>
+type ColdBrewDraft = Omit<ColdBrewInput, 'brewEnvironment'> & {
+  brewEnvironment: ColdBrewInput['brewEnvironment'] | '' | null
+}
 
 export const Route = createFileRoute('/_authenticated/cold-brew/new')({
   loader: async ({ context }) => {
@@ -78,7 +83,7 @@ function NewColdBrewBrew() {
     }),
   )
 
-  const defaultBrew = {
+  const defaultBrew: ColdBrewDraft = {
     coffeeId: '',
     grinderId: '',
     brewingDeviceId: '',
@@ -89,15 +94,20 @@ function NewColdBrewBrew() {
     brewEnvironment: null,
     grindSetting: '',
     notes: null,
-  } as unknown as InsertColdBrewBrew
+  }
 
   const form = useAppForm({
     defaultValues: defaultBrew,
     validators: {
-      onChange: insertColdBrewBrewSchema as never,
+      onChange: insertColdBrewBrewSchema,
     },
     onSubmit: async ({ value }) => {
-      await submitFormMutation(form, createBrew.mutateAsync, value)
+      const { brewEnvironment } = value
+      if (!brewEnvironment) return
+      await submitFormMutation(form, createBrew.mutateAsync, {
+        ...value,
+        brewEnvironment,
+      })
     },
   })
 
@@ -192,8 +202,8 @@ function NewColdBrewBrew() {
             // The SearchSelect emits '' when the current choice is toggled off;
             // treat that as unset so required enum validation can fail closed.
             onChange: ({ value }) => {
-              if ((value as unknown as string) === '') {
-                form.setFieldValue('brewEnvironment', null as never)
+              if (value === '') {
+                form.setFieldValue('brewEnvironment', null)
               }
             },
           }}

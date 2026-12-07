@@ -71,7 +71,7 @@ describe('E2E sign-in path', () => {
           headers: { 'content-type': 'application/json' },
         }),
       )
-    }) as typeof fetch
+    })
   })
 
   afterEach(() => {

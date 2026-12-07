@@ -14,9 +14,11 @@ function renderNav(ui: ReactNode) {
   )
 }
 
-const authState = vi.hoisted(() => ({
-  session: null as { user: { name: string; image: string | null } } | null,
-}))
+const authState = vi.hoisted(
+  (): { session: { user: { name: string; image: string | null } } | null } => ({
+    session: null,
+  }),
+)
 const interactOutside = vi.hoisted(() => ({ prevented: 0 }))
 const mocks = vi.hoisted(() => ({
   signInSocial: vi.fn(),

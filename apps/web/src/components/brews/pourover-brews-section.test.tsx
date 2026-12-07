@@ -156,10 +156,10 @@ describe('PouroverBrewsSection', () => {
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Brazil Cerrado')
-      .closest('.rounded-lg') as HTMLElement
+      .closest<HTMLElement>('.rounded-lg')!
     const brewStat = within(noneCard)
       .getByText('Brew')
-      .closest('div') as HTMLElement
+      .closest<HTMLElement>('div')!
     expect(within(brewStat).getByText('-')).toBeTruthy()
   })
 
@@ -541,9 +541,9 @@ describe('PouroverBrewsSection', () => {
     const dataRow = within(screen.getByRole('table'))
       .getByText(name)
       .closest('tr')!
-    return dataRow.nextElementSibling!.querySelector(
+    return dataRow.nextElementSibling!.querySelector<HTMLElement>(
       '[class*="grid-rows-"]',
-    ) as HTMLElement
+    )!
   }
 
   it('expands a desktop row on click to reveal the brew detail with water temp', () => {

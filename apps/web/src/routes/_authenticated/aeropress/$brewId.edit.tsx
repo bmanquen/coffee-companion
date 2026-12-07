@@ -20,7 +20,7 @@ import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
-import type { InsertAeropressBrew } from '@coffee-companion/api/db/zod'
+import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/aeropress/$brewId/edit')({
   loader: async ({ context, params }) => {
@@ -96,7 +96,7 @@ function EditAeropressBrew() {
     }),
   )
 
-  const defaultBrew = {
+  const defaultBrew: z.input<typeof insertAeropressBrewSchema> = {
     coffeeId: brew.coffeeId,
     methodId: brew.methodId ?? '',
     // Blank on a Sealed Brew: its equipment is withheld along with the rest.
@@ -108,12 +108,12 @@ function EditAeropressBrew() {
     steepTime: brew.steepTime,
     grindSetting: brew.grindSetting ?? '',
     notes: brew.notes,
-  } as unknown as InsertAeropressBrew
+  }
 
   const form = useAppForm({
     defaultValues: defaultBrew,
     validators: {
-      onChange: insertAeropressBrewSchema as never,
+      onChange: insertAeropressBrewSchema,
     },
     onSubmit: async ({ value }) => {
       await submitFormMutation(form, updateBrew.mutateAsync, {

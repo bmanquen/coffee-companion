@@ -12,9 +12,9 @@ import { trpcSuccess } from '@/test/trpc-response'
 import { PricingPage, PricingScreen } from './pricing'
 import type { BillingPeriod, PlanId, PlanPrice } from '@/lib/plans'
 
-const authState = vi.hoisted(() => ({
-  session: null as { user: { id: string } } | null,
-}))
+const authState = vi.hoisted(
+  (): { session: { user: { id: string } } | null } => ({ session: null }),
+)
 const mocks = vi.hoisted(() => ({
   signInSocial: vi.fn(),
   upgrade: vi.fn(),
@@ -94,7 +94,9 @@ const expected = {
   },
 } as const
 
-const planNames = Object.keys(expected) as Array<keyof typeof expected>
+const planNames = Object.keys(expected).filter(
+  (name): name is keyof typeof expected => name in expected,
+)
 
 describe('PricingPage', () => {
   it('renders exactly the three Plans', () => {

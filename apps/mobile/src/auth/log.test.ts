@@ -415,7 +415,7 @@ describe('loggedAuthFetch', () => {
 
   it('does not write a stale session to the cache or atom after sign-out mid-request', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => {})
-    const atom = { data: null as { user: { id: string } } | null }
+    const atom: { data: { user: { id: string } } | null } = { data: null }
     const setAtom = (value: { data: { user: { id: string } } | null }) => {
       atom.data = value.data
     }
@@ -478,7 +478,7 @@ describe('loggedAuthFetch', () => {
       ),
     )
     jest.spyOn(console, 'log').mockImplementation(() => {})
-    const atom = { data: null as { user: { id: string } } | null }
+    const atom: { data: { user: { id: string } } | null } = { data: null }
     const setAtom = (value: { data: { user: { id: string } } | null }) => {
       atom.data = value.data
     }

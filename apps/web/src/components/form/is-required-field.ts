@@ -12,7 +12,7 @@ function isZodLike(schema: unknown): schema is ZodLike {
     typeof schema === 'object' &&
     schema !== null &&
     'safeParse' in schema &&
-    typeof (schema as ZodLike).safeParse === 'function'
+    typeof schema.safeParse === 'function'
   )
 }
 

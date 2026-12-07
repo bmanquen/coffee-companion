@@ -38,10 +38,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-// coffee.getAll returns rich DB rows, but the route reads them through a narrow
-// `{ name }`-only shape (it casts `coffees as Array<CoffeeRow>`). Seed the cache
-// with that same narrow shape layered onto a valid makeCoffee base; the single
-// cast is contained here.
+// coffee.getAll returns rich DB rows, but the route reads only their names.
+// Seed the cache with that narrow shape layered onto a valid makeCoffee base;
+// the single cast is contained here.
 type CoffeeGetAllRow = ReturnType<typeof makeCoffee>
 function makeCoffeeRow(over: {
   id: string
@@ -57,6 +56,7 @@ function makeCoffeeRow(over: {
   varieties?: Array<string>
   isDialedIn?: boolean
 }): CoffeeGetAllRow {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above: the nested rows carry only the names the route reads
   return {
     ...makeCoffee({
       id: over.id,
@@ -81,9 +81,9 @@ const detailRegionFor = (name: string): HTMLElement => {
   const dataRow = within(screen.getByRole('table'))
     .getByText(name)
     .closest('tr')!
-  return dataRow.nextElementSibling!.querySelector(
+  return dataRow.nextElementSibling!.querySelector<HTMLElement>(
     '[class*="grid-rows-"]',
-  ) as HTMLElement
+  )!
 }
 
 describe('Coffees page', () => {

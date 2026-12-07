@@ -166,19 +166,15 @@ export function MethodBrewForm({
         }))
         // A field the prefill filled is no longer wrong; one the user chose
         // keeps its own value, and so its own error.
-        const filled = {
-          methodId,
-          grinderId: usable?.grinderId,
-          brewingDeviceId: usable?.brewingDeviceId,
-          roastDate: usable?.roastDate,
-        }
         setErrors((current) => {
           const rest = { ...current }
-          for (const [key, value] of Object.entries(filled)) {
-            if (value && !keep.current[key as keyof Keep]) {
-              delete rest[key as keyof MethodBrewErrors]
-            }
+          const kept = keep.current
+          if (methodId && !kept.methodId) delete rest.methodId
+          if (usable?.grinderId && !kept.grinderId) delete rest.grinderId
+          if (usable?.brewingDeviceId && !kept.brewingDeviceId) {
+            delete rest.brewingDeviceId
           }
+          if (usable?.roastDate && !kept.roastDate) delete rest.roastDate
           return rest
         })
       },

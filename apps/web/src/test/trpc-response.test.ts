@@ -9,9 +9,9 @@ describe('trpcSuccess', () => {
       fetch: () => Promise.resolve(trpcSuccess([{ id: 'c1', createdAt }])),
     })
 
-    const coffees = (await queryClient.fetchQuery(
+    const coffees: Array<{ createdAt: unknown }> = await queryClient.fetchQuery(
       trpc.coffee.getAll.queryOptions(),
-    )) as unknown as Array<{ createdAt: unknown }>
+    )
 
     expect(coffees[0].createdAt).toBeInstanceOf(Date)
     expect(coffees[0].createdAt).toEqual(createdAt)

@@ -8,7 +8,6 @@ import {
   priceFor,
 } from './plans'
 import type { GearResource, PlanId } from '@coffee-companion/api/lib/plan'
-import type { Plan } from './plans'
 
 // The catalogue is what a visitor is sold; planLimits is what the server
 // enforces. These are separate sources on purpose — one is prose, the other is
@@ -55,7 +54,7 @@ describe('the Plan catalogue matches what the server enforces', () => {
 })
 
 describe('priceFor', () => {
-  const pro = plans.find((plan) => plan.id === 'pro') as Plan
+  const pro = plans.find((plan) => plan.id === 'pro')!
 
   it('quotes what the seller has on record', () => {
     expect(
@@ -96,8 +95,8 @@ describe('formatPrice', () => {
 })
 
 describe('annualSavingPercent', () => {
-  const pro = plans.find((plan) => plan.id === 'pro') as Plan
-  const free = plans.find((plan) => plan.id === 'free') as Plan
+  const pro = plans.find((plan) => plan.id === 'pro')!
+  const free = plans.find((plan) => plan.id === 'free')!
 
   it('is the share of a year of monthly payments that annual does not charge', () => {
     // 12 × $4.99 is $59.88; $44.99 is 24.9% less, read as 25%.

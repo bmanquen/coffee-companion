@@ -23,7 +23,7 @@ function contrast(a: string, b: string) {
 }
 
 function colorOf(text: string) {
-  return StyleSheet.flatten(screen.getByText(text).props.style).color as string
+  return String(StyleSheet.flatten(screen.getByText(text).props.style).color)
 }
 
 // Small text needs 4.5:1 (WCAG AA); body and label text here is 14–16px.
