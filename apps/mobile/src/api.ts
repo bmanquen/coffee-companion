@@ -19,6 +19,7 @@ import type {
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
+import type { EquipmentApi } from './equipment/types'
 import type {
   EspressoApi,
   EspressoCatalog,
@@ -465,6 +466,57 @@ export function createLiveCoffeesApi(): CoffeesApi {
           toBrewRow(b, 'Cold Brew', b.water, b.steepTime),
         ),
       ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    },
+  }
+}
+
+export function createLiveEquipmentApi(): EquipmentApi {
+  const client = createClient()
+  const gear = {
+    grinder: client.grinder,
+    device: client.brewingDevice,
+  }
+  return {
+    async list() {
+      const [grinders, devices] = await Promise.all([
+        client.grinder.list.query(),
+        client.brewingDevice.list.query(),
+      ])
+      return {
+        grinders: grinders.map(({ id, name, brand }) => ({ id, name, brand })),
+        devices: devices.map(({ id, name, brand, typeId, type }) => ({
+          id,
+          name,
+          brand,
+          typeId,
+          typeName: type.name,
+        })),
+      }
+    },
+    plan: async () => (await client.plan.current.query()).plan,
+    deviceTypes: async () =>
+      (await client.brewingDeviceType.list.query()).map(({ id, name }) => ({
+        id,
+        name,
+      })),
+    async addDeviceType(name) {
+      const { id } = await client.brewingDeviceType.create.mutate({ name })
+      return { id, name }
+    },
+    async save(input) {
+      if (input.kind === 'grinder') {
+        const { kind: _kind, id, ...grinder } = input
+        if (id) await client.grinder.update.mutate({ id, ...grinder })
+        else await client.grinder.create.mutate(grinder)
+        return
+      }
+      const { kind: _kind, id, ...device } = input
+      if (id) await client.brewingDevice.update.mutate({ id, ...device })
+      else await client.brewingDevice.create.mutate(device)
+    },
+    brewCount: (kind, id) => gear[kind].brewCount.query(id),
+    async remove(kind, id) {
+      await gear[kind].delete.mutate(id)
     },
   }
 }

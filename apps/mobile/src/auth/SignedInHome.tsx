@@ -12,6 +12,10 @@ import {
   TAB_ESPRESSO_TEST_ID,
 } from '../coffees/copy'
 import { idleCoffeesApi } from '../coffees/types'
+import { TAB_EQUIPMENT, TAB_EQUIPMENT_TEST_ID } from '../equipment/copy'
+import { EquipmentForm } from '../equipment/EquipmentForm'
+import { EquipmentList } from '../equipment/EquipmentList'
+import { idleEquipmentApi } from '../equipment/types'
 import { ShotForm } from '../espresso/ShotForm'
 import { ShotList } from '../espresso/ShotList'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
@@ -42,11 +46,13 @@ import {
 import { SIGN_OUT } from './copy'
 import type { CoffeeRow, CoffeesApi } from '../coffees/types'
 import type { PrefillSource } from '../espresso/ShotForm'
+import type { OpenGear } from '../equipment/EquipmentList'
+import type { EquipmentApi } from '../equipment/types'
 import type { EspressoApi } from '../espresso/types'
 import type { MobileBrewMethod } from '../method-brew/copy'
 import type { MethodBrewApi } from '../method-brew/types'
 
-type Screen = 'list' | 'form' | 'coffees'
+type Screen = 'list' | 'form' | 'coffees' | 'equipment'
 
 export function SignedInHome({
   name,
@@ -59,6 +65,7 @@ export function SignedInHome({
   frenchPress = idleMethodBrewApi,
   aeroPress = idleMethodBrewApi,
   coldBrew = idleMethodBrewApi,
+  equipment = idleEquipmentApi,
 }: {
   name: string
   userId: string
@@ -70,6 +77,7 @@ export function SignedInHome({
   frenchPress?: MethodBrewApi
   aeroPress?: MethodBrewApi
   coldBrew?: MethodBrewApi
+  equipment?: EquipmentApi
 }) {
   return (
     <QueryProvider>
@@ -87,6 +95,7 @@ export function SignedInHome({
         frenchPress={frenchPress}
         aeroPress={aeroPress}
         coldBrew={coldBrew}
+        equipment={equipment}
       />
     </QueryProvider>
   )
@@ -103,6 +112,7 @@ function Home({
   frenchPress,
   aeroPress,
   coldBrew,
+  equipment,
 }: {
   name: string
   userId: string
@@ -114,6 +124,7 @@ function Home({
   frenchPress: MethodBrewApi
   aeroPress: MethodBrewApi
   coldBrew: MethodBrewApi
+  equipment: EquipmentApi
 }) {
   const [screen, setScreen] = useState<Screen>('list')
   const [method, setMethod] = useState<MobileBrewMethod>('espresso')
@@ -134,6 +145,8 @@ function Home({
   const [coffeeForm, setCoffeeForm] = useState<CoffeeRow | 'new' | null>(null)
   const closeCoffee = useCallback(() => setOpenCoffee(null), [])
   const closeCoffeeForm = useCallback(() => setCoffeeForm(null), [])
+  const [gearForm, setGearForm] = useState<OpenGear | null>(null)
+  const closeGearForm = useCallback(() => setGearForm(null), [])
   const idempotencyKeys = useRef(new Map<string, string>())
   const unresolvedSaves = useRef(new Map<string, Map<string, PrefillSource>>())
   const {
@@ -224,12 +237,14 @@ function Home({
       ) : null}
       {screen !== 'form' &&
       !(screen === 'coffees' && coffeeForm) &&
+      !(screen === 'equipment' && gearForm) &&
       !(screen === 'list' && brewKind && brewForm) ? (
         <View accessibilityRole="tablist" style={styles.tabs}>
           {(
             [
               ['list', TAB_ESPRESSO, TAB_ESPRESSO_TEST_ID],
               ['coffees', TAB_COFFEES, TAB_COFFEES_TEST_ID],
+              ['equipment', TAB_EQUIPMENT, TAB_EQUIPMENT_TEST_ID],
             ] as const
           ).map(([tab, label, testID]) => (
             <Pressable
@@ -255,7 +270,19 @@ function Home({
           ))}
         </View>
       ) : null}
-      {screen === 'coffees' ? (
+      {screen === 'equipment' ? (
+        gearForm ? (
+          <EquipmentForm
+            api={equipment}
+            userId={userId}
+            open={gearForm}
+            onDone={closeGearForm}
+            onBack={closeGearForm}
+          />
+        ) : (
+          <EquipmentList api={equipment} userId={userId} onOpen={setGearForm} />
+        )
+      ) : screen === 'coffees' ? (
         coffeeForm ? (
           <CoffeeForm
             api={coffees}

@@ -3,6 +3,7 @@ import {
   createLiveAeroPressApi,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
+  createLiveEquipmentApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
   createLivePourOverApi,
@@ -638,6 +639,153 @@ describe('createLiveColdBrewApi', () => {
             },
           },
         },
+      },
+    ])
+  })
+})
+
+describe('createLiveEquipmentApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  function record() {
+    const calls: Array<{ url: string; body: unknown }> = []
+    global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({
+        url: String(url),
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      })
+      return Promise.resolve(
+        new Response(JSON.stringify([{ result: { data: { json: 4 } } }]), {
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    })
+    return calls
+  }
+
+  it("lists grinders and devices with each device's type name", async () => {
+    serve({
+      'grinder.list': [
+        { id: 'g-1', name: 'Zero', brand: 'Niche', userId: 'u-1' },
+      ],
+      'brewingDevice.list': [
+        {
+          id: 'd-1',
+          name: 'V60',
+          brand: 'Hario',
+          typeId: 't-1',
+          userId: 'u-1',
+          type: { id: 't-1', name: 'Pour Over', userId: null },
+        },
+      ],
+      'plan.current': { plan: 'pro', limits: {} },
+    })
+    const api = createLiveEquipmentApi()
+
+    expect(await api.list()).toEqual({
+      grinders: [{ id: 'g-1', name: 'Zero', brand: 'Niche' }],
+      devices: [
+        {
+          id: 'd-1',
+          name: 'V60',
+          brand: 'Hario',
+          typeId: 't-1',
+          typeName: 'Pour Over',
+        },
+      ],
+    })
+    expect(await api.plan()).toBe('pro')
+  })
+
+  it('creates new gear and updates existing gear of each kind, sending no kind', async () => {
+    const calls = record()
+    const api = createLiveEquipmentApi()
+
+    await api.save({ kind: 'grinder', name: 'Zero', brand: 'Niche' })
+    await api.save({ kind: 'grinder', id: 'g-1', name: 'Ode', brand: 'Fellow' })
+    await api.save({ kind: 'device', name: 'V60', brand: 'Hario', typeId: 't-1' })
+    await api.save({
+      kind: 'device',
+      id: 'd-1',
+      name: 'V60 02',
+      brand: 'Hario',
+      typeId: 't-1',
+    })
+
+    expect(
+      calls.map(({ url, body }) => [new URL(url).pathname, body]),
+    ).toEqual([
+      [
+        '/api/trpc/grinder.create',
+        { 0: { json: { name: 'Zero', brand: 'Niche' } } },
+      ],
+      [
+        '/api/trpc/grinder.update',
+        { 0: { json: { id: 'g-1', name: 'Ode', brand: 'Fellow' } } },
+      ],
+      [
+        '/api/trpc/brewingDevice.create',
+        { 0: { json: { name: 'V60', brand: 'Hario', typeId: 't-1' } } },
+      ],
+      [
+        '/api/trpc/brewingDevice.update',
+        {
+          0: {
+            json: { id: 'd-1', name: 'V60 02', brand: 'Hario', typeId: 't-1' },
+          },
+        },
+      ],
+    ])
+  })
+
+  it('counts and deletes on the endpoint of the kind asked for', async () => {
+    const calls = record()
+    const api = createLiveEquipmentApi()
+
+    expect(await api.brewCount('device', 'd-1')).toBe(4)
+    await api.remove('grinder', 'g-1')
+
+    expect(calls.map(({ url }) => new URL(url).pathname)).toEqual([
+      '/api/trpc/brewingDevice.brewCount',
+      '/api/trpc/grinder.delete',
+    ])
+    expect(new URL(calls[0]?.url ?? '').searchParams.get('input')).toBe(
+      JSON.stringify({ 0: { json: 'd-1' } }),
+    )
+    expect(calls[1]?.body).toEqual({ 0: { json: 'g-1' } })
+  })
+
+  it('adds a device type and reads the types back', async () => {
+    serve({
+      'brewingDeviceType.list': [{ id: 't-1', name: 'Pour Over', userId: null }],
+    })
+    expect(await createLiveEquipmentApi().deviceTypes()).toEqual([
+      { id: 't-1', name: 'Pour Over' },
+    ])
+
+    const calls: Array<{ url: string; body: unknown }> = []
+    global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+      return Promise.resolve(
+        new Response(
+          JSON.stringify([
+            { result: { data: { json: { id: 't-new', name: 'Siphon' } } } },
+          ]),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+      )
+    })
+    expect(await createLiveEquipmentApi().addDeviceType('Siphon')).toEqual({
+      id: 't-new',
+      name: 'Siphon',
+    })
+    expect(calls).toEqual([
+      {
+        url: expect.stringContaining('/api/trpc/brewingDeviceType.create'),
+        body: { 0: { json: { name: 'Siphon' } } },
       },
     ])
   })
