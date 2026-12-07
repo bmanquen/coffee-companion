@@ -10,6 +10,7 @@ import { theme } from '../ui/theme'
 import {
   EQUIPMENT_LIST_TEST_ID,
   ERROR_LOAD_EQUIPMENT,
+  ERROR_LOAD_PLAN,
   GEAR,
   GEAR_ROW_TEST_ID_PREFIX,
   LOADING_EQUIPMENT,
@@ -28,8 +29,7 @@ export type OpenGear = GearRow | { kind: GearKind; gear: null }
 
 type Section = { kind: GearKind; data: Array<GearRow> }
 
-function limitNote(plan: PlanId | undefined, kind: GearKind, owned: number) {
-  if (!plan) return null
+function limitNote(plan: PlanId, kind: GearKind, owned: number) {
   const { resource } = GEAR[kind]
   const limit = planLimits[plan][resource]
   return limit !== null && owned >= limit
@@ -55,6 +55,7 @@ export function EquipmentList({
     queryFn: () => api.plan(),
   })
   const retrying = equipment.isFetching
+  const retryingPlan = plan.isFetching
   const sections: Array<Section> = equipment.data
     ? [
         {
@@ -84,20 +85,39 @@ export function EquipmentList({
       keyExtractor={(row) => row.gear.id}
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
-        equipment.isError ? (
-          <View style={styles.error}>
-            <Text accessibilityRole="alert" variant="error">
-              {apiErrorMessage(equipment.error, ERROR_LOAD_EQUIPMENT)}
-            </Text>
-            <Button
-              title={retrying ? TRYING_AGAIN : TRY_AGAIN}
-              variant="outline"
-              accessibilityState={{ disabled: retrying, busy: retrying }}
-              disabled={retrying}
-              onPress={() => void equipment.refetch()}
-            />
-          </View>
-        ) : undefined
+        <>
+          {equipment.isError ? (
+            <View style={styles.error}>
+              <Text accessibilityRole="alert" variant="error">
+                {apiErrorMessage(equipment.error, ERROR_LOAD_EQUIPMENT)}
+              </Text>
+              <Button
+                title={retrying ? TRYING_AGAIN : TRY_AGAIN}
+                variant="outline"
+                accessibilityState={{ disabled: retrying, busy: retrying }}
+                disabled={retrying}
+                onPress={() => void equipment.refetch()}
+              />
+            </View>
+          ) : null}
+          {plan.isError ? (
+            <View style={styles.error}>
+              <Text accessibilityRole="alert" variant="error">
+                {ERROR_LOAD_PLAN}
+              </Text>
+              <Button
+                title={retryingPlan ? TRYING_AGAIN : TRY_AGAIN}
+                variant="outline"
+                accessibilityState={{
+                  disabled: retryingPlan,
+                  busy: retryingPlan,
+                }}
+                disabled={retryingPlan}
+                onPress={() => void plan.refetch()}
+              />
+            </View>
+          ) : null}
+        </>
       }
       ListEmptyComponent={
         equipment.isPending ? (
@@ -108,14 +128,16 @@ export function EquipmentList({
       }
       renderSectionHeader={({ section }) => {
         const copy = GEAR[section.kind]
-        const note = limitNote(plan.data, section.kind, section.data.length)
+        const note = plan.data
+          ? limitNote(plan.data, section.kind, section.data.length)
+          : null
         return (
           <View style={styles.sectionHeader}>
             <View style={styles.titleRow}>
               <Text accessibilityRole="header" variant="heading">
                 {copy.heading}
               </Text>
-              {note ? null : (
+              {!plan.data || note ? null : (
                 <Button
                   testID={copy.addTestId}
                   title={copy.add}

@@ -107,7 +107,9 @@ export function EquipmentForm({
     enabled: open.kind === 'device',
   })
   const afterChange = async () => {
-    void queryClient.invalidateQueries()
+    void queryClient.invalidateQueries({
+      predicate: (query) => query.queryKey[0] !== BREW_COUNT_QUERY_KEY,
+    })
     await queryClient.refetchQueries({
       queryKey: [EQUIPMENT_QUERY_KEY, userId],
     })

@@ -16,6 +16,7 @@ export const ERROR_LOAD_EQUIPMENT =
   "We couldn't load your equipment. Try again."
 export const ERROR_LOAD_DEVICE_TYPES =
   "We couldn't load brewing device types. Try again."
+export const ERROR_LOAD_PLAN = "We couldn't load your Plan. Try again."
 export const ERROR_SAVE_GEAR = "We couldn't save this. Try again."
 export const ERROR_DELETE_GEAR = "We couldn't delete this. Try again."
 
