@@ -11,12 +11,17 @@ export default function CoffeeScreen() {
   const { apis, userId } = useSignedIn()
   const { pending, failed, errorMessage, retrying, retry, coffee } =
     useCoffeeParam()
-  if (pending) return <Loading label={LOADING_COFFEES} />
   if (failed) {
     return (
-      <LoadError message={errorMessage} retrying={retrying} onRetry={retry} />
+      <LoadError
+        message={errorMessage}
+        retrying={retrying}
+        onRetry={retry}
+        onBack={() => router.back()}
+      />
     )
   }
+  if (pending) return <Loading label={LOADING_COFFEES} />
   if (!coffee) return <Redirect href="/coffees" />
   return (
     <CoffeeDetail

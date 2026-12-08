@@ -47,16 +47,17 @@ export default function EditGear() {
     queryKey: [EQUIPMENT_QUERY_KEY, userId],
     queryFn: () => apis.equipment.list(),
   })
-  if (equipment.isPending) return <Loading label={LOADING_EQUIPMENT} />
-  if (equipment.isError && !equipment.data) {
+  if (!equipment.data && equipment.errorUpdateCount > 0) {
     return (
       <LoadError
         message={apiErrorMessage(equipment.error, ERROR_LOAD_EQUIPMENT)}
         retrying={equipment.isFetching}
         onRetry={() => void equipment.refetch()}
+        onBack={() => router.back()}
       />
     )
   }
+  if (equipment.isPending) return <Loading label={LOADING_EQUIPMENT} />
   const open = findGear(equipment.data, kind, id)
   if (!open) return <Redirect href="/equipment" />
   return (

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
+import { BACK, TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
@@ -8,10 +8,12 @@ export function LoadError({
   message,
   retrying,
   onRetry,
+  onBack,
 }: {
   message: string
   retrying: boolean
   onRetry: () => void
+  onBack: () => void
 }) {
   return (
     <View style={styles.error}>
@@ -25,6 +27,7 @@ export function LoadError({
         disabled={retrying}
         onPress={onRetry}
       />
+      <Button title={BACK} variant="ghost" onPress={onBack} />
     </View>
   )
 }

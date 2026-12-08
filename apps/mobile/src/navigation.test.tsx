@@ -13,6 +13,7 @@ import {
 } from './coffees/copy'
 import { idleCoffeesApi } from './coffees/types'
 import {
+  BACK,
   EQUIPMENT_FORM_TEST_ID,
   EQUIPMENT_LIST_TEST_ID,
   EQUIPMENT_SAVE_TEST_ID,
@@ -194,6 +195,37 @@ describe('navigation', () => {
     await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
     expect(await screen.findByTestId(EQUIPMENT_FORM_TEST_ID)).toBeTruthy()
   })
+
+  it.each([
+    ['Coffee', '/coffees/coffee-guji'],
+    ['gear', '/equipment/grinder/grinder-ode'],
+  ])(
+    'keeps Back working on a %s link whose load failed, even while retrying',
+    async (_, link) => {
+      let calls = 0
+      const failThenHang = () => {
+        calls += 1
+        return calls === 1
+          ? Promise.reject(new Error('offline'))
+          : new Promise<never>(() => {})
+      }
+      await renderApp(
+        <SignedInHome
+          userId="user-ada"
+          name="Ada Lovelace"
+          coffees={{ ...coffees, list: failThenHang }}
+          equipment={{ ...equipment, list: failThenHang }}
+        />,
+        { initialUrl: link },
+      )
+
+      await fireEvent.press(
+        await screen.findByRole('button', { name: TRY_AGAIN }),
+      )
+      await fireEvent.press(screen.getByRole('button', { name: BACK }))
+      expect(screen).not.toHavePathname(link)
+    },
+  )
 
   it('sends an unknown brew method to Brews', async () => {
     await renderApp(home(), { initialUrl: '/log-brew/turkish' })
