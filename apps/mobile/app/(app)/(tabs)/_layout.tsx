@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { Image, StyleSheet, View } from 'react-native'
+import { Image, Platform, StyleSheet, View } from 'react-native'
 import coffeeBean from '../../../assets/tab-coffees.png'
 import { SIGN_OUT } from '../../../src/auth/copy'
 import {
@@ -95,7 +95,7 @@ export default function TabsLayout() {
           tabBarStyle: styles.tabBar,
           tabBarLabelStyle: styles.tabLabel,
           tabBarItemStyle: styles.tabItem,
-          tabBarHideOnKeyboard: true,
+          tabBarHideOnKeyboard: Platform.OS === 'android',
         }}
       >
         <Tabs.Screen

@@ -35,6 +35,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={icon ? title : undefined}
       accessibilityState={
         loading ? { ...accessibilityState, busy: true } : accessibilityState
       }
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   disabled: { opacity: 0.5 },
-  back: { gap: space(1), paddingLeft: space(2) },
+  back: { minHeight: 44, gap: space(1), paddingLeft: space(2) },
   label: { ...fontSize.base, fontWeight: '500' },
   labelSm: fontSize.sm,
 })

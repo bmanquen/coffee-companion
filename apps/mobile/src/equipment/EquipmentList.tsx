@@ -194,6 +194,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.space(3),
   },
-  error: { alignItems: 'center', gap: theme.space(2) },
+  error: {
+    alignItems: 'center',
+    gap: theme.space(2),
+    paddingBottom: theme.space(4),
+  },
   name: { fontWeight: '600' },
 })
