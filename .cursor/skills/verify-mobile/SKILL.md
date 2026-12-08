@@ -17,7 +17,7 @@ Read `features/README.md` before driving. Use the matching feature file as the r
 | --- | --- | --- |
 | In-process host tree (React Native Testing Library) | Linux, macOS, CI | Yes. This is the gate everywhere. |
 | Android emulator (AVD `verify-pixel` on `emulator-5554`, or `VERIFY_AVD`) | Machine with Android SDK and that AVD. Linux also needs usable `/dev/kvm` | Only on a machine that has that SDK and AVD. Required wherever the AVD exists. This VM has no Android SDK, so the device tier was not run here. |
-| iOS Simulator | macOS + Xcode only. Manual recipe, no `helpers/control` support (see Drive the iOS Simulator) | Only `flows/browse-coffees.yaml`, on Xcode 27.3 / iPhone 17 (iOS 26.5). Not on this Linux VM |
+| iOS Simulator | macOS + Xcode only. Manual recipe, no `helpers/control` support (see Drive the iOS Simulator) | `flows/browse-coffees.yaml`, `navigation.yaml`, `manage-equipment.yaml`, `add-edit-coffee.yaml` and `log-pour-over.yaml`, on an iPhone 17 Pro simulator (iOS 26.5). Not on this Linux VM |
 
 The RNTL tier is the gate on every machine. If an Android AVD exists, also run the Maestro device tier before you call the change verified. Default AVD name is `verify-pixel`; set `VERIFY_AVD` to an installed name from `emulator -list-avds` when that default is missing. Do not claim an Android device run unless you attached `emulator-5554` and drove it.
 
@@ -234,6 +234,8 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    if [ -n "${HAD_APP-}" ]; then
      # A running copy would be brought forward instead of the new build.
      xcrun simctl terminate "$UDID" dev.offbyonelabs.coffeecompanion 2>/dev/null || true
+     # The dev menu's floating gear sits over the top-right header button (Edit Coffee).
+     xcrun simctl spawn "$UDID" defaults write dev.offbyonelabs.coffeecompanion EXDevMenuShowFloatingActionButton -bool false
      xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app &&
        xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion &&
        xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'

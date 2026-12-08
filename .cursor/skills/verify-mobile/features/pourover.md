@@ -28,5 +28,4 @@ Preconditions:
 
 - Brewing Device options are Pour Over-type only; the seeded espresso machine must not appear.
 - Logging has no idempotency key (as on web), so `Log` stays disabled from the first press until the form closes.
-- On iOS, XCTest cannot see inside a select sheet opened after another sheet has closed (see [coffees.md](./coffees.md)), so the Method, Grinder and Device sheets in this flow fail there. Drive those by screen position on iOS; do not commit coordinates.
 - On iOS, the decimal keyboard can cover the next field. The flow scrolls each field to center before tapping it.

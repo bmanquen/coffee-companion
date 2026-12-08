@@ -5,8 +5,9 @@ appId: dev.offbyonelabs.coffeecompanion
 # a second run on the same database finds them already listed: reseed (the
 # web skill's cleanup and launch do), or change the new names first. The e2e
 # seed lists only Medium as a roast level, so Medium-Light is added too.
-# Options are tapped by text alone: on iOS, Maestro 1.40.3 never matches id
-# together with text.
+# Options are tapped by text inside a select-option-<id> row, never by id
+# together with text (Maestro on iOS does not match that), and never as a child
+# of the whole sheet, whose search field holds the same text.
 ---
 - extendedWaitUntil:
     visible:
@@ -74,7 +75,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     text: "Kenya"
     childOf:
-      id: select-sheet-origin-1-country
+      id: "select-option-.*"
 - tapOn:
     id: select-trigger-origin-1-region
 - extendedWaitUntil:

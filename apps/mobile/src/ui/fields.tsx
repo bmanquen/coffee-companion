@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import {
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Pressable,
@@ -211,6 +212,7 @@ export function SelectField({
         disabled={disabled}
         onPress={() => {
           if (disabled) return
+          Keyboard.dismiss()
           setQuery('')
           setOpen(true)
         }}
@@ -232,6 +234,7 @@ export function SelectField({
             // Pads by the measured overlap, so the sheet lifts whether or not
             // Android resizes the Modal's window for the keyboard (#298).
             behavior="padding"
+            accessibilityViewIsModal
             testID={selectKeyboardTestId(label)}
             style={styles.overlay}
           >
