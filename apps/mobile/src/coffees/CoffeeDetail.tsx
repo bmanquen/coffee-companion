@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import {
   ActivityIndicator,
@@ -62,6 +62,7 @@ export function CoffeeDetail({
   active?: boolean
   onEdit: () => void
 }) {
+  const queryClient = useQueryClient()
   const brews = useQuery({
     queryKey: [COFFEE_BREWS_QUERY_KEY, userId, coffee.id],
     // Reading signal lets closing the Coffee cancel the read, so reopening
@@ -74,9 +75,15 @@ export function CoffeeDetail({
   const { refetch } = brews
   const wasActive = useRef(active)
   useEffect(() => {
-    if (active && !wasActive.current) void refetch()
+    if (active && !wasActive.current) {
+      void queryClient
+        .cancelQueries({
+          queryKey: [COFFEE_BREWS_QUERY_KEY, userId, coffee.id],
+        })
+        .then(() => refetch())
+    }
     wasActive.current = active
-  }, [active, refetch])
+  }, [active, refetch, queryClient, userId, coffee.id])
 
   useEffect(() => {
     if (!active) return

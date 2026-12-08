@@ -431,6 +431,30 @@ describe('Coffees', () => {
     ).toBeTruthy()
   })
 
+  it('starts a new Brews read when a screen closes over an unfinished one', async () => {
+    let finishFirst: (rows: Array<BrewRow>) => void = () => {}
+    const listBrews = jest
+      .fn<Promise<Array<BrewRow>>, [string, AbortSignal?]>()
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (finishFirst = resolve)),
+      )
+      .mockResolvedValue([brew({ id: 'pour-new', method: 'Pour Over' })])
+    await renderHome(fakeApi({ listBrews }).api)
+    await openCoffeesTab()
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI}`),
+    )
+    await screen.findByTestId(COFFEE_DETAIL_TEST_ID)
+
+    await act(() => router.push('/log-brew/pourover'))
+    await act(() => router.back())
+    await act(() => finishFirst([]))
+
+    expect(
+      await screen.findByTestId(`${BREW_ROW_TEST_ID_PREFIX}pour-new`),
+    ).toBeTruthy()
+  })
+
   it('does not reuse a Brews read begun before the Coffee closed', async () => {
     const client = productionClient()
     const reads: Array<AbortSignal | undefined> = []
