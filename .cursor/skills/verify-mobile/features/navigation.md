@@ -32,4 +32,3 @@ Preconditions: the device flow starts signed out, because it signs in itself. Th
 - On iOS, Maestro does not expose `equipment-list`; wait for an Equipment row or the Plan's limit sentence instead.
 - Opening a `coffeecompanion://` link on iOS asks `Open in "Coffee Companion"?` first; tap `Open`.
 - Coffee ids are random per seed, so deep-link checks read the id from the test database first.
-- Tab buttons are labeled `Coffees, tab, 2 of 3` for screen readers; match by `testID`, not by label.
