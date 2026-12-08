@@ -44,12 +44,7 @@ describe('ShotList', () => {
 
   it('keeps loaded shots visible when a later load fails', async () => {
     const view = await render(
-      <ShotList
-        {...emptyProps}
-        shots={[shot]}
-        loading={false}
-        failed={true}
-      />,
+      <ShotList {...emptyProps} shots={[shot]} loading={false} failed={true} />,
     )
     expect(view.getByText('Ethiopia Guji')).toBeTruthy()
   })

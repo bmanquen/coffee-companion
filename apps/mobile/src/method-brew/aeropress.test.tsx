@@ -1,8 +1,4 @@
-import {
-  fireEvent,
-  screen,
-  waitFor,
-} from '@testing-library/react-native'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { SignedInHome, renderApp } from '../test/render-app'
 import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {

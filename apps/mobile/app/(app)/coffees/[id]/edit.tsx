@@ -1,5 +1,6 @@
-import { Redirect, Stack, router, useIsFocused } from 'expo-router'
+import { Stack, router, useIsFocused } from 'expo-router'
 import { useState } from 'react'
+import { DismissTo } from '../../../../src/home/dismiss-to'
 import { LOADING_COFFEES } from '../../../../src/coffees/copy'
 import { CoffeeForm } from '../../../../src/coffees/CoffeeForm'
 import { LoadError } from '../../../../src/home/load-error'
@@ -26,7 +27,7 @@ export default function EditCoffee() {
     )
   }
   if (pending) return <Loading label={LOADING_COFFEES} />
-  if (!coffee) return <Redirect href="/coffees" />
+  if (!coffee) return <DismissTo href="/coffees" />
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: !saving }} />

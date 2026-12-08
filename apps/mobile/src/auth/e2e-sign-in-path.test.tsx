@@ -50,7 +50,9 @@ describe('E2E sign-in path', () => {
       isRefetching: false,
       refetch: atom.get().refetch,
     })
-    jest.mocked(SecureStore.getItem).mockImplementation((key) => memory.get(key) ?? null)
+    jest
+      .mocked(SecureStore.getItem)
+      .mockImplementation((key) => memory.get(key) ?? null)
     jest.mocked(SecureStore.setItem).mockImplementation((key, value) => {
       memory.set(key, value)
     })
@@ -98,8 +100,10 @@ describe('E2E sign-in path', () => {
     expect(memory.get(SESSION_COOKIE_KEY)).toContain(E2E_USER_WITH_DATA)
     const authed = jest
       .mocked(globalThis.fetch)
-      .mock.calls.some(([, init]) =>
-        new Headers(init?.headers).get(E2E_AUTH_HEADER) === E2E_USER_WITH_DATA,
+      .mock.calls.some(
+        ([, init]) =>
+          new Headers(init?.headers).get(E2E_AUTH_HEADER) ===
+          E2E_USER_WITH_DATA,
       )
     expect(authed).toBe(true)
   }, 15_000)

@@ -1,11 +1,6 @@
-import {
-  Redirect,
-  Stack,
-  router,
-  useIsFocused,
-  useLocalSearchParams,
-} from 'expo-router'
-import { useCallback, useId, useState } from 'react'
+import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
+import { DismissTo } from '../../../src/home/dismiss-to'
 import { useSignedIn } from '../../../src/home/signed-in'
 import { useLeaveWhenFocused } from '../../../src/home/use-leave'
 import { METHOD_BREW_KINDS } from '../../../src/method-brew/copy'
@@ -14,19 +9,11 @@ import { MethodBrewForm } from '../../../src/method-brew/MethodBrewForm'
 export default function LogBrew() {
   const focused = useIsFocused()
   const { method } = useLocalSearchParams<{ method: string }>()
-  const { userId, brewApi, markBrewSaving } = useSignedIn()
-  const form = useId()
+  const { userId, brewApi } = useSignedIn()
   const [saving, setSaving] = useState(false)
   const leave = useLeaveWhenFocused()
-  const onSavingChange = useCallback(
-    (next: boolean) => {
-      setSaving(next)
-      markBrewSaving(form, next)
-    },
-    [form, markBrewSaving],
-  )
   const kind = METHOD_BREW_KINDS.find((each) => each.id === method)
-  if (!kind) return <Redirect href="/" />
+  if (!kind) return <DismissTo href="/" />
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: !saving }} />
@@ -37,7 +24,7 @@ export default function LogBrew() {
         userId={userId}
         onSaved={() => leave(() => router.back())}
         onBack={() => router.back()}
-        onSavingChange={onSavingChange}
+        onSavingChange={setSaving}
       />
     </>
   )

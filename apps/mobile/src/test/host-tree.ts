@@ -18,10 +18,7 @@ export function jsonSafe(value: unknown) {
     value,
     function (this: unknown, _key, current) {
       if (typeof current !== 'object' || current === null) return current
-      while (
-        ancestors.length > 0 &&
-        ancestors[ancestors.length - 1] !== this
-      ) {
+      while (ancestors.length > 0 && ancestors[ancestors.length - 1] !== this) {
         ancestors.pop()
       }
       if (ancestors.includes(current)) return undefined

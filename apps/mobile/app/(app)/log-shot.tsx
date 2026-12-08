@@ -1,5 +1,6 @@
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
-import { Redirect, Stack, router, useIsFocused } from 'expo-router'
+import { Stack, router, useIsFocused } from 'expo-router'
+import { DismissTo } from '../../src/home/dismiss-to'
 import { apiErrorMessage, mayHaveCommitted } from '../../src/api-error'
 import { LOADING_SHOTS } from '../../src/espresso/copy'
 import { ShotForm } from '../../src/espresso/ShotForm'
@@ -25,7 +26,7 @@ export default function LogShot() {
     return catalogLoading ? (
       <Loading label={LOADING_SHOTS} />
     ) : (
-      <Redirect href="/" />
+      <DismissTo href="/" />
     )
   }
   return (

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { BackHandler } from 'react-native'
 import { App } from './App'
@@ -61,6 +61,19 @@ const equipment: EquipmentApi = {
       grinders: [{ id: 'grinder-ode', name: 'Ode', brand: 'Fellow' }],
       devices: [],
     }),
+}
+
+const offlineEquipment: EquipmentApi = {
+  ...equipment,
+  list: () => Promise.reject(new Error('offline')),
+}
+
+function appStackRoutes(
+  state: ReturnType<Awaited<ReturnType<typeof renderApp>>['getRouterState']>,
+) {
+  const root = state?.routes[0]?.state
+  const app = root?.routes.find((route) => route.name === '(app)')?.state
+  return app?.routes.map((route) => route.name)
 }
 
 function home() {
@@ -133,7 +146,7 @@ describe('navigation', () => {
   })
 
   it('sends a Log Shot link to Brews when equipment fails to load', async () => {
-    await renderApp(
+    const view = await renderApp(
       <SignedInHome
         userId="user-ada"
         name="Ada Lovelace"
@@ -148,6 +161,7 @@ describe('navigation', () => {
 
     expect(await screen.findByRole('button', { name: TRY_AGAIN })).toBeTruthy()
     expect(screen).toHavePathname('/')
+    expect(appStackRoutes(view.getRouterState())).toEqual(['(tabs)'])
   })
 
   it('offers Try again on a Coffee link whose list failed to load', async () => {
@@ -224,6 +238,51 @@ describe('navigation', () => {
       )
       await fireEvent.press(screen.getByRole('button', { name: BACK }))
       expect(screen).not.toHavePathname(link)
+    },
+  )
+
+  it.each([
+    ['a missing Coffee', '/coffees/coffee-nope', '/coffees', equipment],
+    [
+      'a missing Coffee edit',
+      '/coffees/coffee-nope/edit',
+      '/coffees',
+      equipment,
+    ],
+    [
+      'a missing Grinder',
+      '/equipment/grinder/grinder-nope',
+      '/equipment',
+      equipment,
+    ],
+    [
+      'an unknown new gear kind',
+      '/equipment/spoon/new',
+      '/equipment',
+      equipment,
+    ],
+    ['an unknown brew method', '/log-brew/turkish', '/', equipment],
+    [
+      'an unknown gear kind whose list failed',
+      '/equipment/spoon/x',
+      '/equipment',
+      offlineEquipment,
+    ],
+  ])(
+    'falls back from %s to the tabs already under it',
+    async (_, link, fallback, gear) => {
+      const view = await renderApp(
+        <SignedInHome
+          userId="user-ada"
+          name="Ada Lovelace"
+          coffees={coffees}
+          equipment={gear}
+        />,
+        { initialUrl: link },
+      )
+
+      await waitFor(() => expect(screen).toHavePathname(fallback))
+      expect(appStackRoutes(view.getRouterState())).toEqual(['(tabs)'])
     },
   )
 

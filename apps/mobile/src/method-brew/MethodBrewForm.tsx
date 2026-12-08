@@ -56,6 +56,8 @@ import type {
   MethodBrewCreate,
 } from './types'
 
+export const METHOD_BREW_SAVE_KEY = 'method-brew-save'
+
 type Keep = PrefillKeep & { methodId?: boolean }
 
 export function MethodBrewForm({
@@ -96,6 +98,7 @@ export function MethodBrewForm({
   const [unsure, setUnsure] = useState(false)
 
   const save = useMutation({
+    mutationKey: [METHOD_BREW_SAVE_KEY],
     mutationFn: (input: MethodBrewCreate) => api.create(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({

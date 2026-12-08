@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { BackHandler } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SignedInHome, renderApp } from '../test/render-app'
@@ -410,6 +411,25 @@ describe('Coffees', () => {
       defaultOptions: { queries: { staleTime, retry: false } },
     })
   }
+
+  it('reads the Brews again when a screen opened over the Coffee closes', async () => {
+    let brews: Array<BrewRow> = []
+    const { api } = fakeApi({ listBrews: () => Promise.resolve(brews) })
+    await renderHome(api)
+    await openCoffeesTab()
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI}`),
+    )
+    await screen.findByTestId(COFFEE_DETAIL_TEST_ID)
+
+    await act(() => router.push('/log-brew/pourover'))
+    brews = [brew({ id: 'pour-new', method: 'Pour Over' })]
+    await act(() => router.back())
+
+    expect(
+      await screen.findByTestId(`${BREW_ROW_TEST_ID_PREFIX}pour-new`),
+    ).toBeTruthy()
+  })
 
   it('does not reuse a Brews read begun before the Coffee closed', async () => {
     const client = productionClient()

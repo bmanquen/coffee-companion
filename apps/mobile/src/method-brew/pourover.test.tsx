@@ -476,6 +476,18 @@ describe('Pour Over save under a linked screen', () => {
     expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull()
   })
 
+  it('keeps Sign Out off when a link leaves the form mid-save', async () => {
+    const finish = await startSave()
+    await act(() => router.navigate('/'))
+    expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull()
+    expect(screen.getByTestId(SIGN_OUT_TEST_ID)).toBeDisabled()
+
+    await act(() => finish())
+    await waitFor(() =>
+      expect(screen.getByTestId(SIGN_OUT_TEST_ID)).toBeEnabled(),
+    )
+  })
+
   it('keeps its own lock when another brew form opens and closes over it', async () => {
     await startSave()
     await act(() => router.push('/log-brew/aeropress'))

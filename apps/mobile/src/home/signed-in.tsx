@@ -1,5 +1,7 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react'
+import { useIsMutating } from '@tanstack/react-query'
+import { createContext, useContext, useRef } from 'react'
 import { useEspressoCatalog } from '../espresso/use-espresso-catalog'
+import { METHOD_BREW_SAVE_KEY } from '../method-brew/MethodBrewForm'
 import type { ReactNode } from 'react'
 import type { Apis } from '../App'
 import type { PrefillSource } from '../espresso/ShotForm'
@@ -17,7 +19,6 @@ type SignedIn = {
   idempotencyKeys: Map<string, string>
   unresolvedSaves: Map<string, Map<string, PrefillSource>>
   brewSaving: boolean
-  markBrewSaving: (form: string, saving: boolean) => void
 }
 
 const SignedInContext = createContext<SignedIn | null>(null)
@@ -47,18 +48,7 @@ export function SignedInProvider({
   const espresso = useEspressoCatalog(apis.espresso, userId)
   const idempotencyKeys = useRef(new Map<string, string>())
   const unresolvedSaves = useRef(new Map<string, Map<string, PrefillSource>>())
-  const [savingForms, setSavingForms] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  )
-  const markBrewSaving = useCallback((form: string, saving: boolean) => {
-    setSavingForms((current) => {
-      if (current.has(form) === saving) return current
-      const next = new Set(current)
-      if (saving) next.add(form)
-      else next.delete(form)
-      return next
-    })
-  }, [])
+  const brewSaves = useIsMutating({ mutationKey: [METHOD_BREW_SAVE_KEY] })
   return (
     <SignedInContext.Provider
       value={{
@@ -76,8 +66,7 @@ export function SignedInProvider({
         espresso,
         idempotencyKeys: idempotencyKeys.current,
         unresolvedSaves: unresolvedSaves.current,
-        brewSaving: savingForms.size > 0,
-        markBrewSaving,
+        brewSaving: brewSaves > 0,
       }}
     >
       {children}

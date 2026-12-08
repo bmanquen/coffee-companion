@@ -1,11 +1,6 @@
-import {
-  Redirect,
-  Stack,
-  router,
-  useIsFocused,
-  useLocalSearchParams,
-} from 'expo-router'
+import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
+import { DismissTo } from '../../../../src/home/dismiss-to'
 import { EquipmentForm } from '../../../../src/equipment/EquipmentForm'
 import { isGearKind } from '../../../../src/equipment/types'
 import { useSignedIn } from '../../../../src/home/signed-in'
@@ -17,7 +12,7 @@ export default function NewGear() {
   const leave = useLeaveWhenFocused()
   const { kind } = useLocalSearchParams<{ kind: string }>()
   const { apis, userId } = useSignedIn()
-  if (!isGearKind(kind)) return <Redirect href="/equipment" />
+  if (!isGearKind(kind)) return <DismissTo href="/equipment" />
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: !saving }} />

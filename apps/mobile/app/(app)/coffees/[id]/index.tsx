@@ -1,4 +1,5 @@
-import { Redirect, router, useIsFocused } from 'expo-router'
+import { router, useIsFocused } from 'expo-router'
+import { DismissTo } from '../../../../src/home/dismiss-to'
 import { CoffeeDetail } from '../../../../src/coffees/CoffeeDetail'
 import { LOADING_COFFEES } from '../../../../src/coffees/copy'
 import { LoadError } from '../../../../src/home/load-error'
@@ -22,7 +23,7 @@ export default function CoffeeScreen() {
     )
   }
   if (pending) return <Loading label={LOADING_COFFEES} />
-  if (!coffee) return <Redirect href="/coffees" />
+  if (!coffee) return <DismissTo href="/coffees" />
   return (
     <CoffeeDetail
       active={focused}

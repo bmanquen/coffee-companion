@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   ActivityIndicator,
   BackHandler,
@@ -71,6 +71,12 @@ export function CoffeeDetail({
     staleTime: 0,
   })
   const retrying = brews.isFetching
+  const { refetch } = brews
+  const wasActive = useRef(active)
+  useEffect(() => {
+    if (active && !wasActive.current) void refetch()
+    wasActive.current = active
+  }, [active, refetch])
 
   useEffect(() => {
     if (!active) return

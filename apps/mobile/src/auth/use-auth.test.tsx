@@ -160,9 +160,9 @@ describe('useAuth', () => {
     expect(mocks.signOut).toHaveBeenCalled()
     expect(mocks.clearSessionStore).toHaveBeenCalled()
     expect(mocks.clearClientSession).toHaveBeenCalled()
-    expect(mocks.clearClientSession.mock.invocationCallOrder[0]).toBeGreaterThan(
-      mocks.clearSessionStore.mock.invocationCallOrder[0],
-    )
+    expect(
+      mocks.clearClientSession.mock.invocationCallOrder[0],
+    ).toBeGreaterThan(mocks.clearSessionStore.mock.invocationCallOrder[0])
   })
 
   it('signs out locally without an error when remote sign-out fails', async () => {
@@ -308,9 +308,7 @@ describe('useAuth', () => {
 
   it('ignores a second e2e sign-in while the first refetch is in flight', async () => {
     process.env[E2E_USER_ENV] = E2E_USER_WITH_DATA
-    let release!: (value: {
-      user: { name: string; email: string }
-    }) => void
+    let release!: (value: { user: { name: string; email: string } }) => void
     mocks.refetchClientSession.mockImplementation(
       () =>
         new Promise((resolve) => {

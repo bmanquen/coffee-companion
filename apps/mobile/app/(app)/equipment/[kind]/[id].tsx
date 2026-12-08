@@ -1,12 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  Redirect,
-  Stack,
-  router,
-  useIsFocused,
-  useLocalSearchParams,
-} from 'expo-router'
+import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
+import { DismissTo } from '../../../../src/home/dismiss-to'
 import { apiErrorMessage } from '../../../../src/api-error'
 import {
   ERROR_LOAD_EQUIPMENT,
@@ -18,6 +13,7 @@ import { LoadError } from '../../../../src/home/load-error'
 import { Loading } from '../../../../src/home/loading'
 import { useSignedIn } from '../../../../src/home/signed-in'
 import { useLeaveWhenFocused } from '../../../../src/home/use-leave'
+import { isGearKind } from '../../../../src/equipment/types'
 import type { OpenGear } from '../../../../src/equipment/EquipmentList'
 import type { Equipment } from '../../../../src/equipment/types'
 
@@ -47,6 +43,7 @@ export default function EditGear() {
     queryKey: [EQUIPMENT_QUERY_KEY, userId],
     queryFn: () => apis.equipment.list(),
   })
+  if (!isGearKind(kind)) return <DismissTo href="/equipment" />
   if (!equipment.data && equipment.errorUpdateCount > 0) {
     return (
       <LoadError
@@ -59,7 +56,7 @@ export default function EditGear() {
   }
   if (equipment.isPending) return <Loading label={LOADING_EQUIPMENT} />
   const open = findGear(equipment.data, kind, id)
-  if (!open) return <Redirect href="/equipment" />
+  if (!open) return <DismissTo href="/equipment" />
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: !saving }} />

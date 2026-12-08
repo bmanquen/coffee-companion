@@ -1,8 +1,4 @@
-import {
-  emptyShotDraft,
-  parseShotDraft,
-  shotSummary,
-} from './draft'
+import { emptyShotDraft, parseShotDraft, shotSummary } from './draft'
 import { SEALED_SHOT } from './copy'
 import type { ShotRow } from './types'
 
