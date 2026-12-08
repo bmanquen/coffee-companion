@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { useEspressoCatalog } from '../espresso/use-espresso-catalog'
 import type { ReactNode } from 'react'
 import type { Apis } from '../App'
@@ -17,14 +17,15 @@ type SignedIn = {
   idempotencyKeys: Map<string, string>
   unresolvedSaves: Map<string, Map<string, PrefillSource>>
   brewSaving: boolean
-  setBrewSaving: (saving: boolean) => void
+  markBrewSaving: (form: string, saving: boolean) => void
 }
 
 const SignedInContext = createContext<SignedIn | null>(null)
 
 export function useSignedIn() {
   const signedIn = useContext(SignedInContext)
-  if (!signedIn) throw new Error('useSignedIn must be used inside SignedInProvider')
+  if (!signedIn)
+    throw new Error('useSignedIn must be used inside SignedInProvider')
   return signedIn
 }
 
@@ -46,7 +47,18 @@ export function SignedInProvider({
   const espresso = useEspressoCatalog(apis.espresso, userId)
   const idempotencyKeys = useRef(new Map<string, string>())
   const unresolvedSaves = useRef(new Map<string, Map<string, PrefillSource>>())
-  const [brewSaving, setBrewSaving] = useState(false)
+  const [savingForms, setSavingForms] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  )
+  const markBrewSaving = useCallback((form: string, saving: boolean) => {
+    setSavingForms((current) => {
+      if (current.has(form) === saving) return current
+      const next = new Set(current)
+      if (saving) next.add(form)
+      else next.delete(form)
+      return next
+    })
+  }, [])
   return (
     <SignedInContext.Provider
       value={{
@@ -64,8 +76,8 @@ export function SignedInProvider({
         espresso,
         idempotencyKeys: idempotencyKeys.current,
         unresolvedSaves: unresolvedSaves.current,
-        brewSaving,
-        setBrewSaving,
+        brewSaving: savingForms.size > 0,
+        markBrewSaving,
       }}
     >
       {children}

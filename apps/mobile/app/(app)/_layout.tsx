@@ -22,7 +22,9 @@ export default function SignedInLayout() {
         signOutError={auth.error?.title ?? null}
         apis={apis}
       >
-        <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }}>
+        <Stack
+          screenOptions={{ headerShown: false, contentStyle: styles.screen }}
+        >
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="log-shot" />
           <Stack.Screen name="log-brew/[method]" />

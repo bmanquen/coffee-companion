@@ -6,9 +6,10 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
-import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
+import { COFFEE_FORM_TEST_ID, TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
   BACK,
   ENTER_A_GRIND_SETTING,
@@ -208,9 +209,9 @@ describe('Pour Over on the Brews tab', () => {
     await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Hoffmann'))
     expect(shown(LABEL_DEVICE)).toBe('Kalita')
     expect(shown(LABEL_GRINDER)).toBe('Comandante')
-    expect(
-      screen.getByTestId(fieldTestId(LABEL_ROAST_DATE)).props.value,
-    ).toBe('2026-11-20')
+    expect(screen.getByTestId(fieldTestId(LABEL_ROAST_DATE)).props.value).toBe(
+      '2026-11-20',
+    )
     expect(api.latest).toHaveBeenCalledWith('coffee-guji')
 
     await fillRecipe()
@@ -218,7 +219,9 @@ describe('Pour Over on the Brews tab', () => {
     const listReads = jest.mocked(api.list).mock.calls.length
     await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
 
-    await waitFor(() => expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull())
+    await waitFor(() =>
+      expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull(),
+    )
     expect(api.create).toHaveBeenCalledTimes(1)
     expect(api.create).toHaveBeenCalledWith({
       coffeeId: 'coffee-guji',
@@ -264,7 +267,7 @@ describe('Pour Over on the Brews tab', () => {
     expect(screen.getByText(ENTER_A_GRIND_SETTING)).toBeTruthy()
   })
 
-  it("keeps the error of a roast date the user typed while prefill loads", async () => {
+  it('keeps the error of a roast date the user typed while prefill loads', async () => {
     let answer: () => void = () => {}
     const api = fakeApi({
       latest: jest.fn(
@@ -340,10 +343,9 @@ describe('Pour Over on the Brews tab', () => {
   })
 
   it("shows the server's refusal and lets the user try again", async () => {
-    const refusal = Object.assign(
-      new Error('Brewing device not found'),
-      { data: { code: 'NOT_FOUND' } },
-    )
+    const refusal = Object.assign(new Error('Brewing device not found'), {
+      data: { code: 'NOT_FOUND' },
+    })
     const api = fakeApi({
       create: jest
         .fn()
@@ -358,9 +360,7 @@ describe('Pour Over on the Brews tab', () => {
     await fillRecipe()
 
     await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
-    expect(
-      await screen.findByTestId(POUR_OVER_FORM_ERROR_TEST_ID),
-    ).toBeTruthy()
+    expect(await screen.findByTestId(POUR_OVER_FORM_ERROR_TEST_ID)).toBeTruthy()
     expect(screen.getByText('Brewing device not found')).toBeTruthy()
 
     await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
@@ -373,7 +373,9 @@ describe('Pour Over on the Brews tab', () => {
   it('keeps Log off when a save may have gone through', async () => {
     // No tRPC code: the response was lost, so the brew may be saved.
     const api = fakeApi({
-      create: jest.fn(() => Promise.reject(new Error('Network request failed'))),
+      create: jest.fn(() =>
+        Promise.reject(new Error('Network request failed')),
+      ),
     })
     await openForm(api)
     await pick(LABEL_COFFEE, 'coffee-nyeri')
@@ -444,6 +446,46 @@ describe('Pour Over on the Brews tab', () => {
   })
 })
 
+describe('Pour Over save under a linked screen', () => {
+  async function startSave() {
+    let finish: () => void = () => {}
+    const api = fakeApi({
+      create: jest.fn(() => new Promise<void>((resolve) => (finish = resolve))),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+    await pick(LABEL_METHOD, 'method-standard')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    return () => finish()
+  }
+
+  it('leaves a screen a link opened over it open when the save lands', async () => {
+    const finish = await startSave()
+    await act(() => router.push('/coffees/new'))
+    await screen.findByTestId(COFFEE_FORM_TEST_ID)
+
+    await act(() => finish())
+    await waitFor(() => expect(screen).toHavePathname('/coffees/new'))
+    expect(screen.getByTestId(COFFEE_FORM_TEST_ID)).toBeTruthy()
+
+    await act(() => router.back())
+    await waitFor(() => expect(screen).toHavePathname('/'))
+    expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull()
+  })
+
+  it('keeps its own lock when another brew form opens and closes over it', async () => {
+    await startSave()
+    await act(() => router.push('/log-brew/aeropress'))
+    await act(() => router.back())
+
+    await waitFor(() => expect(screen).toHavePathname('/log-brew/pourover'))
+    expect(backSwipeEnabled(screen)).toBe(false)
+  })
+})
+
 // The app's own cache settings, which keep a list's rows while it is off
 // screen; the test client drops them at once.
 function appLikeClient() {
@@ -467,14 +509,21 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList
+            kind={POUR_OVER}
+            api={fakeApi({ list })}
+            userId="user-ada"
+            onLog={() => {}}
+          />
         </QueryClientProvider>,
       )
       await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}brew-0`)
       await fireEvent.press(screen.getByText(LOAD_MORE_SHOTS))
 
       // The next page starts after the 20 rows shown, and nothing offers a third.
-      await waitFor(() => expect(screen.queryByText(LOAD_MORE_SHOTS)).toBeNull())
+      await waitFor(() =>
+        expect(screen.queryByText(LOAD_MORE_SHOTS)).toBeNull(),
+      )
       expect(list.mock.calls.map(([offset]) => offset)).toEqual([0, 20])
     } finally {
       client.clear()
@@ -495,7 +544,12 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList
+            kind={POUR_OVER}
+            api={fakeApi({ list })}
+            userId="user-ada"
+            onLog={() => {}}
+          />
         </QueryClientProvider>,
       )
       await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`)
@@ -543,7 +597,12 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList
+            kind={POUR_OVER}
+            api={fakeApi({ list })}
+            userId="user-ada"
+            onLog={() => {}}
+          />
         </QueryClientProvider>,
       )
       expect(await screen.findByText(ERROR_LOAD_POUR_OVER)).toBeTruthy()
@@ -586,7 +645,12 @@ describe('Pour Over list paging and refresh', () => {
     try {
       await render(
         <QueryClientProvider client={client}>
-          <MethodBrewList kind={POUR_OVER} api={fakeApi({ list })} userId="user-ada" onLog={() => {}} />
+          <MethodBrewList
+            kind={POUR_OVER}
+            api={fakeApi({ list })}
+            userId="user-ada"
+            onLog={() => {}}
+          />
         </QueryClientProvider>,
       )
       await waitFor(() => expect(list).toHaveBeenCalled())
@@ -618,12 +682,20 @@ describe('Pour Over list paging and refresh', () => {
       pageParams: [0],
     })
     const api = fakeApi({
-      create: jest.fn(() => Promise.reject(new Error('Network request failed'))),
+      create: jest.fn(() =>
+        Promise.reject(new Error('Network request failed')),
+      ),
     })
     try {
       await render(
         <QueryClientProvider client={client}>
-          <MethodBrewForm kind={POUR_OVER} api={api} userId="user-ada" onSaved={() => {}} onBack={() => {}} />
+          <MethodBrewForm
+            kind={POUR_OVER}
+            api={api}
+            userId="user-ada"
+            onSaved={() => {}}
+            onBack={() => {}}
+          />
         </QueryClientProvider>,
       )
       await waitFor(() =>

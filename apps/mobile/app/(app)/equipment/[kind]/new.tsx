@@ -3,9 +3,11 @@ import { useState } from 'react'
 import { EquipmentForm } from '../../../../src/equipment/EquipmentForm'
 import { isGearKind } from '../../../../src/equipment/types'
 import { useSignedIn } from '../../../../src/home/signed-in'
+import { useLeaveWhenFocused } from '../../../../src/home/use-leave'
 
 export default function NewGear() {
   const [saving, setSaving] = useState(false)
+  const leave = useLeaveWhenFocused()
   const { kind } = useLocalSearchParams<{ kind: string }>()
   const { apis, userId } = useSignedIn()
   if (!isGearKind(kind)) return <Redirect href="/equipment" />
@@ -16,7 +18,7 @@ export default function NewGear() {
         api={apis.equipment}
         userId={userId}
         open={{ kind, gear: null }}
-        onDone={() => router.dismissTo('/equipment')}
+        onDone={() => leave(() => router.dismissTo('/equipment'))}
         onBack={() => router.back()}
         onSavingChange={setSaving}
       />

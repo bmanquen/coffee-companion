@@ -6,6 +6,7 @@ import { EquipmentForm } from '../../../../src/equipment/EquipmentForm'
 import { EQUIPMENT_QUERY_KEY } from '../../../../src/equipment/EquipmentList'
 import { Loading } from '../../../../src/home/loading'
 import { useSignedIn } from '../../../../src/home/signed-in'
+import { useLeaveWhenFocused } from '../../../../src/home/use-leave'
 import type { OpenGear } from '../../../../src/equipment/EquipmentList'
 import type { Equipment } from '../../../../src/equipment/types'
 
@@ -27,6 +28,7 @@ function findGear(
 
 export default function EditGear() {
   const [saving, setSaving] = useState(false)
+  const leave = useLeaveWhenFocused()
   const { kind, id } = useLocalSearchParams<{ kind: string; id: string }>()
   const { apis, userId } = useSignedIn()
   const equipment = useQuery({
@@ -43,7 +45,7 @@ export default function EditGear() {
         api={apis.equipment}
         userId={userId}
         open={open}
-        onDone={() => router.dismissTo('/equipment')}
+        onDone={() => leave(() => router.dismissTo('/equipment'))}
         onBack={() => router.back()}
         onSavingChange={setSaving}
       />

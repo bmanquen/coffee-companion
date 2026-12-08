@@ -5,10 +5,12 @@ import { LOADING_SHOTS } from '../../src/espresso/copy'
 import { ShotForm } from '../../src/espresso/ShotForm'
 import { Loading } from '../../src/home/loading'
 import { useSignedIn } from '../../src/home/signed-in'
+import { useLeaveWhenFocused } from '../../src/home/use-leave'
 import type { PrefillSource } from '../../src/espresso/ShotForm'
 
 export default function LogShot() {
   const { espresso, idempotencyKeys, unresolvedSaves } = useSignedIn()
+  const leave = useLeaveWhenFocused()
   const {
     catalog,
     loading,
@@ -47,7 +49,7 @@ export default function LogShot() {
             input,
             () => {
               forgetKey()
-              router.back()
+              leave(() => router.back())
             },
             // That shot is gone for good, so the next Log saves a new one.
             (error) => {

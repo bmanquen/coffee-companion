@@ -4,10 +4,12 @@ import { LOADING_COFFEES } from '../../../../src/coffees/copy'
 import { CoffeeForm } from '../../../../src/coffees/CoffeeForm'
 import { Loading } from '../../../../src/home/loading'
 import { useSignedIn } from '../../../../src/home/signed-in'
+import { useLeaveWhenFocused } from '../../../../src/home/use-leave'
 import { useCoffeeParam } from '../../../../src/home/use-coffee'
 
 export default function EditCoffee() {
   const [saving, setSaving] = useState(false)
+  const leave = useLeaveWhenFocused()
   const { apis, userId } = useSignedIn()
   const { pending, coffee } = useCoffeeParam()
   if (pending) return <Loading label={LOADING_COFFEES} />
@@ -20,7 +22,7 @@ export default function EditCoffee() {
         userId={userId}
         coffee={coffee}
         // As on web, a saved Coffee lands back on the Coffees list.
-        onSaved={() => router.dismissTo('/coffees')}
+        onSaved={() => leave(() => router.dismissTo('/coffees'))}
         onBack={() => router.back()}
         onSavingChange={setSaving}
       />
