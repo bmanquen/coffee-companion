@@ -208,6 +208,7 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
     hasMore: shots.hasNextPage && !shots.isRefetchError,
     refreshing: historyReading && !shots.isPending,
     loading,
+    catalogLoading: equipment.isPending,
     loadingMore: pagingForward,
     loadMoreError,
     loadError,

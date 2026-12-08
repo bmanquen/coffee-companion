@@ -1,0 +1,61 @@
+appId: dev.offbyonelabs.coffeecompanion
+# Signed in as e2e-user-free (EXPO_PUBLIC_E2E_USER). Starts on sign-in-screen.
+# Searches before opening a Coffee: coming back must not bring the keyboard
+# back over the tab bar, so the next tab tap lands. The back step is an
+# edge swipe, which is the iOS back gesture; on Android it is a plain swipe,
+# so run the flow on iOS.
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- takeScreenshot: nav-brews-tab
+- tapOn:
+    id: tab-coffees
+- extendedWaitUntil:
+    visible:
+      id: coffee-search
+    timeout: 30000
+- tapOn:
+    id: coffee-search
+- inputText: "kenya"
+- extendedWaitUntil:
+    notVisible:
+      text: "Sumatra Lintong.*"
+      childOf:
+        id: coffee-list
+    timeout: 10000
+- takeScreenshot: nav-coffees-tab
+- tapOn:
+    text: "Kenya Nyeri.*"
+    childOf:
+      id: "coffee-row-.*"
+- extendedWaitUntil:
+    visible:
+      id: coffee-detail
+    timeout: 30000
+- takeScreenshot: nav-coffee-pushed
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: coffee-search
+    timeout: 10000
+- assertNotVisible:
+    id: coffee-detail
+- takeScreenshot: nav-after-back-swipe
+- tapOn:
+    id: tab-equipment
+- extendedWaitUntil:
+    visible:
+      text: "Free holds 1 Grinder. Subscribe to add more."
+    timeout: 30000
+- takeScreenshot: nav-equipment-tab

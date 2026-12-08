@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import {
   act,
   fireEvent,
@@ -14,7 +15,7 @@ import {
 } from 'react-native'
 import { TRPC_CONFLICT } from '../api-error'
 import { App } from '../App'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import {
@@ -69,12 +70,7 @@ import {
   USE_CALENDAR_DATE,
 } from './copy'
 import type { EspressoShotCursor } from '@coffee-companion/api/lib/espresso'
-import type {
-  EspressoApi,
-  EspressoCatalog,
-  ShotCreate,
-  ShotRow,
-} from './types'
+import type { EspressoApi, EspressoCatalog, ShotCreate, ShotRow } from './types'
 import type { Auth } from '../auth/use-auth'
 
 const COFFEE = '00000000-0000-4000-8000-000000000001'
@@ -180,7 +176,8 @@ function pagingFor(
     loadPrefill: (coffeeId) => {
       const shots = getShots()
       return Promise.resolve(
-        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ?? null,
+        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ??
+          null,
       )
     },
   }
@@ -210,7 +207,8 @@ function fakeApi(
     listShots: (cursor) => Promise.resolve(pageFrom(shots, cursor)),
     loadPrefill: (coffeeId) =>
       Promise.resolve(
-        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ?? null,
+        shots.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ??
+          null,
       ),
     create: (input) =>
       Promise.resolve().then(() => {
@@ -319,7 +317,7 @@ async function enterRecipe(grind = GRIND_MARKER) {
 describe('log espresso shot', () => {
   it('picks a coffee, saves a shot, and shows it in the list', async () => {
     const { api, created } = fakeApi(catalog())
-    const view = await render(<App auth={signedIn} espresso={api} />)
+    const view = await renderApp(<App auth={signedIn} espresso={api} />)
 
     expect(screen.getByText('Ethiopia Guji')).toBeTruthy()
     expect(screen.getByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
@@ -355,7 +353,7 @@ describe('log espresso shot', () => {
 
   it('sends a comma decimal dose as dotted text', async () => {
     const { api, created } = fakeApi(catalog())
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await fireEvent.changeText(screen.getByLabelText(LABEL_DOSE), '18,5')
@@ -369,7 +367,7 @@ describe('log espresso shot', () => {
 
   it('shows the empty list until a shot is logged', async () => {
     const { api } = fakeApi(catalog({ shots: [] }))
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
 
     expect(screen.getByText(EMPTY_SHOTS)).toBeTruthy()
     expect(screen.getByRole('button', { name: LOG_SHOT })).toBeTruthy()
@@ -392,7 +390,7 @@ describe('log espresso shot', () => {
         return listPending
       },
     }
-    await render(<App auth={signedIn} espresso={espresso} />)
+    await renderApp(<App auth={signedIn} espresso={espresso} />)
     expect(screen.getByText(EMPTY_SHOTS)).toBeTruthy()
 
     await openForm()
@@ -456,7 +454,7 @@ describe('log espresso shot', () => {
         return listPending
       },
     }
-    await render(<App auth={signedIn} espresso={espresso} />)
+    await renderApp(<App auth={signedIn} espresso={espresso} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
@@ -484,7 +482,7 @@ describe('log espresso shot', () => {
 
   it('names missing required fields without calling create', async () => {
     const { api, created } = fakeApi(catalog({ shots: [] }))
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText(EMPTY_SHOTS)).toBeTruthy()
     await openForm()
 
@@ -508,7 +506,7 @@ describe('log espresso shot', () => {
       .mockImplementation(() => {})
     try {
       const { api } = fakeApi(catalog())
-      await render(<App auth={signedIn} espresso={api} />)
+      await renderApp(<App auth={signedIn} espresso={api} />)
       await openForm()
       await fireEvent.changeText(screen.getByLabelText(LABEL_DOSE), '1.2.3')
       await press(LOG)
@@ -533,7 +531,7 @@ describe('log espresso shot', () => {
 
   it('clears only the coffee error when a coffee is selected', async () => {
     const { api } = fakeApi(catalog({ shots: [] }))
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await press(LOG)
     expect(screen.getByText(SELECT_COFFEE_ERROR)).toBeTruthy()
@@ -548,7 +546,7 @@ describe('log espresso shot', () => {
 
   it('clears grinder and device errors when prefill fills them', async () => {
     const { api } = fakeApi(catalog())
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await press(LOG)
     expect(screen.getByText(SELECT_GRINDER_ERROR)).toBeTruthy()
@@ -576,7 +574,7 @@ describe('log espresso shot', () => {
         ],
       }),
     )
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
 
     expect(screen.getByText('Ethiopia Guji')).toBeTruthy()
     expect(screen.getByText(SEALED_SHOT)).toBeTruthy()
@@ -584,8 +582,7 @@ describe('log espresso shot', () => {
   })
 
   it('surfaces the API error as-is when save is refused', async () => {
-    const message =
-      'This Brew is Sealed. Subscribe to read and edit it again.'
+    const message = 'This Brew is Sealed. Subscribe to read and edit it again.'
     const { api } = fakeApi(catalog(), {
       create: () => {
         throw Object.assign(new Error(message), {
@@ -593,7 +590,7 @@ describe('log espresso shot', () => {
         })
       },
     })
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByRole('button', { name: LOG_SHOT })).toBeTruthy()
     await openForm()
     await pickCoffee()
@@ -612,20 +609,22 @@ describe('log espresso shot', () => {
         })
       },
     })
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe('1.5')
     await press(LOG)
 
     expect(screen.getByText(ERROR_SAVE_FAILED)).toBeTruthy()
-    expect(screen.queryByText('{"issues":[{"code":"invalid_date"}]}')).toBeNull()
+    expect(
+      screen.queryByText('{"issues":[{"code":"invalid_date"}]}'),
+    ).toBeNull()
     expect(screen.getByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
   })
 
   it('names an impossible roast date without calling create', async () => {
     const { api, created } = fakeApi(catalog())
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await fireEvent.changeText(
@@ -649,7 +648,7 @@ describe('log espresso shot', () => {
         ],
       }),
     )
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await fireEvent.changeText(
@@ -695,7 +694,7 @@ describe('log espresso shot', () => {
         return pending
       },
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -718,7 +717,7 @@ describe('log espresso shot', () => {
 
   it('returns to the list without saving when Back is pressed', async () => {
     const { api, created } = fakeApi(catalog())
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByRole('button', { name: LOG_SHOT })).toBeTruthy()
     await openForm()
 
@@ -746,7 +745,7 @@ describe('log espresso shot', () => {
         return Promise.reject(new Error('Network request failed'))
       },
     }
-    await render(<App auth={signedIn} espresso={espresso} />)
+    await renderApp(<App auth={signedIn} espresso={espresso} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -769,7 +768,7 @@ describe('log espresso shot', () => {
         return next
       },
     })
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
 
     expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy()
     expect(screen.queryByText(EMPTY_SHOTS)).toBeNull()
@@ -795,7 +794,7 @@ describe('log espresso shot', () => {
       },
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
 
     expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy()
     await press(TRY_AGAIN)
@@ -820,7 +819,7 @@ describe('log espresso shot', () => {
         ],
       }),
     )
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await fireEvent.press(screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)))
 
@@ -857,7 +856,7 @@ describe('log espresso shot', () => {
       }),
     )
     const loadPrefill = jest.spyOn(api, 'loadPrefill')
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await fireEvent.press(screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)))
 
@@ -886,7 +885,7 @@ describe('log espresso shot', () => {
     const keyboardListeners = jest.spyOn(Keyboard, 'addListener')
     try {
       const { api } = fakeApi(catalog())
-      await render(<App auth={signedIn} espresso={api} />)
+      await renderApp(<App auth={signedIn} espresso={api} />)
       await openForm()
       await fireEvent(screen.getByTestId(fieldTestId(LABEL_DOSE)), 'focus')
 
@@ -906,7 +905,7 @@ describe('log espresso shot', () => {
     const keyboardListeners = jest.spyOn(Keyboard, 'addListener')
     try {
       const { api } = fakeApi(catalog())
-      const view = await render(<App auth={signedIn} espresso={api} />)
+      const view = await renderApp(<App auth={signedIn} espresso={api} />)
       await openForm()
       await fireEvent.press(
         screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)),
@@ -933,7 +932,7 @@ describe('log espresso shot', () => {
 
   it('names the coffee trigger with the selected option', async () => {
     const { api } = fakeApi(catalog())
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
 
     expect(
@@ -952,8 +951,7 @@ describe('log espresso shot', () => {
   })
 
   it('clears the save error when a field is edited', async () => {
-    const message =
-      'This Brew is Sealed. Subscribe to read and edit it again.'
+    const message = 'This Brew is Sealed. Subscribe to read and edit it again.'
     const { api } = fakeApi(catalog(), {
       create: () => {
         throw Object.assign(new Error(message), {
@@ -961,7 +959,7 @@ describe('log espresso shot', () => {
         })
       },
     })
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe('1.5')
@@ -977,8 +975,7 @@ describe('log espresso shot', () => {
 
   it('clears the save error when Coffee is changed', async () => {
     const kenya = '00000000-0000-4000-8000-000000000099'
-    const message =
-      'This Brew is Sealed. Subscribe to read and edit it again.'
+    const message = 'This Brew is Sealed. Subscribe to read and edit it again.'
     const { api } = fakeApi(
       catalog({
         coffees: [
@@ -994,7 +991,7 @@ describe('log espresso shot', () => {
         },
       },
     )
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe('1.5')
@@ -1025,7 +1022,7 @@ describe('log espresso shot', () => {
         return pending
       },
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1061,18 +1058,35 @@ describe('log espresso shot', () => {
     expect(screen.getByText(LOGGED_RECIPE)).toBeTruthy()
   })
 
-  it('does not sign out while a save is pending', async () => {
+  it('keeps the user on the form while a save is pending', async () => {
+    const api: EspressoApi = {
+      ...fakeApi(catalog()).api,
+      create: () => new Promise<void>(() => {}),
+    }
+    await renderApp(<App auth={signedIn} espresso={api} />)
+    await openForm()
+    await pickCoffee()
+    await enterRecipe()
+    expect(backSwipeEnabled(screen)).toBe(true)
+    await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
+
+    expect(screen.queryByTestId(SIGN_OUT_TEST_ID)).toBeNull()
+    expect(backSwipeEnabled(screen)).toBe(false)
+  })
+
+  it('keeps Sign Out off when a link leaves the form mid-save', async () => {
     const signOut = jest.fn(async () => {})
     const api: EspressoApi = {
       ...fakeApi(catalog()).api,
       create: () => new Promise<void>(() => {}),
     }
-    await render(<App auth={{ ...signedIn, signOut }} espresso={api} />)
+    await renderApp(<App auth={{ ...signedIn, signOut }} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
     await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
 
+    await act(() => router.navigate('/'))
     expect(screen.getByTestId(SIGN_OUT_TEST_ID)).toBeDisabled()
     await fireEvent.press(screen.getByTestId(SIGN_OUT_TEST_ID))
     expect(signOut).not.toHaveBeenCalled()
@@ -1136,9 +1150,7 @@ describe('log espresso shot', () => {
       load: () => Promise.resolve(catalog({ shots: shotsForOwner() })),
       create: async () => {},
     }
-    const view = await render(
-      <App auth={signedIn} espresso={api} />,
-    )
+    const view = await renderApp(<App auth={signedIn} espresso={api} />)
     expect(await screen.findByText('Ada House')).toBeTruthy()
 
     owner = ALAN_ID
@@ -1184,7 +1196,7 @@ describe('log espresso shot', () => {
       load: () => (owner === ADA_ID ? adaLoad : Promise.resolve(alanCatalog)),
       create: async () => {},
     }
-    const view = await render(
+    const view = await renderApp(
       <SignedInHome
         userId={ADA_ID}
         name="Ada Lovelace"
@@ -1227,7 +1239,7 @@ describe('log espresso shot', () => {
       // Ada's save never answers.
       create: () => new Promise(() => {}),
     }
-    const view = await render(
+    const view = await renderApp(
       <SignedInHome
         userId={ADA_ID}
         name="Ada Lovelace"
@@ -1295,7 +1307,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => Promise.resolve(seedShot()),
       create: async () => {},
     }
-    const view = await render(
+    const view = await renderApp(
       <SignedInHome
         userId={ADA_ID}
         name="Ada Lovelace"
@@ -1325,9 +1337,7 @@ describe('log espresso shot', () => {
     expect(screen.queryByText('Ada 0')).toBeNull()
 
     await fireEvent(screen.getByTestId(SHOT_LIST_TEST_ID), 'onEndReached')
-    await waitFor(() =>
-      expect(cursors).toContain(pageCursor('alan-19')),
-    )
+    await waitFor(() => expect(cursors).toContain(pageCursor('alan-19')))
   })
 
   it('does not edit fields or open the coffee picker while a save is in flight', async () => {
@@ -1340,16 +1350,14 @@ describe('log espresso shot', () => {
       load: () => Promise.resolve(catalog()),
       create: () => pending,
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
     await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
 
     expect(screen.getByLabelText(LABEL_DOSE)).toBeDisabled()
-    expect(
-      screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)),
-    ).toBeDisabled()
+    expect(screen.getByTestId(selectTriggerTestId(LABEL_COFFEE))).toBeDisabled()
 
     await fireEvent.changeText(screen.getByLabelText(LABEL_DOSE), '99')
     expect(screen.getByDisplayValue('18')).toBeTruthy()
@@ -1370,7 +1378,7 @@ describe('log espresso shot', () => {
       load: () => new Promise(() => {}),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
     expect(screen.getByLabelText(LOADING_SHOTS)).toBeTruthy()
     expect(screen.queryByText(EMPTY_SHOTS)).toBeNull()
@@ -1383,7 +1391,7 @@ describe('log espresso shot', () => {
       load: () => Promise.reject(new Error('Network request failed')),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(await screen.findByText('Ada House')).toBeTruthy()
     expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy()
     expect(screen.getByTestId(LOG_SHOT_TEST_ID)).toBeDisabled()
@@ -1403,7 +1411,7 @@ describe('log espresso shot', () => {
       load: () => new Promise(() => {}),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(await screen.findByText('Coffee 0')).toBeTruthy()
 
     await press(LOAD_MORE_SHOTS)
@@ -1421,8 +1429,7 @@ describe('log espresso shot', () => {
     let creates = 0
     const api: EspressoApi = {
       ...pagingFor(() => stored),
-      load: () =>
-        Promise.resolve(catalog({ shots: [...stored] })),
+      load: () => Promise.resolve(catalog({ shots: [...stored] })),
       loadPrefill: (coffeeId) =>
         Promise.resolve(
           stored.find((shot) => shot.coffeeId === coffeeId && !shot.sealed) ??
@@ -1447,7 +1454,7 @@ describe('log espresso shot', () => {
           if (creates === 1) throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1460,7 +1467,9 @@ describe('log espresso shot', () => {
     // The API refuses a replay whose fields differ (roast date included), so
     // the retry must send exactly what the lost create sent.
     expect(sent[1]).toEqual(sent[0])
-    expect(await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-saved`)).toBeTruthy()
+    expect(
+      await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-saved`),
+    ).toBeTruthy()
     expect(screen.getAllByText('Ethiopia Guji')).toHaveLength(1)
   })
 
@@ -1488,7 +1497,7 @@ describe('log espresso shot', () => {
 
   it('retries a lost create as sent after the coffee is picked again', async () => {
     const { api, sent } = lostThenNewerElsewhere()
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1504,7 +1513,7 @@ describe('log espresso shot', () => {
 
   it('retries a lost create as sent after Back and the same recipe again', async () => {
     const { api, sent } = lostThenNewerElsewhere()
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1537,7 +1546,7 @@ describe('log espresso shot', () => {
       fireEvent.changeText(screen.getByLabelText(LABEL_DOSE), value)
     const roastDate = (value: string) =>
       fireEvent.changeText(screen.getByLabelText(LABEL_ROAST_DATE), value)
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
@@ -1576,7 +1585,7 @@ describe('log espresso shot', () => {
         created.push(input)
       },
     })
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1602,7 +1611,7 @@ describe('log espresso shot', () => {
           if (keys.length === 1) throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1639,7 +1648,7 @@ describe('log espresso shot', () => {
           if (keys.length === 1) throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1674,17 +1683,14 @@ describe('log espresso shot', () => {
     const cursors: Array<EspressoShotCursor | null | undefined> = []
     const api: EspressoApi = {
       ...pagingFor(() => all),
-      load: () =>
-        Promise.resolve(
-          catalog({ shots: all.slice(0, 20) }),
-        ),
+      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
       listShots: (cursor) => {
         cursors.push(cursor)
         return Promise.resolve(pageFrom(all, cursor))
       },
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Coffee 0')).toBeTruthy()
     expect(screen.queryByText('Coffee 20')).toBeNull()
 
@@ -1694,23 +1700,24 @@ describe('log espresso shot', () => {
     expect(screen.queryByLabelText(LOADING_MORE_SHOTS)).toBeNull()
     await showAllRows()
     await waitFor(() =>
-      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeTruthy(),
+      expect(
+        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`),
+      ).toBeTruthy(),
     )
     for (const index of [20, 21, 22, 23, 24]) {
-      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`)).toBeTruthy()
+      expect(
+        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`),
+      ).toBeTruthy()
       expect(screen.getByText(`Coffee ${index}`)).toBeTruthy()
     }
 
-    // Back from the form, the list mounts again with both pages loaded, and
-    // still renders only one page up front.
+    // The form opens over the list, so Back finds it as it was, both pages in.
+    const fetched = cursors.length
     await openForm()
     await press(BACK)
     expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-0`)).toBeTruthy()
-    expect(screen.queryByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeNull()
-    await showAllRows()
-    await waitFor(() =>
-      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeTruthy(),
-    )
+    expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeTruthy()
+    expect(cursors).toHaveLength(fetched)
   })
 
   it('prefills from the coffee query even when that shot is not on the first page', async () => {
@@ -1743,15 +1750,15 @@ describe('log espresso shot', () => {
       },
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     // The Maestro flow waits on the value id alone, so a placeholder must not
     // carry it.
     expect(screen.queryByTestId(selectValueTestId(LABEL_GRINDER))).toBeNull()
     await pickCoffee()
-    expect(screen.getByTestId(selectValueTestId(LABEL_GRINDER))).toHaveTextContent(
-      'Niche Zero',
-    )
+    expect(
+      screen.getByTestId(selectValueTestId(LABEL_GRINDER)),
+    ).toHaveTextContent('Niche Zero')
     expect(
       screen.getByLabelText(selectTriggerA11yLabel(LABEL_DEVICE, 'Linea Mini')),
     ).toBeTruthy()
@@ -1786,7 +1793,7 @@ describe('log espresso shot', () => {
       },
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     expect(screen.getByDisplayValue('2026-05-01')).toBeTruthy()
@@ -1800,7 +1807,9 @@ describe('log espresso shot', () => {
       ),
     ).toBeNull()
     expect(
-      screen.getByLabelText(selectTriggerA11yLabel(LABEL_GRINDER, SELECT_GRINDER)),
+      screen.getByLabelText(
+        selectTriggerA11yLabel(LABEL_GRINDER, SELECT_GRINDER),
+      ),
     ).toBeTruthy()
 
     await act(async () => {
@@ -1828,7 +1837,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => pending,
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await fireEvent.changeText(
@@ -1856,7 +1865,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => pending,
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
 
@@ -1889,7 +1898,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => pending,
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER_B)
@@ -1923,7 +1932,7 @@ describe('log espresso shot', () => {
         return Promise.resolve()
       },
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
@@ -1958,7 +1967,7 @@ describe('log espresso shot', () => {
         return Promise.resolve()
       },
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -1995,7 +2004,7 @@ describe('log espresso shot', () => {
         return created.length === 1 ? firstCreate : Promise.resolve()
       },
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
@@ -2032,13 +2041,11 @@ describe('log espresso shot', () => {
       load: () => Promise.resolve(catalog({ shots: [] })),
       loadPrefill: () => {
         prefills += 1
-        return prefills === 1
-          ? stale
-          : Promise.resolve(seedShot())
+        return prefills === 1 ? stale : Promise.resolve(seedShot())
       },
       create: () => Promise.resolve(),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
@@ -2063,7 +2070,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => pendingPrefill,
       create: () => Promise.reject(new Error('Network request failed')),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
@@ -2098,7 +2105,7 @@ describe('log espresso shot', () => {
           }),
         ),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
@@ -2120,10 +2127,12 @@ describe('log espresso shot', () => {
       ...api,
       loadPrefill: () => Promise.reject(new Error('Network request failed')),
     }
-    await render(<App auth={signedIn} espresso={espresso} />)
+    await renderApp(<App auth={signedIn} espresso={espresso} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
-    expect(await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID)).toBeTruthy()
+    expect(
+      await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID),
+    ).toBeTruthy()
     expect(screen.getByText(ERROR_PREFILL_FAILED)).toBeTruthy()
     expect(screen.getByRole('button', { name: TRY_AGAIN })).toBeTruthy()
 
@@ -2150,10 +2159,12 @@ describe('log espresso shot', () => {
       },
       create: () => pendingCreate,
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
-    expect(await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID)).toBeTruthy()
+    expect(
+      await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID),
+    ).toBeTruthy()
     expect(prefillCalls).toBe(1)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
@@ -2215,9 +2226,7 @@ describe('log espresso shot', () => {
 
   it('prefills the coffee chosen during a pending save once the save fails', async () => {
     const loadIds: Array<string> = []
-    const form = (
-      error: string | null,
-    ) => (
+    const form = (error: string | null) => (
       <ShotForm
         catalog={catalog({
           coffees: [
@@ -2291,10 +2300,12 @@ describe('log espresso shot', () => {
           throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
-    expect(await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID)).toBeTruthy()
+    expect(
+      await screen.findByTestId(SHOT_FORM_PREFILL_ERROR_TEST_ID),
+    ).toBeTruthy()
     expect(prefillCalls).toBe(1)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
@@ -2349,7 +2360,7 @@ describe('log espresso shot', () => {
           throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -2401,7 +2412,7 @@ describe('log espresso shot', () => {
           throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
@@ -2428,8 +2439,7 @@ describe('log espresso shot', () => {
     let creates = 0
     const api: EspressoApi = {
       ...pagingFor(() => stored),
-      load: () =>
-        Promise.resolve(catalog({ shots: [...stored] })),
+      load: () => Promise.resolve(catalog({ shots: [...stored] })),
       loadPrefill: () => Promise.resolve(seedShot()),
       create: (input) =>
         Promise.resolve().then(() => {
@@ -2460,7 +2470,7 @@ describe('log espresso shot', () => {
           )
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -2478,7 +2488,11 @@ describe('log espresso shot', () => {
     ).toBeTruthy()
     expect(screen.getByText(/Dose 22g/)).toBeTruthy()
     expect(screen.getByText(/Dose 18g/)).toBeTruthy()
-    expect(screen.queryByText('This shot was already saved with different settings.')).toBeNull()
+    expect(
+      screen.queryByText(
+        'This shot was already saved with different settings.',
+      ),
+    ).toBeNull()
   })
 
   it('reuses the first key when a failed save is edited and then edited back', async () => {
@@ -2493,7 +2507,7 @@ describe('log espresso shot', () => {
           throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -2520,7 +2534,7 @@ describe('log espresso shot', () => {
           throw new Error('Network request failed')
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
@@ -2537,7 +2551,11 @@ describe('log espresso shot', () => {
 
   it('keeps a newer first page when an older refresh arrives late', async () => {
     const pages: Array<
-      (page: { items: Array<ShotRow>; total: number; nextCursor: EspressoShotCursor | null }) => void
+      (page: {
+        items: Array<ShotRow>
+        total: number
+        nextCursor: EspressoShotCursor | null
+      }) => void
     > = []
     let shots = [seedShot({ id: 'shot-old', coffeeName: 'Old Guji' })]
     const initial = catalog({ shots })
@@ -2574,7 +2592,7 @@ describe('log espresso shot', () => {
           ]
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe('first-save')
@@ -2591,7 +2609,10 @@ describe('log espresso shot', () => {
     await act(async () => {
       pages[1]({
         items: [
-          seedShot({ id: 'shot-second-save', coffeeName: 'Logged second-save' }),
+          seedShot({
+            id: 'shot-second-save',
+            coffeeName: 'Logged second-save',
+          }),
           seedShot({ id: 'shot-first-save', coffeeName: 'Logged first-save' }),
         ],
         total: 2,
@@ -2631,8 +2652,7 @@ describe('log espresso shot', () => {
       | null = null
     let firstPages = 0
     const api: EspressoApi = {
-      load: () =>
-        Promise.resolve(catalog({ shots: all.slice(0, 20) })),
+      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
       listShots: (cursor) => {
         cursors.push(cursor)
         if (!cursor) {
@@ -2649,7 +2669,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => Promise.resolve(seedShot()),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Coffee 0')).toBeTruthy()
 
     await openForm()
@@ -2686,10 +2706,7 @@ describe('log espresso shot', () => {
     const cursors: Array<EspressoShotCursor | null | undefined> = []
     let firstPages = 0
     const api: EspressoApi = {
-      load: () =>
-        Promise.resolve(
-          catalog({ shots: all.slice(0, 20) }),
-        ),
+      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
       listShots: (cursor) => {
         cursors.push(cursor)
         if (!cursor) {
@@ -2702,7 +2719,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => Promise.resolve(seedShot()),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Coffee 0')).toBeTruthy()
     expect(screen.getByText(LOAD_MORE_SHOTS)).toBeTruthy()
 
@@ -2711,7 +2728,9 @@ describe('log espresso shot', () => {
     await enterRecipe()
     await press(LOG)
     expect(await screen.findByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
-    await waitFor(() => expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy(),
+    )
     expect(cursors).toEqual([undefined, undefined])
 
     expect(screen.getByText('Coffee 0')).toBeTruthy()
@@ -2752,12 +2771,14 @@ describe('log espresso shot', () => {
       loadPrefill: () => Promise.resolve(seedShot()),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
     await enterRecipe()
     await press(LOG)
-    await waitFor(() => expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy(),
+    )
 
     await press(TRY_AGAIN)
     const retrying = await screen.findByRole('button', { name: TRYING_AGAIN })
@@ -2770,7 +2791,9 @@ describe('log espresso shot', () => {
     expect(firstPages).toBe(3)
 
     await act(() => finishRetry(pageFrom(all)))
-    await waitFor(() => expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull())
+    await waitFor(() =>
+      expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull(),
+    )
   })
 
   it('retries a failed history read while equipment is still loading', async () => {
@@ -2793,13 +2816,17 @@ describe('log espresso shot', () => {
       loadPrefill: () => Promise.resolve(seedShot()),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
-    await waitFor(() => expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy())
+    await renderApp(<App auth={signedIn} espresso={api} />)
+    await waitFor(() =>
+      expect(screen.getByText(ERROR_LOAD_FAILED)).toBeTruthy(),
+    )
 
     const retry = screen.getByRole('button', { name: TRY_AGAIN })
     expect(retry.props.accessibilityState).toMatchObject({ disabled: false })
     await fireEvent.press(retry)
-    await waitFor(() => expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull())
+    await waitFor(() =>
+      expect(screen.queryByText(ERROR_LOAD_FAILED)).toBeNull(),
+    )
     expect(await screen.findByText('Coffee 0')).toBeTruthy()
     expect(historyReads).toBe(2)
     // The pending equipment request is left to finish, not started again.
@@ -2851,7 +2878,7 @@ describe('log espresso shot', () => {
           total = 26
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Coffee 0')).toBeTruthy()
     await fireEvent(screen.getByTestId(SHOT_LIST_TEST_ID), 'onEndReached')
     expect(resolveMore).toBeTruthy()
@@ -2929,7 +2956,7 @@ describe('log espresso shot', () => {
           total = 26
         }),
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Coffee 0')).toBeTruthy()
     await fireEvent(screen.getByTestId(SHOT_LIST_TEST_ID), 'onEndReached')
     expect(resolveMore).toBeTruthy()
@@ -2955,10 +2982,7 @@ describe('log espresso shot', () => {
     let attempts = 0
     const api: EspressoApi = {
       ...pagingFor(() => all),
-      load: () =>
-        Promise.resolve(
-          catalog({ shots: all.slice(0, 20) }),
-        ),
+      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
       listShots: (cursor) => {
         cursors.push(cursor)
         if (!cursor) return Promise.resolve(pageFrom(all, cursor))
@@ -2970,7 +2994,7 @@ describe('log espresso shot', () => {
       },
       create: async () => {},
     }
-    const view = await render(<App auth={signedIn} espresso={api} />)
+    const view = await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Coffee 0')).toBeTruthy()
     expect(screen.queryByText('Coffee 20')).toBeNull()
 
@@ -2997,10 +3021,14 @@ describe('log espresso shot', () => {
     expect(screen.queryByLabelText(LOADING_MORE_SHOTS)).toBeNull()
     await showAllRows()
     await waitFor(() =>
-      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`)).toBeTruthy(),
+      expect(
+        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-20`),
+      ).toBeTruthy(),
     )
     for (const index of [20, 21, 22, 23, 24]) {
-      expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`)).toBeTruthy()
+      expect(
+        screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-${index}`),
+      ).toBeTruthy()
       expect(screen.getByText(`Coffee ${index}`)).toBeTruthy()
     }
   })
@@ -3022,10 +3050,7 @@ describe('log espresso shot', () => {
         }) => void)
       | null = null
     const api: EspressoApi = {
-      load: () =>
-        Promise.resolve(
-          catalog({ shots: all.slice(0, 20) }),
-        ),
+      load: () => Promise.resolve(catalog({ shots: all.slice(0, 20) })),
       listShots: (cursor) => {
         if (!cursor) {
           return Promise.resolve({
@@ -3050,7 +3075,7 @@ describe('log espresso shot', () => {
       loadPrefill: () => Promise.resolve(seedShot()),
       create: async () => {},
     }
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Coffee 0')).toBeTruthy()
 
     const { onEndReached } = screen.getByTestId(SHOT_LIST_TEST_ID).props
@@ -3095,7 +3120,7 @@ describe('log espresso shot', () => {
         ],
       }),
     )
-    await render(<App auth={signedIn} espresso={api} />)
+    await renderApp(<App auth={signedIn} espresso={api} />)
     expect(screen.getByText('Ethiopia Guji · Sey')).toBeTruthy()
     expect(screen.getByText('Ethiopia Guji · Onyx')).toBeTruthy()
   })

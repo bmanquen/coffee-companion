@@ -6,9 +6,10 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { BackHandler } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import { CoffeeDetail } from './CoffeeDetail'
 import { CoffeeList } from './CoffeeList'
@@ -169,7 +170,7 @@ function fakeApi(overrides: Partial<CoffeesApi> = {}) {
 }
 
 async function renderHome(api: CoffeesApi) {
-  return await render(
+  return await renderApp(
     <SignedInHome
       name="Ada Lovelace"
       userId="user-ada"
@@ -410,6 +411,49 @@ describe('Coffees', () => {
       defaultOptions: { queries: { staleTime, retry: false } },
     })
   }
+
+  it('reads the Brews again when a screen opened over the Coffee closes', async () => {
+    let brews: Array<BrewRow> = []
+    const { api } = fakeApi({ listBrews: () => Promise.resolve(brews) })
+    await renderHome(api)
+    await openCoffeesTab()
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI}`),
+    )
+    await screen.findByTestId(COFFEE_DETAIL_TEST_ID)
+
+    await act(() => router.push('/log-brew/pourover'))
+    brews = [brew({ id: 'pour-new', method: 'Pour Over' })]
+    await act(() => router.back())
+
+    expect(
+      await screen.findByTestId(`${BREW_ROW_TEST_ID_PREFIX}pour-new`),
+    ).toBeTruthy()
+  })
+
+  it('starts a new Brews read when a screen closes over an unfinished one', async () => {
+    let finishFirst: (rows: Array<BrewRow>) => void = () => {}
+    const listBrews = jest
+      .fn<Promise<Array<BrewRow>>, [string, AbortSignal?]>()
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (finishFirst = resolve)),
+      )
+      .mockResolvedValue([brew({ id: 'pour-new', method: 'Pour Over' })])
+    await renderHome(fakeApi({ listBrews }).api)
+    await openCoffeesTab()
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI}`),
+    )
+    await screen.findByTestId(COFFEE_DETAIL_TEST_ID)
+
+    await act(() => router.push('/log-brew/pourover'))
+    await act(() => router.back())
+    await act(() => finishFirst([]))
+
+    expect(
+      await screen.findByTestId(`${BREW_ROW_TEST_ID_PREFIX}pour-new`),
+    ).toBeTruthy()
+  })
 
   it('does not reuse a Brews read begun before the Coffee closed', async () => {
     const client = productionClient()

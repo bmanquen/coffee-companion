@@ -42,3 +42,7 @@ export const idleEquipmentApi: EquipmentApi = {
   brewCount: offline,
   remove: offline,
 }
+
+export function isGearKind(value: unknown): value is GearKind {
+  return value === 'grinder' || value === 'device'
+}

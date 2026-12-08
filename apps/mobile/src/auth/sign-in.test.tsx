@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { renderApp } from '../test/render-app'
 import { App } from '../App'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import {
@@ -65,7 +66,7 @@ describe('sign-in screen', () => {
   })
 
   it('shows the heading, both provider buttons, and the no-account line', async () => {
-    const view = await render(<App auth={signedOut()} />)
+    const view = await renderApp(<App auth={signedOut()} />)
 
     const signInHost = screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)
     expect(signInHost.props.collapsable).toBe(false)
@@ -89,7 +90,7 @@ describe('sign-in screen', () => {
   })
 
   it('hides Sign in with Apple on Android', async () => {
-    await render(<App auth={signedOut({ showApple: false })} />)
+    await renderApp(<App auth={signedOut({ showApple: false })} />)
 
     expect(screen.getByRole('button', { name: SIGN_IN_WITH_GOOGLE })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toBeTruthy()

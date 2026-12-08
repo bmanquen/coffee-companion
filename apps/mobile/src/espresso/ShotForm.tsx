@@ -70,6 +70,7 @@ export function ShotForm({
   busy,
   error,
   onBack,
+  active = true,
   onClearError,
   onSubmit,
   loadPrefill,
@@ -80,6 +81,7 @@ export function ShotForm({
   busy: boolean
   error: string | null
   onBack: () => void
+  active?: boolean
   onClearError: () => void
   onSubmit: (input: ShotCreate) => void
   loadPrefill: (coffeeId: string) => Promise<ShotRow | null>
@@ -113,12 +115,13 @@ export function ShotForm({
   }, [])
 
   useEffect(() => {
+    if (!active) return
     const sub = BackHandler.addEventListener('hardwareBackPress', () =>
       // The ref covers a press whose busy render has not landed yet.
       consumeHardwareBack(busy || saveInFlight.current, onBack),
     )
     return () => sub.remove()
-  }, [busy, onBack])
+  }, [busy, onBack, active])
 
   useEffect(() => {
     if (!busy) saveInFlight.current = false

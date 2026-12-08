@@ -1,10 +1,9 @@
 import {
   fireEvent,
-  render,
   screen,
   waitFor,
 } from '@testing-library/react-native'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
   LABEL_COFFEE,
@@ -67,7 +66,7 @@ const type = (label: string, text: string) =>
 async function openFrenchPress() {
   const pourOver = fakeApi([{ ...PRESS, id: 'pour-1', time: 165 }])
   const frenchPress = fakeApi([PRESS])
-  await render(
+  await renderApp(
     <SignedInHome
       name="Ada Lovelace"
       userId="user-ada"

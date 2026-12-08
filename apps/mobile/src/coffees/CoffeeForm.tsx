@@ -122,6 +122,8 @@ export function CoffeeForm({
   coffee,
   onSaved,
   onBack,
+  active = true,
+  onSavingChange,
 }: {
   api: CoffeesApi
   userId: string
@@ -129,6 +131,8 @@ export function CoffeeForm({
   coffee: CoffeeRow | null
   onSaved: () => void
   onBack: () => void
+  active?: boolean
+  onSavingChange?: (saving: boolean) => void
 }) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState(() => draftFrom(coffee))
@@ -159,15 +163,19 @@ export function CoffeeForm({
     },
   })
   const busy = save.isPending
+  useEffect(() => {
+    onSavingChange?.(busy)
+  }, [busy, onSavingChange])
 
   useEffect(() => {
+    if (!active) return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // Leaving would hide the outcome of a save that is out.
       if (!busy) onBack()
       return true
     })
     return () => sub.remove()
-  }, [busy, onBack])
+  }, [busy, onBack, active])
 
   const edit = (next: Partial<Draft>) => {
     save.reset()

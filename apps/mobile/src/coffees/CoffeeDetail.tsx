@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import {
   ActivityIndicator,
   BackHandler,
@@ -52,14 +52,17 @@ export function CoffeeDetail({
   userId,
   coffee,
   onBack,
+  active = true,
   onEdit,
 }: {
   api: CoffeesApi
   userId: string
   coffee: CoffeeRow
   onBack: () => void
+  active?: boolean
   onEdit: () => void
 }) {
+  const queryClient = useQueryClient()
   const brews = useQuery({
     queryKey: [COFFEE_BREWS_QUERY_KEY, userId, coffee.id],
     // Reading signal lets closing the Coffee cancel the read, so reopening
@@ -69,14 +72,27 @@ export function CoffeeDetail({
     staleTime: 0,
   })
   const retrying = brews.isFetching
+  const { refetch } = brews
+  const wasActive = useRef(active)
+  useEffect(() => {
+    if (active && !wasActive.current) {
+      void queryClient
+        .cancelQueries({
+          queryKey: [COFFEE_BREWS_QUERY_KEY, userId, coffee.id],
+        })
+        .then(() => refetch())
+    }
+    wasActive.current = active
+  }, [active, refetch, queryClient, userId, coffee.id])
 
   useEffect(() => {
+    if (!active) return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onBack()
       return true
     })
     return () => sub.remove()
-  }, [onBack])
+  }, [onBack, active])
 
   const origins = coffee.origins
     .map((o) =>
