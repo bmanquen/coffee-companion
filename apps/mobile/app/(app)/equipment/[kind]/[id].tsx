@@ -7,9 +7,14 @@ import {
   useLocalSearchParams,
 } from 'expo-router'
 import { useState } from 'react'
-import { LOADING_EQUIPMENT } from '../../../../src/equipment/copy'
+import { apiErrorMessage } from '../../../../src/api-error'
+import {
+  ERROR_LOAD_EQUIPMENT,
+  LOADING_EQUIPMENT,
+} from '../../../../src/equipment/copy'
 import { EquipmentForm } from '../../../../src/equipment/EquipmentForm'
 import { EQUIPMENT_QUERY_KEY } from '../../../../src/equipment/EquipmentList'
+import { LoadError } from '../../../../src/home/load-error'
 import { Loading } from '../../../../src/home/loading'
 import { useSignedIn } from '../../../../src/home/signed-in'
 import { useLeaveWhenFocused } from '../../../../src/home/use-leave'
@@ -43,6 +48,15 @@ export default function EditGear() {
     queryFn: () => apis.equipment.list(),
   })
   if (equipment.isPending) return <Loading label={LOADING_EQUIPMENT} />
+  if (equipment.isError && !equipment.data) {
+    return (
+      <LoadError
+        message={apiErrorMessage(equipment.error, ERROR_LOAD_EQUIPMENT)}
+        retrying={equipment.isFetching}
+        onRetry={() => void equipment.refetch()}
+      />
+    )
+  }
   const open = findGear(equipment.data, kind, id)
   if (!open) return <Redirect href="/equipment" />
   return (

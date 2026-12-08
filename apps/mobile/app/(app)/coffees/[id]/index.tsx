@@ -1,6 +1,7 @@
 import { Redirect, router, useIsFocused } from 'expo-router'
 import { CoffeeDetail } from '../../../../src/coffees/CoffeeDetail'
 import { LOADING_COFFEES } from '../../../../src/coffees/copy'
+import { LoadError } from '../../../../src/home/load-error'
 import { Loading } from '../../../../src/home/loading'
 import { useSignedIn } from '../../../../src/home/signed-in'
 import { useCoffeeParam } from '../../../../src/home/use-coffee'
@@ -8,8 +9,14 @@ import { useCoffeeParam } from '../../../../src/home/use-coffee'
 export default function CoffeeScreen() {
   const focused = useIsFocused()
   const { apis, userId } = useSignedIn()
-  const { pending, coffee } = useCoffeeParam()
+  const { pending, failed, errorMessage, retrying, retry, coffee } =
+    useCoffeeParam()
   if (pending) return <Loading label={LOADING_COFFEES} />
+  if (failed) {
+    return (
+      <LoadError message={errorMessage} retrying={retrying} onRetry={retry} />
+    )
+  }
   if (!coffee) return <Redirect href="/coffees" />
   return (
     <CoffeeDetail

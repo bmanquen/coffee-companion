@@ -2,6 +2,7 @@ import { Redirect, Stack, router, useIsFocused } from 'expo-router'
 import { useState } from 'react'
 import { LOADING_COFFEES } from '../../../../src/coffees/copy'
 import { CoffeeForm } from '../../../../src/coffees/CoffeeForm'
+import { LoadError } from '../../../../src/home/load-error'
 import { Loading } from '../../../../src/home/loading'
 import { useSignedIn } from '../../../../src/home/signed-in'
 import { useLeaveWhenFocused } from '../../../../src/home/use-leave'
@@ -12,8 +13,14 @@ export default function EditCoffee() {
   const [saving, setSaving] = useState(false)
   const leave = useLeaveWhenFocused()
   const { apis, userId } = useSignedIn()
-  const { pending, coffee } = useCoffeeParam()
+  const { pending, failed, errorMessage, retrying, retry, coffee } =
+    useCoffeeParam()
   if (pending) return <Loading label={LOADING_COFFEES} />
+  if (failed) {
+    return (
+      <LoadError message={errorMessage} retrying={retrying} onRetry={retry} />
+    )
+  }
   if (!coffee) return <Redirect href="/coffees" />
   return (
     <>

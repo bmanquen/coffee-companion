@@ -9,12 +9,14 @@ import {
   COFFEE_FORM_SAVE_TEST_ID,
   COFFEE_LIST_TEST_ID,
   COFFEE_ROW_TEST_ID_PREFIX,
+  ERROR_LOAD_COFFEES,
 } from './coffees/copy'
 import { idleCoffeesApi } from './coffees/types'
 import {
   EQUIPMENT_FORM_TEST_ID,
   EQUIPMENT_LIST_TEST_ID,
   EQUIPMENT_SAVE_TEST_ID,
+  ERROR_LOAD_EQUIPMENT,
 } from './equipment/copy'
 import { idleEquipmentApi } from './equipment/types'
 import {
@@ -145,6 +147,52 @@ describe('navigation', () => {
 
     expect(await screen.findByRole('button', { name: TRY_AGAIN })).toBeTruthy()
     expect(screen).toHavePathname('/')
+  })
+
+  it('offers Try again on a Coffee link whose list failed to load', async () => {
+    let fail = true
+    await renderApp(
+      <SignedInHome
+        userId="user-ada"
+        name="Ada Lovelace"
+        coffees={{
+          ...coffees,
+          list: () =>
+            fail
+              ? Promise.reject(new Error('offline'))
+              : Promise.resolve([GUJI]),
+        }}
+      />,
+      { initialUrl: '/coffees/coffee-guji' },
+    )
+
+    expect(await screen.findByText(ERROR_LOAD_COFFEES)).toBeTruthy()
+    expect(screen).toHavePathname('/coffees/coffee-guji')
+    fail = false
+    await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
+    expect(await screen.findByTestId(COFFEE_DETAIL_TEST_ID)).toBeTruthy()
+  })
+
+  it('offers Try again on a gear link whose list failed to load', async () => {
+    let fail = true
+    await renderApp(
+      <SignedInHome
+        userId="user-ada"
+        name="Ada Lovelace"
+        equipment={{
+          ...equipment,
+          list: () =>
+            fail ? Promise.reject(new Error('offline')) : equipment.list(),
+        }}
+      />,
+      { initialUrl: '/equipment/grinder/grinder-ode' },
+    )
+
+    expect(await screen.findByText(ERROR_LOAD_EQUIPMENT)).toBeTruthy()
+    expect(screen).toHavePathname('/equipment/grinder/grinder-ode')
+    fail = false
+    await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
+    expect(await screen.findByTestId(EQUIPMENT_FORM_TEST_ID)).toBeTruthy()
   })
 
   it('sends an unknown brew method to Brews', async () => {

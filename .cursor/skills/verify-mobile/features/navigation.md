@@ -18,7 +18,7 @@ The signed-in app has a bottom tab bar with Brews, Coffees, and Equipment. Log S
 
 ## Driving it with control
 
-Preconditions: signed in as an e2e persona (see [sign-in.md](./sign-in.md)).
+Preconditions: the device flow starts signed out, because it signs in itself. The manual checks below start signed in as an e2e persona (see [sign-in.md](./sign-in.md)).
 
 - Device: `maestro --device <device> test .cursor/skills/verify-mobile/flows/navigation.yaml` on iOS, with Metro started as `EXPO_PUBLIC_E2E_USER=e2e-user-free`. It switches tabs, searches Coffees, opens Kenya Nyeri, swipes back from the left edge, and taps Equipment.
 - Tabs: tap `id: tab-coffees`, then `id: tab-equipment`, then `id: tab-espresso`. Each shows `coffee-list`, the Equipment sections, or `shot-list`.
