@@ -8,7 +8,7 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native'
-import { Button } from '../ui/button'
+import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
 import { Text } from '../ui/text'
@@ -267,10 +267,8 @@ export function ShotForm({
         contentContainerStyle={styles.form}
         style={styles.scroll}
       >
-        <Button
+        <BackButton
           title={BACK}
-          variant="ghost"
-          size="sm"
           accessibilityState={{ disabled: busy }}
           disabled={busy}
           onPress={onBack}

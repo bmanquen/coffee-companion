@@ -12,7 +12,7 @@ import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
-import { Button } from '../ui/button'
+import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
 import { Text } from '../ui/text'
@@ -216,10 +216,8 @@ export function CoffeeForm({
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
-        <Button
+        <BackButton
           title={BACK_TO_COFFEES}
-          variant="ghost"
-          size="sm"
           accessibilityState={{ disabled: busy }}
           disabled={busy}
           onPress={onBack}

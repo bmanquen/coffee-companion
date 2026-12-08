@@ -132,7 +132,12 @@ export function EquipmentList({
           ? limitNote(plan.data, section.kind, section.data.length)
           : null
         return (
-          <View style={styles.sectionHeader}>
+          <View
+            style={[
+              styles.sectionHeader,
+              section === sections[0] && styles.firstSectionHeader,
+            ]}
+          >
             <View style={styles.titleRow}>
               <Text accessibilityRole="header" variant="heading">
                 {copy.heading}
@@ -182,12 +187,17 @@ const styles = StyleSheet.create({
     paddingTop: theme.space(4),
     paddingBottom: theme.space(1),
   },
+  firstSectionHeader: { paddingTop: 0 },
   titleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: theme.space(3),
   },
-  error: { alignItems: 'center', gap: theme.space(2) },
+  error: {
+    alignItems: 'center',
+    gap: theme.space(2),
+    paddingBottom: theme.space(4),
+  },
   name: { fontWeight: '600' },
 })

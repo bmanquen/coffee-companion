@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
-import { Button } from '../ui/button'
+import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
 import { Text } from '../ui/text'
@@ -173,10 +173,8 @@ export function EquipmentForm({
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
-        <Button
+        <BackButton
           title={BACK}
-          variant="ghost"
-          size="sm"
           accessibilityState={{ disabled: busy }}
           disabled={busy}
           onPress={onBack}

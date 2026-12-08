@@ -9,7 +9,7 @@ import {
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
-import { Button } from '../ui/button'
+import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
@@ -114,11 +114,9 @@ export function CoffeeDetail({
       ListHeaderComponent={
         <View style={styles.header}>
           <View style={styles.actions}>
-            <Button
+            <BackButton
               testID={COFFEE_DETAIL_BACK_TEST_ID}
               title={BACK_TO_COFFEES}
-              variant="ghost"
-              size="sm"
               onPress={onBack}
             />
             <Button
