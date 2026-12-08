@@ -1,4 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import {
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react-native'
 import { SignedInHome, renderApp } from '../test/render-app'
 import { TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'

@@ -75,13 +75,9 @@ describe('sign-in screen', () => {
     expect(screen.getByRole('header', { name: APP_NAME })).toBeTruthy()
     expect(screen.getByRole('header', { name: SIGN_IN_HEADING })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_HEADING_TEST_ID)).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: SIGN_IN_WITH_GOOGLE }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: SIGN_IN_WITH_GOOGLE })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: SIGN_IN_WITH_APPLE }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: SIGN_IN_WITH_APPLE })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_APPLE_TEST_ID)).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_NO_ACCOUNT_TEST_ID)).toBeTruthy()
     expect(screen.getByText(NO_ACCOUNT_PROMPT)).toBeTruthy()
@@ -96,13 +92,9 @@ describe('sign-in screen', () => {
   it('hides Sign in with Apple on Android', async () => {
     await renderApp(<App auth={signedOut({ showApple: false })} />)
 
-    expect(
-      screen.getByRole('button', { name: SIGN_IN_WITH_GOOGLE }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: SIGN_IN_WITH_GOOGLE })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toBeTruthy()
-    expect(
-      screen.queryByRole('button', { name: SIGN_IN_WITH_APPLE }),
-    ).toBeNull()
+    expect(screen.queryByRole('button', { name: SIGN_IN_WITH_APPLE })).toBeNull()
     expect(screen.queryByTestId(SIGN_IN_APPLE_TEST_ID)).toBeNull()
   })
 
@@ -120,9 +112,7 @@ describe('sign-in screen', () => {
       />,
     )
 
-    await fireEvent.press(
-      screen.getByRole('button', { name: NO_ACCOUNT_ACTION }),
-    )
+    await fireEvent.press(screen.getByRole('button', { name: NO_ACCOUNT_ACTION }))
     expect(setMode).toHaveBeenCalledWith('sign-up')
   })
 
@@ -140,22 +130,16 @@ describe('sign-in screen', () => {
     )
 
     expect(screen.getByRole('header', { name: SIGN_UP_HEADING })).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: SIGN_UP_WITH_GOOGLE }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: SIGN_UP_WITH_GOOGLE })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toHaveTextContent(
       SIGN_UP_WITH_GOOGLE,
     )
-    expect(
-      screen.getByRole('button', { name: SIGN_UP_WITH_APPLE }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: SIGN_UP_WITH_APPLE })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_APPLE_TEST_ID)).toHaveTextContent(
       SIGN_UP_WITH_APPLE,
     )
     expect(screen.getByText(HAS_ACCOUNT_PROMPT)).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: HAS_ACCOUNT_ACTION }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: HAS_ACCOUNT_ACTION })).toBeTruthy()
     expect(screen.getByTestId(SIGN_IN_TOGGLE_TEST_ID)).toHaveTextContent(
       HAS_ACCOUNT_ACTION,
     )
@@ -242,12 +226,8 @@ describe('sign-in screen', () => {
       />,
     )
 
-    await fireEvent.press(
-      screen.getByRole('button', { name: SIGN_IN_WITH_GOOGLE }),
-    )
-    await fireEvent.press(
-      screen.getByRole('button', { name: SIGN_IN_WITH_APPLE }),
-    )
+    await fireEvent.press(screen.getByRole('button', { name: SIGN_IN_WITH_GOOGLE }))
+    await fireEvent.press(screen.getByRole('button', { name: SIGN_IN_WITH_APPLE }))
     expect(onGoogle).toHaveBeenCalledTimes(1)
     expect(onApple).toHaveBeenCalledTimes(1)
   })

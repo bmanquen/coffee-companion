@@ -22,10 +22,7 @@ describe('gitHeadShortSha', () => {
 describe('resolveApkVersion', () => {
   it('prefers VERIFY_APK_VERSION so Gradle and dumpsys share one stamp', () => {
     expect(
-      resolveApkVersion(
-        { [VERIFY_APK_VERSION_ENV]: '4bf1a18' },
-        () => 'e0543f5',
-      ),
+      resolveApkVersion({ [VERIFY_APK_VERSION_ENV]: '4bf1a18' }, () => 'e0543f5'),
     ).toBe('4bf1a18')
   })
 

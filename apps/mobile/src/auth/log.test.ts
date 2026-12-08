@@ -23,14 +23,22 @@ describe('logAuthFailure', () => {
   it('writes a prefixed code and message in development and stays silent in production', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {})
 
-    logAuthFailure('google', { code: '10', message: 'DEVELOPER_ERROR' }, true)
+    logAuthFailure(
+      'google',
+      { code: '10', message: 'DEVELOPER_ERROR' },
+      true,
+    )
     expect(error).toHaveBeenCalledTimes(1)
     expect(error.mock.calls[0][0]).toBe(
       `${AUTH_LOG_PREFIX} google: code=10 message=DEVELOPER_ERROR`,
     )
 
     error.mockClear()
-    logAuthFailure('google', { code: '10', message: 'DEVELOPER_ERROR' }, false)
+    logAuthFailure(
+      'google',
+      { code: '10', message: 'DEVELOPER_ERROR' },
+      false,
+    )
     expect(error).not.toHaveBeenCalled()
     error.mockRestore()
   })
@@ -65,21 +73,13 @@ describe('logApiBaseUrl', () => {
   it('writes the resolved URL and doctor tag in development', () => {
     const log = jest.spyOn(console, 'log').mockImplementation(() => {})
 
-    logApiBaseUrl(
-      'http://127.0.0.1:3910',
-      'cc-api-url:http://127.0.0.1:3910',
-      true,
-    )
+    logApiBaseUrl('http://127.0.0.1:3910', 'cc-api-url:http://127.0.0.1:3910', true)
     expect(log).toHaveBeenCalledWith(
       `${AUTH_LOG_PREFIX} api-url http://127.0.0.1:3910 cc-api-url:http://127.0.0.1:3910`,
     )
 
     log.mockClear()
-    logApiBaseUrl(
-      'http://127.0.0.1:3910',
-      'cc-api-url:http://127.0.0.1:3910',
-      false,
-    )
+    logApiBaseUrl('http://127.0.0.1:3910', 'cc-api-url:http://127.0.0.1:3910', false)
     expect(log).not.toHaveBeenCalled()
     log.mockRestore()
   })
@@ -172,9 +172,7 @@ describe('loggedAuthFetch', () => {
 
   beforeEach(() => {
     memory.clear()
-    jest
-      .mocked(SecureStore.getItem)
-      .mockImplementation((key) => memory.get(key) ?? null)
+    jest.mocked(SecureStore.getItem).mockImplementation((key) => memory.get(key) ?? null)
     jest.mocked(SecureStore.setItem).mockImplementation((key, value) => {
       memory.set(key, value)
     })

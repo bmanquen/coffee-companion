@@ -8,12 +8,10 @@ function mockNetwork(probe: Promise<NetworkState>) {
   let listener: (state: NetworkState) => void = () => {}
   const remove = jest.fn()
   jest.mocked(Network.getNetworkStateAsync).mockReturnValue(probe)
-  jest
-    .mocked(Network.addNetworkStateListener)
-    .mockImplementation((callback) => {
-      listener = callback
-      return { remove }
-    })
+  jest.mocked(Network.addNetworkStateListener).mockImplementation((callback) => {
+    listener = callback
+    return { remove }
+  })
   return {
     deliver: (state: NetworkState) => listener(state),
     remove,

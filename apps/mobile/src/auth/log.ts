@@ -10,9 +10,7 @@ export function authErrorCode(error: unknown): string | null {
 
 export function authErrorMessage(error: unknown): string | null {
   if (!error || typeof error !== 'object' || !('message' in error)) return null
-  return typeof error.message === 'string' && error.message
-    ? error.message
-    : null
+  return typeof error.message === 'string' && error.message ? error.message : null
 }
 
 export function nativeFailureDetail(error: unknown): {
@@ -50,7 +48,11 @@ function apiUrlTagForLog(tag: string): string {
   return `${tag.slice(0, sep + 1)}${authRequestUrlForLog(rest)}`
 }
 
-export function logApiBaseUrl(url: string, tag?: string, isDev = __DEV__) {
+export function logApiBaseUrl(
+  url: string,
+  tag?: string,
+  isDev = __DEV__,
+) {
   if (!isDev) return
   const extra = tag ? ` ${apiUrlTagForLog(tag)}` : ''
   console.log(`${AUTH_LOG_PREFIX} api-url ${authRequestUrlForLog(url)}${extra}`)
@@ -69,7 +71,9 @@ export function authRequestUrlForLog(url: string): string {
     const withoutHash = url.split('#')[0] ?? url
     const withoutUserinfo = stripLogUrlUserinfo(withoutHash)
     const query = withoutUserinfo.indexOf('?')
-    return query === -1 ? withoutUserinfo : withoutUserinfo.slice(0, query)
+    return query === -1
+      ? withoutUserinfo
+      : withoutUserinfo.slice(0, query)
   }
 }
 
@@ -104,8 +108,7 @@ export function logAuthFailure(
   if (!isDev) return
   const parts = [`${AUTH_LOG_PREFIX} ${kind}:`]
   if (detail.status != null) parts.push(`status=${detail.status}`)
-  if (detail.code != null && detail.code !== '')
-    parts.push(`code=${detail.code}`)
+  if (detail.code != null && detail.code !== '') parts.push(`code=${detail.code}`)
   if (detail.message) parts.push(`message=${detail.message}`)
   console.error(parts.join(' '))
 }
