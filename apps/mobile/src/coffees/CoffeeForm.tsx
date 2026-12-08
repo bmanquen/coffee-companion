@@ -122,6 +122,7 @@ export function CoffeeForm({
   coffee,
   onSaved,
   onBack,
+  onSavingChange,
 }: {
   api: CoffeesApi
   userId: string
@@ -129,6 +130,7 @@ export function CoffeeForm({
   coffee: CoffeeRow | null
   onSaved: () => void
   onBack: () => void
+  onSavingChange?: (saving: boolean) => void
 }) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState(() => draftFrom(coffee))
@@ -159,6 +161,9 @@ export function CoffeeForm({
     },
   })
   const busy = save.isPending
+  useEffect(() => {
+    onSavingChange?.(busy)
+  }, [busy, onSavingChange])
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

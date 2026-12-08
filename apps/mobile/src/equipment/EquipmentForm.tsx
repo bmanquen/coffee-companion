@@ -88,12 +88,14 @@ export function EquipmentForm({
   open,
   onDone,
   onBack,
+  onSavingChange,
 }: {
   api: EquipmentApi
   userId: string
   open: OpenGear
   onDone: () => void
   onBack: () => void
+  onSavingChange?: (saving: boolean) => void
 }) {
   const queryClient = useQueryClient()
   const copy = GEAR[open.kind]
@@ -125,6 +127,9 @@ export function EquipmentForm({
     onSuccess: afterChange,
   })
   const busy = save.isPending || remove.isPending
+  useEffect(() => {
+    onSavingChange?.(busy)
+  }, [busy, onSavingChange])
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, router, useLocalSearchParams } from 'expo-router'
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
 import { LOADING_EQUIPMENT } from '../../../../src/equipment/copy'
 import { EquipmentForm } from '../../../../src/equipment/EquipmentForm'
 import { EQUIPMENT_QUERY_KEY } from '../../../../src/equipment/EquipmentList'
@@ -25,6 +26,7 @@ function findGear(
 }
 
 export default function EditGear() {
+  const [saving, setSaving] = useState(false)
   const { kind, id } = useLocalSearchParams<{ kind: string; id: string }>()
   const { apis, userId } = useSignedIn()
   const equipment = useQuery({
@@ -35,12 +37,16 @@ export default function EditGear() {
   const open = findGear(equipment.data, kind, id)
   if (!open) return <Redirect href="/equipment" />
   return (
-    <EquipmentForm
-      api={apis.equipment}
-      userId={userId}
-      open={open}
-      onDone={() => router.dismissTo('/equipment')}
-      onBack={() => router.back()}
-    />
+    <>
+      <Stack.Screen options={{ gestureEnabled: !saving }} />
+      <EquipmentForm
+        api={apis.equipment}
+        userId={userId}
+        open={open}
+        onDone={() => router.dismissTo('/equipment')}
+        onBack={() => router.back()}
+        onSavingChange={setSaving}
+      />
+    </>
   )
 }

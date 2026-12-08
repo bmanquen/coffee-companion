@@ -4,6 +4,7 @@ import { SIGN_IN_SCREEN_TEST_ID } from './auth/SignInScreen'
 import {
   COFFEE_DETAIL_BACK_TEST_ID,
   COFFEE_DETAIL_TEST_ID,
+  COFFEE_FORM_SAVE_TEST_ID,
   COFFEE_LIST_TEST_ID,
   COFFEE_ROW_TEST_ID_PREFIX,
 } from './coffees/copy'
@@ -11,10 +12,16 @@ import { idleCoffeesApi } from './coffees/types'
 import {
   EQUIPMENT_FORM_TEST_ID,
   EQUIPMENT_LIST_TEST_ID,
+  EQUIPMENT_SAVE_TEST_ID,
 } from './equipment/copy'
 import { idleEquipmentApi } from './equipment/types'
-import { SHOT_LIST_TEST_ID } from './espresso/copy'
-import { SignedInHome, renderApp, signedInAuth } from './test/render-app'
+import { SHOT_FORM_TEST_ID, SHOT_LIST_TEST_ID } from './espresso/copy'
+import {
+  SignedInHome,
+  backSwipeEnabled,
+  renderApp,
+  signedInAuth,
+} from './test/render-app'
 import { WELCOME_SCREEN_TEST_ID } from './welcome'
 import type { CoffeeRow, CoffeesApi } from './coffees/types'
 import type { EquipmentApi } from './equipment/types'
@@ -108,11 +115,60 @@ describe('navigation', () => {
     expect(screen).toHavePathname('/equipment')
   })
 
+  it('opens Log Shot from its link once the catalog loads', async () => {
+    await renderApp(home(), { initialUrl: '/log-shot' })
+
+    expect(await screen.findByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
+    expect(screen).toHavePathname('/log-shot')
+  })
+
   it('sends an unknown brew method to Brews', async () => {
     await renderApp(home(), { initialUrl: '/log-brew/turkish' })
 
     expect(await screen.findByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
     expect(screen).toHavePathname('/')
+  })
+
+  it('keeps the user on the Coffee form while its save is out', async () => {
+    const coffee: CoffeeRow = {
+      ...GUJI,
+      roasterId: 'roaster-sey',
+      roastLevelId: 'level-light',
+      roastLevel: { name: 'Light' },
+    }
+    await renderApp(
+      <SignedInHome
+        userId="user-ada"
+        name="Ada Lovelace"
+        coffees={{
+          ...coffees,
+          list: () => Promise.resolve([coffee]),
+          save: () => new Promise<void>(() => {}),
+        }}
+      />,
+      { initialUrl: '/coffees/coffee-guji/edit' },
+    )
+    const save = await screen.findByTestId(COFFEE_FORM_SAVE_TEST_ID)
+    expect(backSwipeEnabled(screen)).not.toBe(false)
+
+    await fireEvent.press(save)
+    expect(backSwipeEnabled(screen)).toBe(false)
+  })
+
+  it('keeps the user on the Equipment form while its save is out', async () => {
+    await renderApp(
+      <SignedInHome
+        userId="user-ada"
+        name="Ada Lovelace"
+        equipment={{ ...equipment, save: () => new Promise<void>(() => {}) }}
+      />,
+      { initialUrl: '/equipment/grinder/grinder-ode' },
+    )
+    const save = await screen.findByTestId(EQUIPMENT_SAVE_TEST_ID)
+    expect(backSwipeEnabled(screen)).not.toBe(false)
+
+    await fireEvent.press(save)
+    expect(backSwipeEnabled(screen)).toBe(false)
   })
 
   it('shows sign-in for a link opened while signed out', async () => {

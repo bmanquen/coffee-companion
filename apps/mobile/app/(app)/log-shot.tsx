@@ -1,15 +1,26 @@
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
 import { Redirect, Stack, router } from 'expo-router'
 import { apiErrorMessage, mayHaveCommitted } from '../../src/api-error'
+import { LOADING_SHOTS } from '../../src/espresso/copy'
 import { ShotForm } from '../../src/espresso/ShotForm'
+import { Loading } from '../../src/home/loading'
 import { useSignedIn } from '../../src/home/signed-in'
 import type { PrefillSource } from '../../src/espresso/ShotForm'
 
 export default function LogShot() {
   const { espresso, idempotencyKeys, unresolvedSaves } = useSignedIn()
-  const { catalog, busy, saveError, loadPrefill, save, clearSaveError } =
-    espresso
-  if (!catalog) return <Redirect href="/" />
+  const {
+    catalog,
+    loading,
+    busy,
+    saveError,
+    loadPrefill,
+    save,
+    clearSaveError,
+  } = espresso
+  if (!catalog) {
+    return loading ? <Loading label={LOADING_SHOTS} /> : <Redirect href="/" />
+  }
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: !busy }} />

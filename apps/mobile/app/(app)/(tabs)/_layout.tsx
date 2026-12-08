@@ -8,7 +8,10 @@ import {
   TAB_ESPRESSO,
   TAB_ESPRESSO_TEST_ID,
 } from '../../../src/coffees/copy'
-import { TAB_EQUIPMENT, TAB_EQUIPMENT_TEST_ID } from '../../../src/equipment/copy'
+import {
+  TAB_EQUIPMENT,
+  TAB_EQUIPMENT_TEST_ID,
+} from '../../../src/equipment/copy'
 import { useSignedIn } from '../../../src/home/signed-in'
 import { Button } from '../../../src/ui/button'
 import { Screen } from '../../../src/ui/screen'
@@ -34,7 +37,8 @@ function tabIcon(name: SymbolName) {
 }
 
 export default function TabsLayout() {
-  const { name, onSignOut, signOutError } = useSignedIn()
+  const { name, onSignOut, signOutError, espresso, brewSaving } = useSignedIn()
+  const saving = espresso.busy || brewSaving
   return (
     <Screen
       accessibilityLabel={WELCOME_A11Y_LABEL}
@@ -61,6 +65,8 @@ export default function TabsLayout() {
             title={SIGN_OUT}
             variant="outline"
             size="sm"
+            accessibilityState={{ disabled: saving }}
+            disabled={saving}
             onPress={onSignOut}
           />
         </View>
@@ -86,7 +92,10 @@ export default function TabsLayout() {
           options={{
             title: TAB_ESPRESSO,
             tabBarButtonTestID: TAB_ESPRESSO_TEST_ID,
-            tabBarIcon: tabIcon({ ios: 'cup.and.saucer.fill', android: 'local_cafe' }),
+            tabBarIcon: tabIcon({
+              ios: 'cup.and.saucer.fill',
+              android: 'local_cafe',
+            }),
           }}
         />
         <Tabs.Screen

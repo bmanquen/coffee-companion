@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
 import { StatusBar } from 'expo-status-bar'
-import { Stack } from 'expo-router'
+import { Stack, useRouter } from 'expo-router'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import {
   createLiveAeroPressApi,
@@ -43,10 +43,7 @@ export function useApp() {
   return app
 }
 
-export function App({
-  auth,
-  ...apis
-}: { auth?: Auth } & Partial<Apis>) {
+export function App({ auth, ...apis }: { auth?: Auth } & Partial<Apis>) {
   return auth ? (
     <Shell
       auth={auth}
@@ -112,8 +109,20 @@ function Live({
   return <Shell auth={auth} apis={apis} />
 }
 
+function useHomeOnUserSwitch(userId: string | undefined) {
+  const router = useRouter()
+  const previous = useRef(userId)
+  useEffect(() => {
+    if (previous.current && userId && previous.current !== userId) {
+      router.replace('/')
+    }
+    previous.current = userId
+  }, [router, userId])
+}
+
 function Shell({ auth, apis }: { auth: Auth; apis: Apis }) {
   const signedIn = auth.session != null
+  useHomeOnUserSwitch(auth.session?.user.id)
   return (
     <AppContext.Provider value={{ auth, apis }}>
       {auth.loading && !signedIn ? (
