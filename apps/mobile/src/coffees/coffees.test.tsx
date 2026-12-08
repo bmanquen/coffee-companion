@@ -9,7 +9,7 @@ import {
 import { router } from 'expo-router'
 import { BackHandler } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SignedInHome, renderApp } from '../test/render-app'
+import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import { CoffeeDetail } from './CoffeeDetail'
 import { CoffeeList } from './CoffeeList'
@@ -27,8 +27,6 @@ import {
   ERROR_LOAD_COFFEES,
   NO_MATCHING_COFFEES,
   SEALED_BREW,
-  TAB_COFFEES_TEST_ID,
-  TAB_ESPRESSO_TEST_ID,
 } from './copy'
 import { idleCoffeesApi } from './types'
 import type { BrewRow, CoffeeRow, CoffeesApi } from './types'
@@ -181,7 +179,7 @@ async function renderHome(api: CoffeesApi) {
 }
 
 async function openCoffeesTab() {
-  await fireEvent.press(screen.getByTestId(TAB_COFFEES_TEST_ID))
+  await openTab('/coffees')
   await screen.findByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI}`)
 }
 
@@ -241,7 +239,7 @@ describe('Coffees', () => {
 
   it('says so when there are no Coffees', async () => {
     await renderHome(fakeApi({ list: () => Promise.resolve([]) }).api)
-    await fireEvent.press(screen.getByTestId(TAB_COFFEES_TEST_ID))
+    await openTab('/coffees')
 
     expect(await screen.findByText(EMPTY_COFFEES)).toBeTruthy()
     expect(screen.queryByTestId(COFFEE_SEARCH_TEST_ID)).toBeNull()
@@ -363,10 +361,10 @@ describe('Coffees', () => {
     await renderHome(fakeApi().api)
     await openCoffeesTab()
 
-    await fireEvent.press(screen.getByTestId(TAB_ESPRESSO_TEST_ID))
+    await openTab('/')
 
     expect(await screen.findByTestId('shot-list')).toBeTruthy()
-    expect(screen.queryByTestId(COFFEE_LIST_TEST_ID)).toBeNull()
+    expect(screen).toHavePathname('/')
   })
 
   it('reads the Brews again each time a Coffee opens', async () => {

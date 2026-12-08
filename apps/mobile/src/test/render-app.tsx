@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { act } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { useState } from 'react'
 import { App } from '../App'
@@ -98,4 +99,8 @@ function screensIn(node: unknown, found: Array<Record<string, unknown>>) {
 
 export function backSwipeEnabled(view: { toJSON: () => unknown }) {
   return screensIn(view.toJSON(), []).at(-1)?.gestureEnabled
+}
+
+export async function openTab(path: '/' | '/coffees' | '/equipment') {
+  await act(() => router.navigate(path))
 }

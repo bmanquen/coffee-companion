@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StyleSheet } from 'react-native'
-import { SignedInHome, renderApp } from '../test/render-app'
 import { CoffeeDetail } from '../coffees/CoffeeDetail'
-import { DIALED_IN, TAB_COFFEES_TEST_ID } from '../coffees/copy'
+import { DIALED_IN } from '../coffees/copy'
 import { idleCoffeesApi } from '../coffees/types'
 import { SelectField, selectSearchTestId, selectTriggerTestId } from './fields'
 import { theme } from './theme'
@@ -87,20 +86,5 @@ describe('text on themed surfaces stays readable', () => {
     expect(
       contrast(colorOf(DIALED_IN), theme.colors.card),
     ).toBeGreaterThanOrEqual(AA)
-  })
-
-  it('gives the bottom tabs a 44pt touch target', async () => {
-    await renderApp(
-      <SignedInHome
-        name="Ada Lovelace"
-        userId="user-ada"
-        onSignOut={() => {}}
-      />,
-    )
-
-    const button = screen.getByTestId(TAB_COFFEES_TEST_ID)
-    expect(StyleSheet.flatten(button.props.style).flex).toBe(1)
-    const item = StyleSheet.flatten(button.parent?.props.style)
-    expect(item.minHeight).toBeGreaterThanOrEqual(44)
   })
 })

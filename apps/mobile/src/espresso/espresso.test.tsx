@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native'
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
 import {
@@ -576,9 +577,10 @@ describe('log espresso shot', () => {
     )
     await renderApp(<App auth={signedIn} espresso={api} />)
 
-    expect(screen.getByText('Ethiopia Guji')).toBeTruthy()
-    expect(screen.getByText(SEALED_SHOT)).toBeTruthy()
-    expect(screen.queryByText(/Grind/)).toBeNull()
+    const list = screen.getByTestId('shot-list')
+    expect(within(list).getByText('Ethiopia Guji')).toBeTruthy()
+    expect(within(list).getByText(SEALED_SHOT)).toBeTruthy()
+    expect(within(list).queryByText(/Grind/)).toBeNull()
   })
 
   it('surfaces the API error as-is when save is refused', async () => {

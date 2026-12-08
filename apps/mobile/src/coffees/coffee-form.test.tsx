@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SignedInHome, renderApp } from '../test/render-app'
+import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import {
@@ -35,7 +35,6 @@ import {
   LABEL_ROAST_LEVEL,
   SELECT_A_ROASTER,
   SELECT_A_ROAST_LEVEL,
-  TAB_COFFEES_TEST_ID,
   originLabel,
 } from './copy'
 import type { CoffeeLookups, CoffeeRow, CoffeesApi, Lookup } from './types'
@@ -113,7 +112,7 @@ async function renderHome(
       espresso={espresso}
     />,
   )
-  await fireEvent.press(screen.getByTestId(TAB_COFFEES_TEST_ID))
+  await openTab('/coffees')
   await screen.findByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI.id}`)
   return view
 }

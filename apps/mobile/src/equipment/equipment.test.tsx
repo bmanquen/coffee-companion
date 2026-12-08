@@ -1,9 +1,5 @@
-import {
-  fireEvent,
-  screen,
-  waitFor,
-} from '@testing-library/react-native'
-import { SignedInHome, renderApp } from '../test/render-app'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -31,7 +27,6 @@ import {
   LABEL_NAME,
   LABEL_TYPE,
   SELECT_A_TYPE,
-  TAB_EQUIPMENT_TEST_ID,
 } from './copy'
 import type { PlanId } from '@coffee-companion/api/lib/plan'
 import type { EspressoApi } from '../espresso/types'
@@ -91,7 +86,7 @@ async function openEquipment(
       equipment={api}
     />,
   )
-  await fireEvent.press(screen.getByTestId(TAB_EQUIPMENT_TEST_ID))
+  await openTab('/equipment')
   await screen.findByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-linea`)
   return view
 }
@@ -173,7 +168,7 @@ describe('Equipment tab', () => {
         listReads,
       ),
     )
-    await fireEvent.press(screen.getByTestId('tab-espresso'))
+    await openTab('/')
     await waitFor(() =>
       expect(jest.mocked(espresso.load).mock.calls.length).toBeGreaterThan(
         espressoLoads,
