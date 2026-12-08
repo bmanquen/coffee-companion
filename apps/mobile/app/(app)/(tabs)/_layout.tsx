@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { StyleSheet, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
+import coffeeBean from '../../../assets/tab-coffees.png'
 import { SIGN_OUT } from '../../../src/auth/copy'
 import {
   TAB_COFFEES,
@@ -33,6 +34,15 @@ type SymbolName = ComponentProps<typeof SymbolView>['name']
 function tabIcon(name: SymbolName) {
   return ({ color, size }: { color: ColorValue; size: number }) => (
     <SymbolView name={name} tintColor={color} size={size} />
+  )
+}
+
+function coffeeBeanIcon({ color, size }: { color: ColorValue; size: number }) {
+  return (
+    <Image
+      source={coffeeBean}
+      style={{ width: size, height: size, tintColor: color }}
+    />
   )
 }
 
@@ -103,7 +113,7 @@ export default function TabsLayout() {
           options={{
             title: TAB_COFFEES,
             tabBarButtonTestID: TAB_COFFEES_TEST_ID,
-            tabBarIcon: tabIcon({ ios: 'bag.fill', android: 'shopping_bag' }),
+            tabBarIcon: coffeeBeanIcon,
           }}
         />
         <Tabs.Screen
