@@ -15,7 +15,12 @@ import {
   EQUIPMENT_SAVE_TEST_ID,
 } from './equipment/copy'
 import { idleEquipmentApi } from './equipment/types'
-import { SHOT_FORM_TEST_ID, SHOT_LIST_TEST_ID } from './espresso/copy'
+import {
+  SHOT_FORM_TEST_ID,
+  SHOT_LIST_TEST_ID,
+  TRY_AGAIN,
+} from './espresso/copy'
+import { idleEspressoApi } from './espresso/types'
 import {
   SignedInHome,
   backSwipeEnabled,
@@ -120,6 +125,24 @@ describe('navigation', () => {
 
     expect(await screen.findByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
     expect(screen).toHavePathname('/log-shot')
+  })
+
+  it('sends a Log Shot link to Brews when equipment fails to load', async () => {
+    await renderApp(
+      <SignedInHome
+        userId="user-ada"
+        name="Ada Lovelace"
+        espresso={{
+          ...idleEspressoApi,
+          load: () => Promise.reject(new Error('offline')),
+          listShots: () => new Promise(() => {}),
+        }}
+      />,
+      { initialUrl: '/log-shot' },
+    )
+
+    expect(await screen.findByRole('button', { name: TRY_AGAIN })).toBeTruthy()
+    expect(screen).toHavePathname('/')
   })
 
   it('sends an unknown brew method to Brews', async () => {

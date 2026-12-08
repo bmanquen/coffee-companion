@@ -13,7 +13,7 @@ export default function LogShot() {
   const leave = useLeaveWhenFocused()
   const {
     catalog,
-    loading,
+    catalogLoading,
     busy,
     saveError,
     loadPrefill,
@@ -21,7 +21,11 @@ export default function LogShot() {
     clearSaveError,
   } = espresso
   if (!catalog) {
-    return loading ? <Loading label={LOADING_SHOTS} /> : <Redirect href="/" />
+    return catalogLoading ? (
+      <Loading label={LOADING_SHOTS} />
+    ) : (
+      <Redirect href="/" />
+    )
   }
   return (
     <>
