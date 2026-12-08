@@ -18,8 +18,7 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: welcome-screen
     timeout: 60000
-- tapOn:
-    id: tab-equipment
+- tapOn: "Equipment"
 - extendedWaitUntil:
     visible:
       text: "Comandante Comandante C40"

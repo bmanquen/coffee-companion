@@ -1,4 +1,4 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs'
+import { NativeTabs } from 'expo-router/native-tabs'
 import { StyleSheet, View } from 'react-native'
 import coffeeBean from '../../../assets/tab-coffees.png'
 import { SIGN_OUT } from '../../../src/auth/copy'
@@ -73,8 +73,16 @@ export default function TabsLayout() {
           selected: colors.primary,
         }}
         labelStyle={{
-          default: { ...fontSize.xs, color: colors.mutedForeground },
-          selected: { ...fontSize.xs, color: colors.primary },
+          default: {
+            fontSize: fontSize.xs.fontSize,
+            fontWeight: '500',
+            color: colors.mutedForeground,
+          },
+          selected: {
+            fontSize: fontSize.xs.fontSize,
+            fontWeight: '500',
+            color: colors.primary,
+          },
         }}
         backgroundColor={colors.card}
         indicatorColor={colors.accent}

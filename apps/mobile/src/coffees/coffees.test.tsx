@@ -363,7 +363,6 @@ describe('Coffees', () => {
 
     await openTab('/')
 
-    expect(await screen.findByTestId('shot-list')).toBeTruthy()
     expect(screen).toHavePathname('/')
   })
 

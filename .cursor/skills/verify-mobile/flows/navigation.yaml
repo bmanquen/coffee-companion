@@ -16,8 +16,7 @@ appId: dev.offbyonelabs.coffeecompanion
       id: welcome-screen
     timeout: 60000
 - takeScreenshot: nav-brews-tab
-- tapOn:
-    id: tab-coffees
+- tapOn: "Coffees"
 - extendedWaitUntil:
     visible:
       id: coffee-search
@@ -52,8 +51,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - assertNotVisible:
     id: coffee-detail
 - takeScreenshot: nav-after-back-swipe
-- tapOn:
-    id: tab-equipment
+- tapOn: "Equipment"
 - extendedWaitUntil:
     visible:
       text: "Free holds 1 Grinder. Subscribe to add more."
