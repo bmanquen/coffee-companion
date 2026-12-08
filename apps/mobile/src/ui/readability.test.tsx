@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StyleSheet } from 'react-native'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { CoffeeDetail } from '../coffees/CoffeeDetail'
 import { DIALED_IN, TAB_COFFEES_TEST_ID } from '../coffees/copy'
 import { idleCoffeesApi } from '../coffees/types'
@@ -89,8 +89,8 @@ describe('text on themed surfaces stays readable', () => {
     ).toBeGreaterThanOrEqual(AA)
   })
 
-  it('gives the Espresso/Coffees tabs a 44pt touch target', async () => {
-    await render(
+  it('gives the bottom tabs a 44pt touch target', async () => {
+    await renderApp(
       <SignedInHome
         name="Ada Lovelace"
         userId="user-ada"
@@ -98,9 +98,9 @@ describe('text on themed surfaces stays readable', () => {
       />,
     )
 
-    const tab = StyleSheet.flatten(
-      screen.getByTestId(TAB_COFFEES_TEST_ID).props.style,
-    )
-    expect(tab.minHeight).toBeGreaterThanOrEqual(44)
+    const button = screen.getByTestId(TAB_COFFEES_TEST_ID)
+    expect(StyleSheet.flatten(button.props.style).flex).toBe(1)
+    const item = StyleSheet.flatten(button.parent?.props.style)
+    expect(item.minHeight).toBeGreaterThanOrEqual(44)
   })
 })

@@ -1,11 +1,11 @@
 import {
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
 } from '@testing-library/react-native'
 import * as SecureStore from 'expo-secure-store'
+import { renderApp } from '../test/render-app'
 import { App } from '../App'
 import { idleEspressoApi } from '../espresso/types'
 import { WELCOME_SCREEN_TEST_ID } from '../welcome'
@@ -82,7 +82,7 @@ describe('E2E sign-in path', () => {
   })
 
   it('sends x-e2e-auth through the real client and transitions to welcome', async () => {
-    await render(<App espresso={idleEspressoApi} />)
+    await renderApp(<App espresso={idleEspressoApi} />)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: E2E_SIGN_IN })).toBeTruthy()

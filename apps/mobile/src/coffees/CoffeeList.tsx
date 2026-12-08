@@ -31,7 +31,7 @@ import type { CoffeeRow, CoffeesApi } from './types'
 
 export const COFFEES_QUERY_KEY = 'coffees'
 
-function useCoffees(api: CoffeesApi, userId: string) {
+export function useCoffees(api: CoffeesApi, userId: string) {
   return useQuery({
     queryKey: [COFFEES_QUERY_KEY, userId],
     queryFn: () => api.list(),

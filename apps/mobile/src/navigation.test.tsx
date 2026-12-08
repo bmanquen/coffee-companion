@@ -1,0 +1,127 @@
+import { fireEvent, screen } from '@testing-library/react-native'
+import { App } from './App'
+import { SIGN_IN_SCREEN_TEST_ID } from './auth/SignInScreen'
+import {
+  COFFEE_DETAIL_BACK_TEST_ID,
+  COFFEE_DETAIL_TEST_ID,
+  COFFEE_LIST_TEST_ID,
+  COFFEE_ROW_TEST_ID_PREFIX,
+} from './coffees/copy'
+import { idleCoffeesApi } from './coffees/types'
+import {
+  EQUIPMENT_FORM_TEST_ID,
+  EQUIPMENT_LIST_TEST_ID,
+} from './equipment/copy'
+import { idleEquipmentApi } from './equipment/types'
+import { SHOT_LIST_TEST_ID } from './espresso/copy'
+import { SignedInHome, renderApp, signedInAuth } from './test/render-app'
+import { WELCOME_SCREEN_TEST_ID } from './welcome'
+import type { CoffeeRow, CoffeesApi } from './coffees/types'
+import type { EquipmentApi } from './equipment/types'
+
+const GUJI: CoffeeRow = {
+  id: 'coffee-guji',
+  name: 'Ethiopia Guji',
+  notes: null,
+  roasterId: null,
+  roaster: { name: 'Sey' },
+  roastLevelId: null,
+  roastLevel: null,
+  origins: [],
+  varieties: [],
+  isDialedIn: false,
+}
+
+const coffees: CoffeesApi = {
+  ...idleCoffeesApi,
+  list: () => Promise.resolve([GUJI]),
+}
+
+const equipment: EquipmentApi = {
+  ...idleEquipmentApi,
+  list: () =>
+    Promise.resolve({
+      grinders: [{ id: 'grinder-ode', name: 'Ode', brand: 'Fellow' }],
+      devices: [],
+    }),
+}
+
+function home() {
+  return (
+    <SignedInHome
+      userId="user-ada"
+      name="Ada Lovelace"
+      coffees={coffees}
+      equipment={equipment}
+    />
+  )
+}
+
+describe('navigation', () => {
+  it('opens a Coffee from its link, with Back to the tabs', async () => {
+    await renderApp(home(), { initialUrl: '/coffees/coffee-guji' })
+
+    expect(await screen.findByTestId(COFFEE_DETAIL_TEST_ID)).toBeTruthy()
+    expect(screen.getByLabelText('Ethiopia Guji')).toBeTruthy()
+    expect(screen).toHavePathname('/coffees/coffee-guji')
+
+    await fireEvent.press(screen.getByTestId(COFFEE_DETAIL_BACK_TEST_ID))
+    expect(await screen.findByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+    expect(screen.queryByTestId(COFFEE_DETAIL_TEST_ID)).toBeNull()
+  })
+
+  it('pushes a Coffee over the Coffees tab and pops back to it', async () => {
+    await renderApp(home())
+    const tab = screen.getByRole('button', { name: 'Coffees, tab, 2 of 3' })
+    await fireEvent.press(tab)
+    expect(tab).toBeSelected()
+    await fireEvent.press(
+      await screen.findByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}coffee-guji`),
+    )
+
+    expect(screen).toHavePathname('/coffees/coffee-guji')
+    expect(screen.queryByTestId(COFFEE_LIST_TEST_ID)).toBeNull()
+
+    await fireEvent.press(screen.getByTestId(COFFEE_DETAIL_BACK_TEST_ID))
+    expect(await screen.findByTestId(COFFEE_LIST_TEST_ID)).toBeTruthy()
+    expect(screen).toHavePathname('/coffees')
+  })
+
+  it('sends a link to a Coffee outside the user library to their Coffees', async () => {
+    await renderApp(home(), { initialUrl: '/coffees/coffee-someone-else' })
+
+    expect(await screen.findByTestId(COFFEE_LIST_TEST_ID)).toBeTruthy()
+    expect(screen).toHavePathname('/coffees')
+    expect(screen.queryByTestId(COFFEE_DETAIL_TEST_ID)).toBeNull()
+  })
+
+  it('opens a Grinder from its link, and sends an unknown kind to Equipment', async () => {
+    const view = await renderApp(home(), {
+      initialUrl: '/equipment/grinder/grinder-ode',
+    })
+    expect(await screen.findByTestId(EQUIPMENT_FORM_TEST_ID)).toBeTruthy()
+    expect(screen.getByDisplayValue('Ode')).toBeTruthy()
+    await view.unmount()
+
+    await renderApp(home(), { initialUrl: '/equipment/spoon/new' })
+    expect(await screen.findByTestId(EQUIPMENT_LIST_TEST_ID)).toBeTruthy()
+    expect(screen).toHavePathname('/equipment')
+  })
+
+  it('sends an unknown brew method to Brews', async () => {
+    await renderApp(home(), { initialUrl: '/log-brew/turkish' })
+
+    expect(await screen.findByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
+    expect(screen).toHavePathname('/')
+  })
+
+  it('shows sign-in for a link opened while signed out', async () => {
+    const auth = { ...signedInAuth({ userId: 'u', name: 'u' }), session: null }
+    await renderApp(<App auth={auth} coffees={coffees} />, {
+      initialUrl: '/coffees/coffee-guji',
+    })
+
+    expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
+    expect(screen.queryByTestId(COFFEE_DETAIL_TEST_ID)).toBeNull()
+  })
+})

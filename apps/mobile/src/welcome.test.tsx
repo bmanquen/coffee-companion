@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native'
+import { screen } from '@testing-library/react-native'
+import { renderApp } from './test/render-app'
 import { App } from './App'
 import { ERROR_SIGN_OUT_FAILED, SIGN_OUT } from './auth/copy'
 import { SHOT_LIST_TEST_ID } from './espresso/copy'
@@ -35,7 +36,7 @@ const signedIn: Auth = {
 
 describe('App welcome screen', () => {
   it('shows the app name as a heading when signed in', async () => {
-    const view = await render(<App auth={signedIn} />)
+    const view = await renderApp(<App auth={signedIn} />)
 
     const welcomeHost = screen.getByTestId(WELCOME_SCREEN_TEST_ID)
     expect(welcomeHost.props.collapsable).toBe(false)
@@ -54,7 +55,7 @@ describe('App welcome screen', () => {
   })
 
   it('shows a sign-out failure on the signed-in screen', async () => {
-    await render(
+    await renderApp(
       <App auth={{ ...signedIn, error: { title: ERROR_SIGN_OUT_FAILED } }} />,
     )
 

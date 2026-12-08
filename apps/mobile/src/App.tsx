@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react'
+import { createContext, useContext, useEffect, useMemo } from 'react'
 import { StatusBar } from 'expo-status-bar'
+import { Stack } from 'expo-router'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import {
   createLiveAeroPressApi,
@@ -12,35 +13,55 @@ import {
 } from './api'
 import { API_URL_DEV_TAG, apiBaseUrl } from './auth/config'
 import { logApiBaseUrl } from './auth/log'
-import { SignedInHome } from './auth/SignedInHome'
-import { SignInScreen } from './auth/SignInScreen'
 import { useAuth } from './auth/use-auth'
 import { theme } from './ui/theme'
 import { idleCoffeesApi } from './coffees/types'
+import { idleEquipmentApi } from './equipment/types'
 import { idleEspressoApi } from './espresso/types'
+import { idleMethodBrewApi } from './method-brew/types'
 import type { CoffeesApi } from './coffees/types'
 import type { EquipmentApi } from './equipment/types'
 import type { EspressoApi } from './espresso/types'
 import type { MethodBrewApi } from './method-brew/types'
 import type { Auth } from './auth/use-auth'
 
+export type Apis = {
+  espresso: EspressoApi
+  coffees: CoffeesApi
+  pourOver: MethodBrewApi
+  frenchPress: MethodBrewApi
+  aeroPress: MethodBrewApi
+  coldBrew: MethodBrewApi
+  equipment: EquipmentApi
+}
+
+const AppContext = createContext<{ auth: Auth; apis: Apis } | null>(null)
+
+export function useApp() {
+  const app = useContext(AppContext)
+  if (!app) throw new Error('useApp must be used inside App')
+  return app
+}
+
 export function App({
   auth,
-  espresso,
-  coffees,
-}: {
-  auth?: Auth
-  espresso?: EspressoApi
-  coffees?: CoffeesApi
-}) {
+  ...apis
+}: { auth?: Auth } & Partial<Apis>) {
   return auth ? (
     <Shell
       auth={auth}
-      espresso={espresso ?? idleEspressoApi}
-      coffees={coffees ?? idleCoffeesApi}
+      apis={{
+        espresso: apis.espresso ?? idleEspressoApi,
+        coffees: apis.coffees ?? idleCoffeesApi,
+        pourOver: apis.pourOver ?? idleMethodBrewApi,
+        frenchPress: apis.frenchPress ?? idleMethodBrewApi,
+        aeroPress: apis.aeroPress ?? idleMethodBrewApi,
+        coldBrew: apis.coldBrew ?? idleMethodBrewApi,
+        equipment: apis.equipment ?? idleEquipmentApi,
+      }}
     />
   ) : (
-    <Live espresso={espresso} coffees={coffees} />
+    <Live espresso={apis.espresso} coffees={apis.coffees} />
   )
 }
 
@@ -65,87 +86,57 @@ function Live({
   const liveAeroPress = useMemo(() => createLiveAeroPressApi(), [])
   const liveColdBrew = useMemo(() => createLiveColdBrewApi(), [])
   const liveEquipment = useMemo(() => createLiveEquipmentApi(), [])
+  const apis = useMemo(
+    () => ({
+      espresso: liveEspresso,
+      coffees: liveCoffees,
+      pourOver: livePourOver,
+      frenchPress: liveFrenchPress,
+      aeroPress: liveAeroPress,
+      coldBrew: liveColdBrew,
+      equipment: liveEquipment,
+    }),
+    [
+      liveEspresso,
+      liveCoffees,
+      livePourOver,
+      liveFrenchPress,
+      liveAeroPress,
+      liveColdBrew,
+      liveEquipment,
+    ],
+  )
   useEffect(() => {
     logApiBaseUrl(apiBaseUrl(), API_URL_DEV_TAG)
   }, [])
-  return (
-    <Shell
-      auth={auth}
-      espresso={liveEspresso}
-      coffees={liveCoffees}
-      pourOver={livePourOver}
-      frenchPress={liveFrenchPress}
-      aeroPress={liveAeroPress}
-      coldBrew={liveColdBrew}
-      equipment={liveEquipment}
-    />
-  )
+  return <Shell auth={auth} apis={apis} />
 }
 
-function Shell({
-  auth,
-  espresso,
-  coffees,
-  pourOver,
-  frenchPress,
-  aeroPress,
-  coldBrew,
-  equipment,
-}: {
-  auth: Auth
-  espresso: EspressoApi
-  coffees: CoffeesApi
-  pourOver?: MethodBrewApi
-  frenchPress?: MethodBrewApi
-  aeroPress?: MethodBrewApi
-  coldBrew?: MethodBrewApi
-  equipment?: EquipmentApi
-}) {
+function Shell({ auth, apis }: { auth: Auth; apis: Apis }) {
+  const signedIn = auth.session != null
   return (
-    <>
-      {auth.loading && !auth.session ? (
+    <AppContext.Provider value={{ auth, apis }}>
+      {auth.loading && !signedIn ? (
         <View style={styles.loading}>
           <ActivityIndicator color={theme.colors.primary} />
         </View>
-      ) : auth.session ? (
-        <SignedInHome
-          key={auth.session.user.id}
-          userId={auth.session.user.id}
-          name={auth.session.user.name}
-          espresso={espresso}
-          coffees={coffees}
-          pourOver={pourOver}
-          frenchPress={frenchPress}
-          aeroPress={aeroPress}
-          coldBrew={coldBrew}
-          equipment={equipment}
-          signOutError={auth.error?.title ?? null}
-          onSignOut={() => {
-            void auth.signOut()
-          }}
-        />
       ) : (
-        <SignInScreen
-          mode={auth.mode}
-          error={auth.error}
-          busy={auth.busy}
-          showApple={auth.showApple}
-          onGoogle={() => {
-            void auth.signInGoogle()
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: styles.screen,
           }}
-          onApple={() => {
-            void auth.signInApple()
-          }}
-          onToggleMode={() =>
-            auth.setMode(auth.mode === 'sign-in' ? 'sign-up' : 'sign-in')
-          }
-          onE2ESignIn={() => {
-            void auth.signInE2E()
-          }}
-        />
+        >
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="(app)" />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="sign-in" />
+          </Stack.Protected>
+        </Stack>
       )}
       <StatusBar style="auto" />
-    </>
+    </AppContext.Provider>
   )
 }
 
@@ -156,4 +147,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: theme.colors.background,
   },
+  screen: { backgroundColor: theme.colors.background },
 })

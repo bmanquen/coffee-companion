@@ -1,0 +1,64 @@
+import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
+import { Redirect, Stack, router } from 'expo-router'
+import { apiErrorMessage, mayHaveCommitted } from '../../src/api-error'
+import { ShotForm } from '../../src/espresso/ShotForm'
+import { useSignedIn } from '../../src/home/signed-in'
+import type { PrefillSource } from '../../src/espresso/ShotForm'
+
+export default function LogShot() {
+  const { espresso, idempotencyKeys, unresolvedSaves } = useSignedIn()
+  const { catalog, busy, saveError, loadPrefill, save, clearSaveError } =
+    espresso
+  if (!catalog) return <Redirect href="/" />
+  return (
+    <>
+      <Stack.Screen options={{ gestureEnabled: !busy }} />
+      <ShotForm
+        catalog={catalog}
+        busy={busy}
+        error={saveError}
+        loadPrefill={loadPrefill}
+        idempotencyKeys={idempotencyKeys}
+        unresolvedSaves={unresolvedSaves}
+        onBack={() => {
+          clearSaveError()
+          router.back()
+        }}
+        onClearError={clearSaveError}
+        onSubmit={(input) => {
+          const forgetKey = () => {
+            for (const [draft, key] of idempotencyKeys) {
+              if (key === input.idempotencyKey) idempotencyKeys.delete(draft)
+            }
+            unresolvedSaves.get(input.coffeeId)?.delete(input.idempotencyKey)
+          }
+          save(
+            input,
+            () => {
+              forgetKey()
+              router.back()
+            },
+            // That shot is gone for good, so the next Log saves a new one.
+            (error) => {
+              if (apiErrorMessage(error, '') === SHOT_IDEMPOTENCY_DELETED) {
+                forgetKey()
+              } else if (mayHaveCommitted(error)) {
+                // Its retry must replay it, so later prefills fill this.
+                const forCoffee =
+                  unresolvedSaves.get(input.coffeeId) ??
+                  new Map<string, PrefillSource>()
+                forCoffee.delete(input.idempotencyKey)
+                forCoffee.set(input.idempotencyKey, {
+                  grinderId: input.grinderId,
+                  brewingDeviceId: input.brewingDeviceId,
+                  roastDate: input.roastDate,
+                })
+                unresolvedSaves.set(input.coffeeId, forCoffee)
+              }
+            },
+          )
+        }}
+      />
+    </>
+  )
+}

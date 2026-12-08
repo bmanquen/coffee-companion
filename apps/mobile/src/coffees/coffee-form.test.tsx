@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import {
@@ -104,7 +104,7 @@ async function renderHome(
   api: CoffeesApi,
   espresso: EspressoApi = idleEspressoApi,
 ) {
-  const view = await render(
+  const view = await renderApp(
     <SignedInHome
       name="Ada Lovelace"
       userId="user-ada"

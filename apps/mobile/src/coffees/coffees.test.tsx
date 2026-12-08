@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react-native'
 import { BackHandler } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import { CoffeeDetail } from './CoffeeDetail'
 import { CoffeeList } from './CoffeeList'
@@ -169,7 +169,7 @@ function fakeApi(overrides: Partial<CoffeesApi> = {}) {
 }
 
 async function renderHome(api: CoffeesApi) {
-  return await render(
+  return await renderApp(
     <SignedInHome
       name="Ada Lovelace"
       userId="user-ada"

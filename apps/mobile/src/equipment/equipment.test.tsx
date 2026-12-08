@@ -1,10 +1,9 @@
 import {
   fireEvent,
-  render,
   screen,
   waitFor,
 } from '@testing-library/react-native'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -83,7 +82,7 @@ async function openEquipment(
   api: EquipmentApi,
   espresso: EspressoApi = idleEspressoApi,
 ) {
-  const view = await render(
+  const view = await renderApp(
     <SignedInHome
       name="Ada Lovelace"
       userId="user-ada"

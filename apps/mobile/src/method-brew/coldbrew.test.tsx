@@ -1,10 +1,9 @@
 import {
   fireEvent,
-  render,
   screen,
   waitFor,
 } from '@testing-library/react-native'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
   ENTER_A_NUMBER,
@@ -71,7 +70,7 @@ const type = (label: string, text: string) =>
 async function openColdBrew() {
   const aeroPress = fakeApi([{ ...BREW, id: 'aero-1', time: 90 }])
   const coldBrew = fakeApi([BREW])
-  await render(
+  await renderApp(
     <SignedInHome
       name="Ada Lovelace"
       userId="user-ada"

@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SignedInHome } from '../auth/SignedInHome'
+import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
@@ -110,7 +110,7 @@ function fakeApi(overrides: Partial<PourOverApi> = {}) {
 }
 
 async function openPourOver(api: PourOverApi) {
-  await render(
+  await renderApp(
     <SignedInHome
       name="Ada Lovelace"
       userId="user-ada"
@@ -422,7 +422,7 @@ describe('Pour Over on the Brews tab', () => {
     expect(list.mock.calls.slice(reads).map(([offset]) => offset)).toEqual([0])
   })
 
-  it('keeps Sign Out off while a brew is being saved', async () => {
+  it('keeps the user on the form while a brew is being saved', async () => {
     let finish: () => void = () => {}
     const api = fakeApi({
       create: jest.fn(() => new Promise<void>((resolve) => (finish = resolve))),
@@ -433,18 +433,14 @@ describe('Pour Over on the Brews tab', () => {
     await pick(LABEL_GRINDER, 'grinder-ode')
     await pick(LABEL_DEVICE, 'device-v60')
     await fillRecipe()
+    expect(backSwipeEnabled(screen)).toBe(true)
 
     await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
-    expect(
-      screen.getByTestId(SIGN_OUT_TEST_ID).props.accessibilityState?.disabled,
-    ).toBe(true)
+    expect(screen.queryByTestId(SIGN_OUT_TEST_ID)).toBeNull()
+    expect(backSwipeEnabled(screen)).toBe(false)
     await act(() => finish())
-    await waitFor(() =>
-      expect(
-        screen.getByTestId(SIGN_OUT_TEST_ID).props.accessibilityState
-          ?.disabled,
-      ).toBeFalsy(),
-    )
+    expect(await screen.findByTestId(SIGN_OUT_TEST_ID)).toBeEnabled()
+    expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull()
   })
 })
 

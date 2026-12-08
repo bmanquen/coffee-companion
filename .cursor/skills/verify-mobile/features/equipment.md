@@ -14,7 +14,7 @@ A signed-in user opens the Equipment tab, sees their Grinders and Brewing Device
 
 - Open the app while signed in and tap `Equipment` above the list.
 - Tap `Add Grinder` or `Add Brewing Device` beside its heading.
-- Tap a row to edit it. `Back` (or Android hardware back) returns to the list.
+- Tap a row to edit it. `Back`, Android hardware back, or the iOS back-swipe returns to the list.
 - On the edit form, tap `Delete`, then `Cancel` or the red delete button.
 
 ## Driving it with control

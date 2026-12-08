@@ -52,6 +52,7 @@ const plugins: NonNullable<ExpoConfig['plugins']> = [
   ['expo-dev-client', DEV_CLIENT_PLUGIN_CONFIG],
   'expo-web-browser',
   'expo-status-bar',
+  'expo-router',
 ]
 if (googleIosUrlScheme) {
   plugins.push([
