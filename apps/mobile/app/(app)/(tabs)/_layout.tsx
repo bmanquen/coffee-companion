@@ -95,6 +95,7 @@ export default function TabsLayout() {
           tabBarStyle: styles.tabBar,
           tabBarLabelStyle: styles.tabLabel,
           tabBarItemStyle: styles.tabItem,
+          tabBarHideOnKeyboard: true,
         }}
       >
         <Tabs.Screen

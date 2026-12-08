@@ -29,7 +29,7 @@ import {
   TRY_AGAIN,
 } from '../espresso/copy'
 import { decimalFieldText } from '../espresso/draft'
-import { Button } from '../ui/button'
+import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
 import { Text } from '../ui/text'
@@ -246,10 +246,8 @@ export function MethodBrewForm({
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
-        <Button
+        <BackButton
           title={BACK}
-          variant="ghost"
-          size="sm"
           disabled={saving}
           onPress={onBack}
           style={styles.back}

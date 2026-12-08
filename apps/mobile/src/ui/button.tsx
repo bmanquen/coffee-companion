@@ -1,6 +1,10 @@
+import { SymbolView } from 'expo-symbols'
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
 import { theme } from './theme'
+import type { ComponentProps } from 'react'
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native'
+
+type SymbolName = ComponentProps<typeof SymbolView>['name']
 
 const { colors, fontSize, radius, space } = theme
 
@@ -15,11 +19,13 @@ export function Button({
   size = 'default',
   loading = false,
   disabled = false,
+  icon,
   accessibilityState,
   style,
   ...props
 }: Omit<PressableProps, 'children' | 'style'> & {
   title: string
+  icon?: SymbolName
   variant?: Variant
   size?: 'sm' | 'default' | 'lg'
   loading?: boolean
@@ -44,10 +50,31 @@ export function Button({
       {...props}
     >
       {loading ? <ActivityIndicator size="small" color={label.color} /> : null}
+      {icon && !loading ? (
+        <SymbolView
+          name={icon}
+          tintColor={label.color}
+          size={size === 'sm' ? 16 : 18}
+        />
+      ) : null}
       <Text style={[styles.label, size === 'sm' && styles.labelSm, label]}>
         {title}
       </Text>
     </Pressable>
+  )
+}
+
+export function BackButton(
+  props: Omit<ComponentProps<typeof Button>, 'variant' | 'size' | 'icon'>,
+) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={{ ios: 'chevron.left', android: 'arrow_back' }}
+      {...props}
+      style={[styles.back, props.style]}
+    />
   )
 }
 
@@ -60,6 +87,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   disabled: { opacity: 0.5 },
+  back: { gap: space(1), paddingLeft: space(2) },
   label: { ...fontSize.base, fontWeight: '500' },
   labelSm: fontSize.sm,
 })

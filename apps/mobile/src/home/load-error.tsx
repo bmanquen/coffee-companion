@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { BACK, TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
-import { Button } from '../ui/button'
+import { BackButton, Button } from '../ui/button'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 
@@ -27,7 +27,7 @@ export function LoadError({
         disabled={retrying}
         onPress={onRetry}
       />
-      <Button title={BACK} variant="ghost" onPress={onBack} />
+      <BackButton title={BACK} onPress={onBack} />
     </View>
   )
 }
