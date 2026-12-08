@@ -4573,7 +4573,7 @@ const DRIVES = {
       sealedRow: 'brew-row-shot-sealed',
     },
     handles: {
-      tabTestID: 'tab-coffees',
+      tabPath: '/coffees',
       listTestID: 'coffee-list',
       searchTestID: 'coffee-search',
       rowTestIDPrefix: 'coffee-row-',
