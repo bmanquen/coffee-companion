@@ -64,6 +64,7 @@ export function MethodBrewForm({
   userId,
   onSaved,
   onBack,
+  active = true,
   onSavingChange,
 }: {
   kind: MethodBrewKind
@@ -71,6 +72,7 @@ export function MethodBrewForm({
   userId: string
   onSaved: () => void
   onBack: () => void
+  active?: boolean
   // Lets the screen around it block leaving, such as Sign Out, while a save is out.
   onSavingChange?: (saving: boolean) => void
 }) {
@@ -122,18 +124,20 @@ export function MethodBrewForm({
   useEffect(() => () => onSavingChange?.(false), [onSavingChange])
 
   useEffect(() => {
+    if (!active) return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // Leaving would hide the outcome of a save that is out.
       if (!saving) onBack()
       return true
     })
     return () => sub.remove()
-  }, [saving, onBack])
+  }, [saving, onBack, active])
 
   const edit = (key: keyof MethodBrewDraft, value: string) => {
     save.reset()
     if (key in KEEPABLE) keep.current = { ...keep.current, [key]: true }
-    const next = key === 'dose' || key === 'water' ? decimalFieldText(value) : value
+    const next =
+      key === 'dose' || key === 'water' ? decimalFieldText(value) : value
     setDraft((current) => ({ ...current, [key]: next }))
     const errorKey = key === 'timeMajor' || key === 'timeMinor' ? 'time' : key
     setErrors((current) => {
@@ -360,9 +364,7 @@ export function MethodBrewForm({
             {...fieldProps('grindSetting')}
           />
           <Field label={LABEL_NOTES} multiline {...fieldProps('notes')} />
-          {prefillFailed ? (
-            <ErrorBanner message={ERROR_PREFILL_BREW} />
-          ) : null}
+          {prefillFailed ? <ErrorBanner message={ERROR_PREFILL_BREW} /> : null}
           {unsure || save.isError ? (
             <ErrorBanner
               testID={kind.formErrorTestId}

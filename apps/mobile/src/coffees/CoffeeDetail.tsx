@@ -52,12 +52,14 @@ export function CoffeeDetail({
   userId,
   coffee,
   onBack,
+  active = true,
   onEdit,
 }: {
   api: CoffeesApi
   userId: string
   coffee: CoffeeRow
   onBack: () => void
+  active?: boolean
   onEdit: () => void
 }) {
   const brews = useQuery({
@@ -71,12 +73,13 @@ export function CoffeeDetail({
   const retrying = brews.isFetching
 
   useEffect(() => {
+    if (!active) return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onBack()
       return true
     })
     return () => sub.remove()
-  }, [onBack])
+  }, [onBack, active])
 
   const origins = coffee.origins
     .map((o) =>

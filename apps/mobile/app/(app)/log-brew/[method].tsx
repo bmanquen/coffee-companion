@@ -1,4 +1,10 @@
-import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
+import {
+  Redirect,
+  Stack,
+  router,
+  useIsFocused,
+  useLocalSearchParams,
+} from 'expo-router'
 import { useCallback, useId, useState } from 'react'
 import { useSignedIn } from '../../../src/home/signed-in'
 import { useLeaveWhenFocused } from '../../../src/home/use-leave'
@@ -6,6 +12,7 @@ import { METHOD_BREW_KINDS } from '../../../src/method-brew/copy'
 import { MethodBrewForm } from '../../../src/method-brew/MethodBrewForm'
 
 export default function LogBrew() {
+  const focused = useIsFocused()
   const { method } = useLocalSearchParams<{ method: string }>()
   const { userId, brewApi, markBrewSaving } = useSignedIn()
   const form = useId()
@@ -24,6 +31,7 @@ export default function LogBrew() {
     <>
       <Stack.Screen options={{ gestureEnabled: !saving }} />
       <MethodBrewForm
+        active={focused}
         kind={kind}
         api={brewApi[kind.id]}
         userId={userId}

@@ -88,6 +88,7 @@ export function EquipmentForm({
   open,
   onDone,
   onBack,
+  active = true,
   onSavingChange,
 }: {
   api: EquipmentApi
@@ -95,6 +96,7 @@ export function EquipmentForm({
   open: OpenGear
   onDone: () => void
   onBack: () => void
+  active?: boolean
   onSavingChange?: (saving: boolean) => void
 }) {
   const queryClient = useQueryClient()
@@ -132,12 +134,13 @@ export function EquipmentForm({
   }, [busy, onSavingChange])
 
   useEffect(() => {
+    if (!active) return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!busy) onBack()
       return true
     })
     return () => sub.remove()
-  }, [busy, onBack])
+  }, [busy, onBack, active])
 
   const edit = (next: Partial<Draft>) => {
     save.reset()

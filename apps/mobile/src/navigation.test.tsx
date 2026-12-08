@@ -1,4 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { router } from 'expo-router'
+import { BackHandler } from 'react-native'
 import { App } from './App'
 import { SIGN_IN_SCREEN_TEST_ID } from './auth/SignInScreen'
 import {
@@ -192,6 +194,56 @@ describe('navigation', () => {
 
     await fireEvent.press(save)
     expect(backSwipeEnabled(screen)).toBe(false)
+  })
+
+  it('leaves Android Back to the form on top when a form under it settles', async () => {
+    const live: Array<() => boolean | null | undefined> = []
+    const addListener = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_, handler) => {
+        const listener = () =>
+          handler({ type: 'hardwareBackPress', timeStamp: 0 })
+        live.push(listener)
+        return { remove: () => void live.splice(live.indexOf(listener), 1) }
+      })
+    try {
+      let fail: () => void = () => {}
+      const coffee: CoffeeRow = {
+        ...GUJI,
+        roasterId: 'roaster-sey',
+        roastLevelId: 'level-light',
+        roastLevel: { name: 'Light' },
+      }
+      await renderApp(
+        <SignedInHome
+          userId="user-ada"
+          name="Ada Lovelace"
+          coffees={{
+            ...coffees,
+            list: () => Promise.resolve([coffee]),
+            save: () =>
+              new Promise<void>((_, reject) => {
+                fail = () => reject(new Error('offline'))
+              }),
+          }}
+          equipment={{ ...equipment, save: () => new Promise<void>(() => {}) }}
+        />,
+        { initialUrl: '/coffees/coffee-guji/edit' },
+      )
+      await fireEvent.press(await screen.findByTestId(COFFEE_FORM_SAVE_TEST_ID))
+      await act(() => router.push('/equipment/grinder/grinder-ode'))
+      await fireEvent.press(await screen.findByTestId(EQUIPMENT_SAVE_TEST_ID))
+      await act(async () => {
+        fail()
+      })
+
+      await act(() => {
+        for (const listener of [...live].reverse()) if (listener()) return
+      })
+      expect(screen).toHavePathname('/equipment/grinder/grinder-ode')
+    } finally {
+      addListener.mockRestore()
+    }
   })
 
   it('shows sign-in for a link opened while signed out', async () => {

@@ -1,5 +1,5 @@
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
-import { Redirect, Stack, router } from 'expo-router'
+import { Redirect, Stack, router, useIsFocused } from 'expo-router'
 import { apiErrorMessage, mayHaveCommitted } from '../../src/api-error'
 import { LOADING_SHOTS } from '../../src/espresso/copy'
 import { ShotForm } from '../../src/espresso/ShotForm'
@@ -9,6 +9,7 @@ import { useLeaveWhenFocused } from '../../src/home/use-leave'
 import type { PrefillSource } from '../../src/espresso/ShotForm'
 
 export default function LogShot() {
+  const focused = useIsFocused()
   const { espresso, idempotencyKeys, unresolvedSaves } = useSignedIn()
   const leave = useLeaveWhenFocused()
   const {
@@ -31,6 +32,7 @@ export default function LogShot() {
     <>
       <Stack.Screen options={{ gestureEnabled: !busy }} />
       <ShotForm
+        active={focused}
         catalog={catalog}
         busy={busy}
         error={saveError}

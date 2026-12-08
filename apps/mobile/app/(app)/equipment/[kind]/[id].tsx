@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
+import {
+  Redirect,
+  Stack,
+  router,
+  useIsFocused,
+  useLocalSearchParams,
+} from 'expo-router'
 import { useState } from 'react'
 import { LOADING_EQUIPMENT } from '../../../../src/equipment/copy'
 import { EquipmentForm } from '../../../../src/equipment/EquipmentForm'
@@ -27,6 +33,7 @@ function findGear(
 }
 
 export default function EditGear() {
+  const focused = useIsFocused()
   const [saving, setSaving] = useState(false)
   const leave = useLeaveWhenFocused()
   const { kind, id } = useLocalSearchParams<{ kind: string; id: string }>()
@@ -42,6 +49,7 @@ export default function EditGear() {
     <>
       <Stack.Screen options={{ gestureEnabled: !saving }} />
       <EquipmentForm
+        active={focused}
         api={apis.equipment}
         userId={userId}
         open={open}
