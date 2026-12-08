@@ -179,7 +179,7 @@ That first refuses (exit `2`) if `emulator-5554` is now a different AVD than the
 
 ### Drive the iOS Simulator
 
-macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 1.40.3 and 2.13.0. Those runs covered a fresh install (`had-app` 0), a rerun over an installed, signed-in copy (`had-app` 1), a failed `listapps`, and a failed uninstall that keeps the record. The later step 5 and 7 guards (reusing a record, refusing to switch simulators, a failed record write, a failed install) were checked only with a stubbed `xcrun`. The same flow, with these `childOf` and text-only selectors, also passed all 28 steps on Android (AVD `verify-pixel`, API 36, Maestro 2.12.1). The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
+macOS + Xcode only. `helpers/control` has no iOS commands: it does not record, doctor, or clean up anything below, so you run each step and tear it down yourself. Proven end to end, as written below, with `flows/browse-coffees.yaml` on Xcode 27.3, an iPhone 17 simulator (iOS 26.5) and Maestro 1.40.3 and 2.13.0. Those runs covered a fresh install (`had-app` 0), a rerun over an installed, signed-in copy (`had-app` 1), a failed `listapps`, and a failed uninstall that keeps the record. The later step 5 and 7 guards (reusing a record, refusing to switch simulators, a failed record write, a failed install) were checked only with a stubbed `xcrun`. The same flow, with these `childOf` and text-only selectors, also passed all 28 steps on Android (AVD `verify-pixel`, API 36, Maestro 2.12.1). `navigation.yaml`, `manage-equipment.yaml`, `add-edit-coffee.yaml` and `log-pour-over.yaml` also pass this way on an iPhone 17 Pro simulator (iOS 26.5) with Maestro 2.13.0. The other flows start with Android-specific steps (`clearState`, the Expo launcher text, Back) and have not been run on iOS. Do not claim them for iOS.
 
 Run every step from the repository root, and run Metro (step 4) in its own terminal. Steps 3, 5, 6 and 7 keep their state in files under `/tmp/cc-ios`, so each can run in a fresh shell. `<persona>` is the e2e user the flow expects: `browse-coffees.yaml` needs `e2e-user-free`, since `e2e-user-with-data` holds a Grant and nothing is Sealed for it.
 
@@ -234,9 +234,9 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    if [ -n "${HAD_APP-}" ]; then
      # A running copy would be brought forward instead of the new build.
      xcrun simctl terminate "$UDID" dev.offbyonelabs.coffeecompanion 2>/dev/null || true
-     # The dev menu's floating gear sits over the top-right header button (Edit Coffee).
-     xcrun simctl spawn "$UDID" defaults write dev.offbyonelabs.coffeecompanion EXDevMenuShowFloatingActionButton -bool false
+     # After install, hide the dev menu's floating gear: it sits over the top-right header button (Edit Coffee).
      xcrun simctl install "$UDID" /tmp/cc-ios-build/Build/Products/Debug-iphonesimulator/CoffeeCompanion.app &&
+       xcrun simctl spawn "$UDID" defaults write dev.offbyonelabs.coffeecompanion EXDevMenuShowFloatingActionButton -bool false &&
        xcrun simctl launch "$UDID" dev.offbyonelabs.coffeecompanion &&
        xcrun simctl openurl "$UDID" 'exp+coffee-companion://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableAutoLaunch=1&disableOnboarding=1'
    else
