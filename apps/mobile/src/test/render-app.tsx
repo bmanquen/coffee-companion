@@ -101,6 +101,8 @@ export function backSwipeEnabled(view: { toJSON: () => unknown }) {
   return screensIn(view.toJSON(), []).at(-1)?.gestureEnabled
 }
 
-export async function openTab(path: '/' | '/coffees' | '/equipment') {
+export async function openTab(
+  path: '/' | '/coffees' | '/dialed-in' | '/equipment',
+) {
   await act(() => router.navigate(path))
 }

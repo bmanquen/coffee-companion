@@ -19,6 +19,7 @@ import type {
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
+import type { DialedInApi, DialedInRow } from './dialed-in/types'
 import type { EquipmentApi } from './equipment/types'
 import type {
   EspressoApi,
@@ -66,6 +67,7 @@ function toShotRow(shot: ShotRecord): ShotRow {
     yield: shot.yield,
     time: shot.time,
     sealed: shot.sealed,
+    isDialedIn: shot.isDialedIn,
   }
 }
 
@@ -149,23 +151,34 @@ type MethodBrewRecord = {
   dose: string | null
   water: string | null
   sealed: boolean
+  isDialedIn: boolean
 }
 
 const toMethodBrewRow = (
   brew: Pick<
     MethodBrewRecord,
-    'id' | 'coffee' | 'method' | 'grindSetting' | 'dose' | 'water' | 'sealed'
+    | 'id'
+    | 'coffee'
+    | 'method'
+    | 'brewingDeviceId'
+    | 'grindSetting'
+    | 'dose'
+    | 'water'
+    | 'sealed'
+    | 'isDialedIn'
   >,
   time: number | null,
 ): MethodBrewRow => ({
   id: brew.id,
   coffeeName: coffeeOptionLabel(brew.coffee),
   methodName: brew.method?.name ?? '',
+  brewingDeviceId: brew.brewingDeviceId,
   grindSetting: brew.grindSetting,
   dose: brew.dose,
   water: brew.water,
   time,
   sealed: brew.sealed,
+  isDialedIn: brew.isDialedIn,
 })
 
 async function methodBrewCatalog(
@@ -371,6 +384,34 @@ async function allShotsOf(
   return shots
 }
 
+type BrewRecord = {
+  id: string
+  createdAt: Date
+  sealed: boolean
+  isDialedIn: boolean
+  brewingDeviceId: string | null
+  grindSetting: string | null
+  dose: string | null
+}
+
+const toBrewRow = (
+  brew: BrewRecord,
+  method: BrewMethod,
+  output: string | null,
+  time: number | null,
+): BrewRow => ({
+  id: brew.id,
+  method,
+  createdAt: brew.createdAt,
+  sealed: brew.sealed,
+  isDialedIn: brew.isDialedIn,
+  brewingDeviceId: brew.brewingDeviceId,
+  grindSetting: brew.grindSetting,
+  dose: brew.dose,
+  output,
+  time,
+})
+
 export function createLiveCoffeesApi(): CoffeesApi {
   const client = createClient()
   const named = (rows: Array<{ id: string; name: string }>) =>
@@ -426,29 +467,6 @@ export function createLiveCoffeesApi(): CoffeesApi {
           client.frenchpressBrew.getAll.query(undefined, { signal }),
           client.coldBrewBrew.getAll.query(undefined, { signal }),
         ])
-      const toBrewRow = (
-        brew: {
-          id: string
-          createdAt: Date
-          sealed: boolean
-          isDialedIn: boolean
-          grindSetting: string | null
-          dose: string | null
-        },
-        method: BrewMethod,
-        output: string | null,
-        time: number | null,
-      ): BrewRow => ({
-        id: brew.id,
-        method,
-        createdAt: brew.createdAt,
-        sealed: brew.sealed,
-        isDialedIn: brew.isDialedIn,
-        grindSetting: brew.grindSetting,
-        dose: brew.dose,
-        output,
-        time,
-      })
       const ofThisCoffee = <T extends { coffeeId: string }>(brews: Array<T>) =>
         brews.filter((brew) => brew.coffeeId === coffeeId)
       return [
@@ -517,6 +535,66 @@ export function createLiveEquipmentApi(): EquipmentApi {
     brewCount: (kind, id) => gear[kind].brewCount.query(id),
     async remove(kind, id) {
       await gear[kind].delete.mutate(id)
+    },
+  }
+}
+
+export function createLiveDialedInApi(): DialedInApi {
+  const client = createClient()
+  const toRow = (
+    brew: BrewRecord & {
+      coffeeId: string
+      coffee: Parameters<typeof coffeeOptionLabel>[0]
+      brewingDevice: { name: string } | null
+    },
+    method: BrewMethod,
+    output: string | null,
+    time: number | null,
+  ): DialedInRow => ({
+    ...toBrewRow(brew, method, output, time),
+    coffeeId: brew.coffeeId,
+    coffeeName: coffeeOptionLabel(brew.coffee),
+    deviceName: brew.brewingDevice?.name ?? null,
+  })
+  return {
+    async list(signal) {
+      const [shots, pourOver, aeropress, frenchPress, coldBrew] =
+        await Promise.all([
+          client.espressoShot.getDialedIn.query(undefined, { signal }),
+          client.pouroverBrew.getDialedIn.query(undefined, { signal }),
+          client.aeropressBrew.getDialedIn.query(undefined, { signal }),
+          client.frenchpressBrew.getDialedIn.query(undefined, { signal }),
+          client.coldBrewBrew.getDialedIn.query(undefined, { signal }),
+        ])
+      return [
+        ...shots.map((b) => toRow(b, 'Espresso', b.yield, b.time)),
+        ...pourOver.map((b) => toRow(b, 'Pour Over', b.water, b.brewTime)),
+        ...aeropress.map((b) => toRow(b, 'AeroPress', b.water, b.steepTime)),
+        ...frenchPress.map((b) =>
+          toRow(b, 'French Press', b.water, b.steepTime),
+        ),
+        ...coldBrew.map((b) => toRow(b, 'Cold Brew', b.water, b.steepTime)),
+      ]
+    },
+    async reference(key, signal) {
+      const views = await client.dialedInBrew.get.query(key, { signal })
+      const view = views.at(0)
+      return view
+        ? {
+            deviceName: view.deviceName,
+            sealed: view.sealed,
+            grindSetting: view.grindSetting,
+            dose: view.dose,
+            output: view.outputGrams,
+            time: view.time,
+          }
+        : null
+    },
+    async set(mark) {
+      await client.dialedInBrew.set.mutate(mark)
+    },
+    async unset(brewId) {
+      await client.dialedInBrew.unset.mutate({ brewId })
     },
   }
 }

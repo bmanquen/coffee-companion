@@ -9,6 +9,10 @@ import {
   TAB_ESPRESSO_TEST_ID,
 } from '../../../src/coffees/copy'
 import {
+  TAB_DIALED_IN,
+  TAB_DIALED_IN_TEST_ID,
+} from '../../../src/dialed-in/copy'
+import {
   TAB_EQUIPMENT,
   TAB_EQUIPMENT_TEST_ID,
 } from '../../../src/equipment/copy'
@@ -102,6 +106,14 @@ export default function TabsLayout() {
         >
           <NativeTabs.Trigger.Label>{TAB_COFFEES}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon src={coffeeBean} renderingMode="template" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="dialed-in"
+          testID={TAB_DIALED_IN_TEST_ID}
+          contentStyle={styles.scene}
+        >
+          <NativeTabs.Trigger.Label>{TAB_DIALED_IN}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="scope" md="my_location" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger
           name="equipment"

@@ -2,6 +2,7 @@ import {
   formatBrewSeconds,
   formatSteepMinutes,
 } from '@coffee-companion/brew-display'
+import type { BrewMethod } from '../coffees/types'
 
 export const LOG_BREW = 'Log Brew'
 export const ERROR_LOAD_BREW_FORM =
@@ -31,7 +32,7 @@ export const ERROR_PREFILL_BREW =
 // screens. Test IDs derive from the name, so Pour Over keeps `pour-over-*`.
 function methodBrewKind<TId extends string>(
   id: TId,
-  name: string,
+  name: BrewMethod,
   {
     brew = `${name} Brew`,
     time,

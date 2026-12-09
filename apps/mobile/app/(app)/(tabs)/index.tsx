@@ -17,7 +17,7 @@ import { theme } from '../../../src/ui/theme'
 import type { MobileBrewMethod } from '../../../src/method-brew/copy'
 
 export default function BrewsTab() {
-  const { userId, brewApi, espresso } = useSignedIn()
+  const { userId, apis, brewApi, espresso } = useSignedIn()
   const [method, setMethod] = useState<MobileBrewMethod>('espresso')
   const brewKind = METHOD_BREW_KINDS.find((kind) => kind.id === method)
   const {
@@ -67,6 +67,7 @@ export default function BrewsTab() {
         <MethodBrewList
           kind={brewKind}
           api={brewApi[brewKind.id]}
+          dialedIn={apis.dialedIn}
           userId={userId}
           onLog={() => router.push(`/log-brew/${brewKind.id}`)}
         />
@@ -81,6 +82,8 @@ export default function BrewsTab() {
           loadingMore={loadingMore}
           loadMoreError={loadMoreError}
           failed={loadError != null}
+          dialedIn={apis.dialedIn}
+          userId={userId}
           onEndReached={loadMore}
           onLogShot={() => {
             if (!catalog) return

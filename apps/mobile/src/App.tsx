@@ -6,6 +6,7 @@ import {
   createLiveAeroPressApi,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
+  createLiveDialedInApi,
   createLiveEquipmentApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
@@ -16,10 +17,12 @@ import { logApiBaseUrl } from './auth/log'
 import { useAuth } from './auth/use-auth'
 import { theme } from './ui/theme'
 import { idleCoffeesApi } from './coffees/types'
+import { idleDialedInApi } from './dialed-in/types'
 import { idleEquipmentApi } from './equipment/types'
 import { idleEspressoApi } from './espresso/types'
 import { idleMethodBrewApi } from './method-brew/types'
 import type { CoffeesApi } from './coffees/types'
+import type { DialedInApi } from './dialed-in/types'
 import type { EquipmentApi } from './equipment/types'
 import type { EspressoApi } from './espresso/types'
 import type { MethodBrewApi } from './method-brew/types'
@@ -33,6 +36,7 @@ export type Apis = {
   aeroPress: MethodBrewApi
   coldBrew: MethodBrewApi
   equipment: EquipmentApi
+  dialedIn: DialedInApi
 }
 
 const AppContext = createContext<{ auth: Auth; apis: Apis } | null>(null)
@@ -55,6 +59,7 @@ export function App({ auth, ...apis }: { auth?: Auth } & Partial<Apis>) {
         aeroPress: apis.aeroPress ?? idleMethodBrewApi,
         coldBrew: apis.coldBrew ?? idleMethodBrewApi,
         equipment: apis.equipment ?? idleEquipmentApi,
+        dialedIn: apis.dialedIn ?? idleDialedInApi,
       }}
     />
   ) : (
@@ -83,6 +88,7 @@ function Live({
   const liveAeroPress = useMemo(() => createLiveAeroPressApi(), [])
   const liveColdBrew = useMemo(() => createLiveColdBrewApi(), [])
   const liveEquipment = useMemo(() => createLiveEquipmentApi(), [])
+  const liveDialedIn = useMemo(() => createLiveDialedInApi(), [])
   const apis = useMemo(
     () => ({
       espresso: liveEspresso,
@@ -92,6 +98,7 @@ function Live({
       aeroPress: liveAeroPress,
       coldBrew: liveColdBrew,
       equipment: liveEquipment,
+      dialedIn: liveDialedIn,
     }),
     [
       liveEspresso,
@@ -101,6 +108,7 @@ function Live({
       liveAeroPress,
       liveColdBrew,
       liveEquipment,
+      liveDialedIn,
     ],
   )
   useEffect(() => {

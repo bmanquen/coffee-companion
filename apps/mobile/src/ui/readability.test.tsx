@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native'
 import { CoffeeDetail } from '../coffees/CoffeeDetail'
 import { DIALED_IN } from '../coffees/copy'
 import { idleCoffeesApi } from '../coffees/types'
+import { idleDialedInApi } from '../dialed-in/types'
 import { SelectField, selectSearchTestId, selectTriggerTestId } from './fields'
 import { theme } from './theme'
 import type { CoffeeRow } from '../coffees/types'
@@ -74,6 +75,7 @@ describe('text on themed surfaces stays readable', () => {
         }
       >
         <CoffeeDetail
+          dialedIn={idleDialedInApi}
           api={idleCoffeesApi}
           userId="user-ada"
           coffee={coffee}

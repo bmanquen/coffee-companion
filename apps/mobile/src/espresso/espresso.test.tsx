@@ -16,6 +16,7 @@ import {
 } from 'react-native'
 import { TRPC_CONFLICT } from '../api-error'
 import { App } from '../App'
+import { QueryProvider } from '../query'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import { SIGN_OUT_TEST_ID } from '../welcome'
@@ -29,6 +30,7 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from '../ui/fields'
+import { idleDialedInApi } from '../dialed-in/types'
 import { ShotForm, consumeHardwareBack } from './ShotForm'
 import {
   BACK,
@@ -121,6 +123,7 @@ function seedShot(overrides: Partial<ShotRow> = {}): ShotRow {
     yield: '36',
     time: 27,
     sealed: false,
+    isDialedIn: false,
     ...overrides,
   }
 }
@@ -236,6 +239,7 @@ function fakeApi(
             yield: input.yield,
             time: input.time,
             sealed: false,
+            isDialedIn: false,
           },
           ...shots,
         ]
@@ -425,6 +429,7 @@ describe('log espresso shot', () => {
             yield: '36',
             time: 30,
             sealed: false,
+            isDialedIn: false,
           },
         ],
         total: 1,
@@ -683,6 +688,7 @@ describe('log espresso shot', () => {
       yield: input.yield,
       time: input.time,
       sealed: false,
+      isDialedIn: false,
     })
     const pending = new Promise<void>((resolve) => {
       resolveCreate = resolve
@@ -1049,6 +1055,7 @@ describe('log espresso shot', () => {
           yield: created[0].yield,
           time: created[0].time,
           sealed: false,
+          isDialedIn: false,
         },
         ...shots,
       ]
@@ -1102,6 +1109,8 @@ describe('log espresso shot', () => {
       const onBack = jest.fn()
       await render(
         <ShotForm
+          dialedIn={idleDialedInApi}
+          userId={ADA_ID}
           catalog={catalog()}
           unresolvedSaves={new Map()}
           idempotencyKeys={new Map()}
@@ -1112,6 +1121,7 @@ describe('log espresso shot', () => {
           onSubmit={onSubmit}
           loadPrefill={() => Promise.resolve(seedShot())}
         />,
+        { wrapper: QueryProvider },
       )
       await pickCoffee()
       await enterRecipe()
@@ -2185,6 +2195,8 @@ describe('log espresso shot', () => {
     let answerA: (shot: ShotRow) => void = () => {}
     const form = (error: string | null) => (
       <ShotForm
+        dialedIn={idleDialedInApi}
+        userId={ADA_ID}
         catalog={catalog({
           coffees: [
             { id: COFFEE, name: 'Ethiopia Guji' },
@@ -2207,7 +2219,7 @@ describe('log espresso shot', () => {
         }
       />
     )
-    const view = await render(form(null))
+    const view = await render(form(null), { wrapper: QueryProvider })
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
@@ -2230,6 +2242,8 @@ describe('log espresso shot', () => {
     const loadIds: Array<string> = []
     const form = (error: string | null) => (
       <ShotForm
+        dialedIn={idleDialedInApi}
+        userId={ADA_ID}
         catalog={catalog({
           coffees: [
             { id: COFFEE, name: 'Ethiopia Guji' },
@@ -2263,7 +2277,7 @@ describe('log espresso shot', () => {
         }}
       />
     )
-    const view = await render(form(null))
+    const view = await render(form(null), { wrapper: QueryProvider })
     await pickSelect(LABEL_COFFEE, COFFEE)
     expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
     await pickSelect(LABEL_GRINDER, GRINDER)

@@ -37,6 +37,7 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from '../ui/fields'
+import { idleDialedInApi } from '../dialed-in/types'
 import {
   LABEL_BREW_METHOD,
   LABEL_METHOD,
@@ -94,6 +95,8 @@ const BREW: PourOverRow = {
   water: '250',
   time: 165,
   sealed: false,
+  isDialedIn: false,
+  brewingDeviceId: null,
 }
 
 function fakeApi(overrides: Partial<PourOverApi> = {}) {
@@ -522,6 +525,7 @@ describe('Pour Over list paging and refresh', () => {
       await render(
         <QueryClientProvider client={client}>
           <MethodBrewList
+            dialedIn={idleDialedInApi}
             kind={POUR_OVER}
             api={fakeApi({ list })}
             userId="user-ada"
@@ -557,6 +561,7 @@ describe('Pour Over list paging and refresh', () => {
       await render(
         <QueryClientProvider client={client}>
           <MethodBrewList
+            dialedIn={idleDialedInApi}
             kind={POUR_OVER}
             api={fakeApi({ list })}
             userId="user-ada"
@@ -610,6 +615,7 @@ describe('Pour Over list paging and refresh', () => {
       await render(
         <QueryClientProvider client={client}>
           <MethodBrewList
+            dialedIn={idleDialedInApi}
             kind={POUR_OVER}
             api={fakeApi({ list })}
             userId="user-ada"
@@ -658,6 +664,7 @@ describe('Pour Over list paging and refresh', () => {
       await render(
         <QueryClientProvider client={client}>
           <MethodBrewList
+            dialedIn={idleDialedInApi}
             kind={POUR_OVER}
             api={fakeApi({ list })}
             userId="user-ada"
@@ -702,6 +709,7 @@ describe('Pour Over list paging and refresh', () => {
       await render(
         <QueryClientProvider client={client}>
           <MethodBrewForm
+            dialedIn={idleDialedInApi}
             kind={POUR_OVER}
             api={api}
             userId="user-ada"

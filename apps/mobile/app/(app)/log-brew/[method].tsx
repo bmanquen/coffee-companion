@@ -9,7 +9,7 @@ import { MethodBrewForm } from '../../../src/method-brew/MethodBrewForm'
 export default function LogBrew() {
   const focused = useIsFocused()
   const { method } = useLocalSearchParams<{ method: string }>()
-  const { userId, brewApi } = useSignedIn()
+  const { userId, apis, brewApi } = useSignedIn()
   const [saving, setSaving] = useState(false)
   const leave = useLeaveWhenFocused()
   const kind = METHOD_BREW_KINDS.find((each) => each.id === method)
@@ -21,6 +21,7 @@ export default function LogBrew() {
         active={focused}
         kind={kind}
         api={brewApi[kind.id]}
+        dialedIn={apis.dialedIn}
         userId={userId}
         onSaved={() => leave(() => router.back())}
         onBack={() => router.back()}

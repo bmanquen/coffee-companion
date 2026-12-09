@@ -34,6 +34,7 @@ function shot(overrides: Partial<ShotRow> = {}): ShotRow {
     yield: '36',
     time: 27,
     sealed: false,
+    isDialedIn: false,
     ...overrides,
   }
 }

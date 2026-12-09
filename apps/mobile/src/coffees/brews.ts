@@ -4,9 +4,9 @@ import {
   formatSteepMinutes,
 } from '@coffee-companion/brew-display'
 import { SEALED_BREW } from './copy'
-import type { BrewRow } from './types'
+import type { BrewRecipe } from './types'
 
-export function brewSummary(brew: BrewRow): string {
+export function brewSummary(brew: BrewRecipe): string {
   if (brew.sealed) return SEALED_BREW
   const outputLabel = brew.method === 'Espresso' ? 'Yield' : 'Water'
   const parts: Array<string> = []

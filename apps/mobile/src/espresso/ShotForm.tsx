@@ -13,6 +13,7 @@ import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
+import { DialedInReference } from '../dialed-in/DialedInReference'
 import {
   BACK,
   ERROR_PREFILL_FAILED,
@@ -43,6 +44,7 @@ import {
 import { decimalFieldText, emptyShotDraft, parseShotDraft } from './draft'
 import { newIdempotencyKey } from './idempotency'
 import type { PrefillKeep } from '@coffee-companion/brew-display'
+import type { DialedInApi } from '../dialed-in/types'
 import type { FieldErrors, ShotDraft } from './draft'
 import type { EspressoCatalog, ShotCreate, ShotRow } from './types'
 
@@ -76,6 +78,8 @@ export function ShotForm({
   loadPrefill,
   idempotencyKeys,
   unresolvedSaves,
+  dialedIn,
+  userId,
 }: {
   catalog: EspressoCatalog
   busy: boolean
@@ -90,6 +94,8 @@ export function ShotForm({
   // Per coffee, the gear and roast date of saves that may have committed,
   // by key, newest last.
   unresolvedSaves: Map<string, Map<string, PrefillSource>>
+  dialedIn: DialedInApi
+  userId: string
 }) {
   const [draft, setDraft] = useState<ShotDraft>(emptyShotDraft)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -333,6 +339,13 @@ export function ShotForm({
             error={fieldErrors.brewingDeviceId}
             disabled={busy}
             onChange={(id) => setField('brewingDeviceId', id)}
+          />
+          <DialedInReference
+            api={dialedIn}
+            userId={userId}
+            method="Espresso"
+            coffeeId={draft.coffeeId}
+            brewingDeviceId={draft.brewingDeviceId}
           />
           <Field
             label={LABEL_ROAST_DATE}

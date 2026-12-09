@@ -7,11 +7,13 @@ export type MethodBrewRow = {
   id: string
   coffeeName: string
   methodName: string
+  brewingDeviceId: string | null
   grindSetting: string | null
   dose: string | null
   water: string | null
   time: number | null
   sealed: boolean
+  isDialedIn: boolean
 }
 
 export type MethodBrewCreate = {

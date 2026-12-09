@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native'
+import { idleDialedInApi } from '../dialed-in/types'
 import { ShotList } from './ShotList'
 import { LOAD_MORE_SHOTS, SHOT_LIST_TEST_ID } from './copy'
 import type { ShotRow } from './types'
@@ -11,6 +12,8 @@ const emptyProps = {
   loadMoreError: null,
   onLogShot: () => {},
   onEndReached: () => {},
+  dialedIn: idleDialedInApi,
+  userId: 'user-ada',
 }
 
 const shot: ShotRow = {
@@ -25,6 +28,7 @@ const shot: ShotRow = {
   yield: null,
   time: null,
   sealed: false,
+  isDialedIn: false,
 }
 
 describe('ShotList', () => {

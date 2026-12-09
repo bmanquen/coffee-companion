@@ -32,6 +32,8 @@ const BREW: MethodBrewRow = {
   water: '220',
   time: 90,
   sealed: false,
+  isDialedIn: false,
+  brewingDeviceId: null,
 }
 
 function fakeApi(rows: Array<MethodBrewRow>): MethodBrewApi {

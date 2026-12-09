@@ -11,6 +11,8 @@ import { BackHandler } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import { clearLabel } from '../dialed-in/copy'
+import { idleDialedInApi } from '../dialed-in/types'
 import { CoffeeDetail } from './CoffeeDetail'
 import { CoffeeList } from './CoffeeList'
 import {
@@ -110,6 +112,7 @@ function brew(overrides: Partial<BrewRow>): BrewRow {
     createdAt: new Date('2026-11-20T12:00:00Z'),
     sealed: false,
     isDialedIn: false,
+    brewingDeviceId: null,
     grindSetting: null,
     dose: null,
     output: null,
@@ -141,6 +144,7 @@ const LINTONG_BREWS: Array<BrewRow> = [
     id: 'cold-1',
     method: 'Cold Brew',
     createdAt: new Date('2026-11-10T12:00:00Z'),
+    brewingDeviceId: 'device-toddy',
     dose: '100',
     output: '1000',
     time: 1080,
@@ -276,11 +280,13 @@ describe('Coffees', () => {
     // As on web, a Sealed row keeps its method and date but no Dialed-in mark.
     const sealed = screen.getByTestId(`${BREW_ROW_TEST_ID_PREFIX}shot-sealed`)
     expect(within(sealed).getByText(/^Espresso · /)).toBeTruthy()
-    expect(within(sealed).queryByText(new RegExp(DIALED_IN))).toBeNull()
+    expect(within(sealed).queryByText(DIALED_IN)).toBeNull()
     const cold = screen.getByTestId(`${BREW_ROW_TEST_ID_PREFIX}cold-1`)
+    expect(within(cold).getByText(/^Cold Brew · /)).toBeTruthy()
     expect(
-      within(cold).getByText(new RegExp(`Cold Brew.*${DIALED_IN}`)),
-    ).toBeTruthy()
+      within(cold).getByRole('button', { name: clearLabel('Sumatra Lintong') })
+        .props.accessibilityState,
+    ).toMatchObject({ selected: true })
     writeHostTreeArtifacts(view)
 
     await fireEvent.press(screen.getByTestId(COFFEE_DETAIL_BACK_TEST_ID))
@@ -377,6 +383,7 @@ describe('Coffees', () => {
     const detail = () => (
       <QueryClientProvider client={client}>
         <CoffeeDetail
+          dialedIn={idleDialedInApi}
           api={api}
           userId="user-ada"
           coffee={lintong}
@@ -467,6 +474,7 @@ describe('Coffees', () => {
     const detail = () => (
       <QueryClientProvider client={client}>
         <CoffeeDetail
+          dialedIn={idleDialedInApi}
           api={api}
           userId="user-ada"
           coffee={COFFEES[1]}
@@ -501,6 +509,7 @@ describe('Coffees', () => {
     const detail = () => (
       <QueryClientProvider client={client}>
         <CoffeeDetail
+          dialedIn={idleDialedInApi}
           api={api}
           userId="user-ada"
           coffee={COFFEES[1]}

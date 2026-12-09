@@ -5,9 +5,11 @@ import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
+import { DialedInToggle } from '../dialed-in/DialedInToggle'
 import { LOG_BREW } from './copy'
 import { methodBrewSummary } from './draft'
 import type { MethodBrewKind } from './copy'
+import type { DialedInApi } from '../dialed-in/types'
 import type { MethodBrewApi } from './types'
 
 export function MethodBrewList({
@@ -15,9 +17,11 @@ export function MethodBrewList({
   api,
   userId,
   onLog,
+  dialedIn,
 }: {
   kind: MethodBrewKind
   api: MethodBrewApi
+  dialedIn: DialedInApi
   userId: string
   onLog: () => void
 }) {
@@ -117,6 +121,12 @@ export function MethodBrewList({
         <Card testID={`${kind.rowTestIdPrefix}${item.id}`}>
           <Text style={styles.name}>{item.coffeeName}</Text>
           <Text variant="muted">{methodBrewSummary(item, kind)}</Text>
+          <DialedInToggle
+            api={dialedIn}
+            userId={userId}
+            brew={{ ...item, method: kind.name }}
+            coffeeName={item.coffeeName}
+          />
         </Card>
       )}
     />
