@@ -20,9 +20,8 @@ export const TRPC_CONFLICT = 'CONFLICT'
 export const TRPC_PRECONDITION_FAILED = 'PRECONDITION_FAILED'
 
 // espressoShot throws these with user-facing copy (sealed, missing device/shot,
-// mismatched idempotent replay), and account delete and restore say why they
-// refused with PRECONDITION_FAILED. BAD_REQUEST also carries raw Zod JSON, so
-// it and other codes use the fallback.
+// mismatched idempotent replay). BAD_REQUEST also carries raw Zod JSON, so it
+// and other codes use the fallback.
 const USER_FACING_TRPC_CODES = new Set([
   TRPC_FORBIDDEN,
   TRPC_NOT_FOUND,

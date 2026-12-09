@@ -90,14 +90,14 @@ export function subscriptionLine({
 }
 
 export function deleteConfirmation(
-  plan: AccountPlan | null,
+  { subscription, grant }: AccountPlan,
   personDeleteConfigured: boolean,
   now: Date,
 ) {
   return [
     `${DELETE_ACCOUNT_LINE} You can restore it during that time.`,
-    plan?.subscription ? CANCEL_LINE : null,
-    plan?.grant ? grantRestoreLine(plan.grant, restoreDeadline(now)) : null,
+    subscription ? CANCEL_LINE : null,
+    grant ? grantRestoreLine(grant, restoreDeadline(now)) : null,
     personDeleteConfigured ? POSTHOG_LINE : null,
   ]
     .filter((line) => line !== null)

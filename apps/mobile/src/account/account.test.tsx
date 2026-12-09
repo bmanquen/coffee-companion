@@ -1,10 +1,17 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { SIGN_OUT } from '../auth/copy'
 import { BACK, EQUIPMENT_LIST_TEST_ID } from '../equipment/copy'
 import { idleEquipmentApi } from '../equipment/types'
 import { SHOT_LIST_TEST_ID, TRY_AGAIN } from '../espresso/copy'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import { QueryProvider } from '../query'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import {
@@ -19,6 +26,7 @@ import {
   RESTORE_SCREEN_TEST_ID,
   RESTORE_TEST_ID,
 } from './copy'
+import { AccountScreen } from './AccountScreen'
 import type { EquipmentApi } from '../equipment/types'
 import type { AccountApi, AccountPlan } from './types'
 
@@ -232,6 +240,42 @@ describe('Account tab', () => {
     expect(screen.getByTestId(ACCOUNT_CONFIRM_DELETE_TEST_ID)).toBeTruthy()
   })
 
+  it('offers no delete until the Plan is known', async () => {
+    await openAccount(
+      fakeAccount(FREE, { plan: () => new Promise<AccountPlan>(() => {}) }),
+    )
+
+    expect(screen.getByTestId(ACCOUNT_DELETE_TEST_ID)).toBeDisabled()
+  })
+
+  it('keeps the final delete off while a Shot or Brew save is out', async () => {
+    const account = fakeAccount()
+    const screenFor = (saving: boolean) => (
+      <QueryProvider>
+        <AccountScreen
+          api={account}
+          userId="user-ada"
+          name="Ada Lovelace"
+          email="ada@example.com"
+          saving={saving}
+          signOutError={null}
+          onSignOut={() => {}}
+          onOpenEquipment={() => {}}
+        />
+      </QueryProvider>
+    )
+    const view = await render(screenFor(false))
+    await waitFor(() =>
+      expect(screen.getByTestId(ACCOUNT_DELETE_TEST_ID)).toBeEnabled(),
+    )
+    await fireEvent.press(screen.getByTestId(ACCOUNT_DELETE_TEST_ID))
+
+    await view.rerender(screenFor(true))
+    expect(screen.getByTestId(ACCOUNT_CONFIRM_DELETE_TEST_ID)).toBeDisabled()
+    await fireEvent.press(screen.getByTestId(ACCOUNT_CONFIRM_DELETE_TEST_ID))
+    expect(account.remove).not.toHaveBeenCalled()
+  })
+
   it('keeps Sign Out and Delete off while a delete is out', async () => {
     await openAccount(
       fakeAccount(FREE, { remove: () => new Promise<void>(() => {}) }),
@@ -311,6 +355,21 @@ describe('Restore account', () => {
     expect(await screen.findByText(ERROR_RESTORE_ACCOUNT)).toBeTruthy()
     expect(onRefreshSession).not.toHaveBeenCalled()
     expect(screen.getByTestId(RESTORE_TEST_ID)).toBeEnabled()
+  })
+
+  it('reads the session again without restoring twice when the first read fails', async () => {
+    const onRefreshSession = jest.fn().mockImplementationOnce(() => {
+      throw new Error('get-session 503')
+    })
+    const account = fakeAccount()
+    await renderApp(pending(account, onRefreshSession))
+
+    await fireEvent.press(await screen.findByTestId(RESTORE_TEST_ID))
+    expect(await screen.findByText(ERROR_RESTORE_ACCOUNT)).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId(RESTORE_TEST_ID))
+    await waitFor(() => expect(onRefreshSession).toHaveBeenCalledTimes(2))
+    expect(account.restore).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a link opened while pending on the restore screen', async () => {

@@ -160,9 +160,9 @@ describe('useAuth', () => {
     expect(mocks.signOut).toHaveBeenCalled()
     expect(mocks.clearSessionStore).toHaveBeenCalled()
     expect(mocks.clearClientSession).toHaveBeenCalled()
-    expect(mocks.clearClientSession.mock.invocationCallOrder[0]).toBeGreaterThan(
-      mocks.clearSessionStore.mock.invocationCallOrder[0],
-    )
+    expect(
+      mocks.clearClientSession.mock.invocationCallOrder[0],
+    ).toBeGreaterThan(mocks.clearSessionStore.mock.invocationCallOrder[0])
   })
 
   it('signs out locally without an error when remote sign-out fails', async () => {
@@ -239,6 +239,24 @@ describe('useAuth', () => {
     expect(mocks.clearClientSession).toHaveBeenCalled()
   })
 
+  it('fails a session refresh that still reads the account as deleted', async () => {
+    mocks.refetchClientSession.mockResolvedValueOnce({
+      user: { id: 'user-ada', deletedAt: '2026-12-01T12:00:00.000Z' },
+    })
+    const { result } = await renderHook(() => useAuth())
+
+    await expect(result.current.refreshSession()).rejects.toThrow()
+  })
+
+  it('completes a session refresh that reads the account as live', async () => {
+    mocks.refetchClientSession.mockResolvedValueOnce({
+      user: { id: 'user-ada', deletedAt: null },
+    })
+    const { result } = await renderHook(() => useAuth())
+
+    await expect(result.current.refreshSession()).resolves.toBeUndefined()
+  })
+
   it('writes the e2e cookie and refetches the session atom', async () => {
     process.env[E2E_USER_ENV] = E2E_USER_WITH_DATA
     mocks.refetchClientSession.mockResolvedValueOnce({
@@ -308,9 +326,7 @@ describe('useAuth', () => {
 
   it('ignores a second e2e sign-in while the first refetch is in flight', async () => {
     process.env[E2E_USER_ENV] = E2E_USER_WITH_DATA
-    let release!: (value: {
-      user: { name: string; email: string }
-    }) => void
+    let release!: (value: { user: { name: string; email: string } }) => void
     mocks.refetchClientSession.mockImplementation(
       () =>
         new Promise((resolve) => {

@@ -184,7 +184,11 @@ export function useAuth(): Auth {
       }
     },
     refreshSession: async () => {
-      await refetchClientSession()
+      const data = await refetchClientSession()
+      const user = data?.user
+      if (!user || ('deletedAt' in user && user.deletedAt)) {
+        throw new Error('The session still reads the account as deleted')
+      }
     },
   }
 }

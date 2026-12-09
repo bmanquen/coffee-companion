@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { SIGN_OUT } from '../auth/copy'
@@ -34,9 +35,15 @@ export function RestoreAccount({
   onRestored: () => Promise<void>
   onSignOut: () => void
 }) {
+  const [restored, setRestored] = useState(false)
   const restore = useMutation({
-    mutationFn: () => api.restore(),
-    onSuccess: onRestored,
+    mutationFn: async () => {
+      if (!restored) {
+        await api.restore()
+        setRestored(true)
+      }
+      await onRestored()
+    },
   })
   const restoring = restore.isPending
   return (

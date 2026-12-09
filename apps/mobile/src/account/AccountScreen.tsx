@@ -152,11 +152,11 @@ export function AccountScreen({
         <Text accessibilityRole="header" variant="heading">
           {DELETE_ACCOUNT}
         </Text>
-        {confirming ? (
+        {confirming && plan.data ? (
           <>
             <Text>
               {deleteConfirmation(
-                plan.data ?? null,
+                plan.data,
                 personDelete.data ?? false,
                 new Date(),
               )}
@@ -183,8 +183,11 @@ export function AccountScreen({
                 title={deleting ? DELETING_ACCOUNT : DELETE_ACCOUNT}
                 variant="destructive"
                 loading={deleting}
-                accessibilityState={{ disabled: deleting, busy: deleting }}
-                disabled={deleting}
+                accessibilityState={{
+                  disabled: deleting || saving,
+                  busy: deleting,
+                }}
+                disabled={deleting || saving}
                 onPress={() => remove.mutate()}
               />
             </View>
@@ -196,8 +199,8 @@ export function AccountScreen({
               testID={ACCOUNT_DELETE_TEST_ID}
               title={DELETE_ACCOUNT}
               variant="destructive"
-              accessibilityState={{ disabled: saving }}
-              disabled={saving}
+              accessibilityState={{ disabled: saving || !plan.data }}
+              disabled={saving || !plan.data}
               onPress={() => setConfirming(true)}
             />
           </>
