@@ -1,10 +1,5 @@
-import {
-  fireEvent,
-  screen,
-  waitFor,
-} from '@testing-library/react-native'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { SignedInHome, renderApp } from '../test/render-app'
-import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
   ENTER_A_NUMBER,
   LABEL_COFFEE,
@@ -76,7 +71,6 @@ async function openAeroPress() {
       aeroPress={aeroPress}
     />,
   )
-  await fireEvent.press(screen.getByTestId(TAB_ESPRESSO_TEST_ID))
   await pick(LABEL_BREW_METHOD, 'aeropress')
   await screen.findByTestId(`${AEROPRESS.rowTestIdPrefix}${BREW.id}`)
   return { frenchPress, aeroPress }

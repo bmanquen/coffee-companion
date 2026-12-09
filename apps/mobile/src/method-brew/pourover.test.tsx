@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
-import { COFFEE_FORM_TEST_ID, TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
+import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import {
   BACK,
   ENTER_A_GRIND_SETTING,
@@ -119,7 +119,7 @@ async function openPourOver(api: PourOverApi) {
       pourOver={api}
     />,
   )
-  await fireEvent.press(screen.getByTestId(TAB_ESPRESSO_TEST_ID))
+  await screen.findByTestId(LOG_SHOT_TEST_ID)
   await pick(LABEL_BREW_METHOD, 'pourover')
   await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`)
 }

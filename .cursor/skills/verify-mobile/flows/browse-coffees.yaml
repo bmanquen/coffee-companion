@@ -19,8 +19,7 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: welcome-screen
     timeout: 60000
-- tapOn:
-    id: tab-coffees
+- tapOn: "Coffees"
 - extendedWaitUntil:
     visible:
       id: coffee-search

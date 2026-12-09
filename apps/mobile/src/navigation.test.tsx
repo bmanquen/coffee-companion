@@ -29,6 +29,7 @@ import { idleEspressoApi } from './espresso/types'
 import {
   SignedInHome,
   backSwipeEnabled,
+  openTab,
   renderApp,
   signedInAuth,
 } from './test/render-app'
@@ -102,9 +103,7 @@ describe('navigation', () => {
 
   it('pushes a Coffee over the Coffees tab and pops back to it', async () => {
     await renderApp(home())
-    const tab = screen.getByRole('button', { name: 'Coffees, tab, 2 of 3' })
-    await fireEvent.press(tab)
-    expect(tab).toBeSelected()
+    await openTab('/coffees')
     await fireEvent.press(
       await screen.findByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}coffee-guji`),
     )

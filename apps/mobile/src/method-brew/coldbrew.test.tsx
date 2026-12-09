@@ -1,10 +1,5 @@
-import {
-  fireEvent,
-  screen,
-  waitFor,
-} from '@testing-library/react-native'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { SignedInHome, renderApp } from '../test/render-app'
-import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
   ENTER_A_NUMBER,
   LABEL_COFFEE,
@@ -79,7 +74,6 @@ async function openColdBrew() {
       coldBrew={coldBrew}
     />,
   )
-  await fireEvent.press(screen.getByTestId(TAB_ESPRESSO_TEST_ID))
   await pick(LABEL_BREW_METHOD, 'coldbrew')
   await screen.findByTestId(`${COLD_BREW.rowTestIdPrefix}${BREW.id}`)
   return { aeroPress, coldBrew }
@@ -102,7 +96,9 @@ describe('Cold Brew on the Brews tab', () => {
 
     expect(screen.getByRole('header', { name: COLD_BREW.name })).toBeTruthy()
     expect(
-      screen.getByText('Grind 28 · Dose 100g · Water 1000g · Ratio 1:10 · Steep 18h'),
+      screen.getByText(
+        'Grind 28 · Dose 100g · Water 1000g · Ratio 1:10 · Steep 18h',
+      ),
     ).toBeTruthy()
     expect(screen.queryByTestId(AEROPRESS.listTestId)).toBeNull()
     expect(aeroPress.list).not.toHaveBeenCalled()

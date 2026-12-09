@@ -1,10 +1,5 @@
-import {
-  fireEvent,
-  screen,
-  waitFor,
-} from '@testing-library/react-native'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { SignedInHome, renderApp } from '../test/render-app'
-import { TAB_ESPRESSO_TEST_ID } from '../coffees/copy'
 import {
   LABEL_COFFEE,
   LABEL_DEVICE,
@@ -75,7 +70,6 @@ async function openFrenchPress() {
       frenchPress={frenchPress}
     />,
   )
-  await fireEvent.press(screen.getByTestId(TAB_ESPRESSO_TEST_ID))
   await pick(LABEL_BREW_METHOD, 'frenchpress')
   await screen.findByTestId(`${FRENCH_PRESS.rowTestIdPrefix}${PRESS.id}`)
   return { pourOver, frenchPress }
@@ -85,9 +79,7 @@ describe('French Press on the Brews tab', () => {
   it('lists French Press brews with their steep time', async () => {
     const { pourOver } = await openFrenchPress()
 
-    expect(
-      screen.getByRole('header', { name: FRENCH_PRESS.name }),
-    ).toBeTruthy()
+    expect(screen.getByRole('header', { name: FRENCH_PRESS.name })).toBeTruthy()
     expect(
       screen.getByText(
         'Hoffmann · Grind 30 · Dose 30g · Water 500g · Ratio 1:16.67 · Steep 4m',

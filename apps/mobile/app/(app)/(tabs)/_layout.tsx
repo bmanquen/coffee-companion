@@ -1,6 +1,5 @@
-import { Tabs } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
-import { Image, Platform, StyleSheet, View } from 'react-native'
+import { NativeTabs } from 'expo-router/native-tabs'
+import { StyleSheet, View } from 'react-native'
 import coffeeBean from '../../../assets/tab-coffees.png'
 import { SIGN_OUT } from '../../../src/auth/copy'
 import {
@@ -26,25 +25,6 @@ import {
   WELCOME_SCREEN_TEST_ID,
   welcomeMessage,
 } from '../../../src/welcome'
-import type { ComponentProps } from 'react'
-import type { ColorValue } from 'react-native'
-
-type SymbolName = ComponentProps<typeof SymbolView>['name']
-
-function tabIcon(name: SymbolName) {
-  return ({ color, size }: { color: ColorValue; size: number }) => (
-    <SymbolView name={name} tintColor={color} size={size} />
-  )
-}
-
-function coffeeBeanIcon({ color, size }: { color: ColorValue; size: number }) {
-  return (
-    <Image
-      source={coffeeBean}
-      style={{ width: size, height: size, tintColor: color }}
-    />
-  )
-}
 
 export default function TabsLayout() {
   const { name, onSignOut, signOutError, espresso, brewSaving } = useSignedIn()
@@ -86,49 +66,55 @@ export default function TabsLayout() {
           {signOutError}
         </Text>
       ) : null}
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: styles.scene,
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.mutedForeground,
-          tabBarStyle: styles.tabBar,
-          tabBarLabelStyle: styles.tabLabel,
-          tabBarItemStyle: styles.tabItem,
-          tabBarHideOnKeyboard: Platform.OS === 'android',
+      <NativeTabs
+        tintColor={colors.primary}
+        iconColor={{
+          default: colors.mutedForeground,
+          selected: colors.primary,
         }}
+        labelStyle={{
+          default: {
+            fontSize: fontSize.xs.fontSize,
+            fontWeight: '500',
+            color: colors.mutedForeground,
+          },
+          selected: {
+            fontSize: fontSize.xs.fontSize,
+            fontWeight: '500',
+            color: colors.primary,
+          },
+        }}
+        backgroundColor={colors.card}
+        indicatorColor={colors.accent}
       >
-        <Tabs.Screen
+        <NativeTabs.Trigger
           name="index"
-          options={{
-            title: TAB_ESPRESSO,
-            tabBarButtonTestID: TAB_ESPRESSO_TEST_ID,
-            tabBarIcon: tabIcon({
-              ios: 'cup.and.saucer.fill',
-              android: 'local_cafe',
-            }),
-          }}
-        />
-        <Tabs.Screen
+          testID={TAB_ESPRESSO_TEST_ID}
+          contentStyle={styles.scene}
+        >
+          <NativeTabs.Trigger.Label>{TAB_ESPRESSO}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="cup.and.saucer.fill" md="local_cafe" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
           name="coffees"
-          options={{
-            title: TAB_COFFEES,
-            tabBarButtonTestID: TAB_COFFEES_TEST_ID,
-            tabBarIcon: coffeeBeanIcon,
-          }}
-        />
-        <Tabs.Screen
+          testID={TAB_COFFEES_TEST_ID}
+          contentStyle={styles.scene}
+        >
+          <NativeTabs.Trigger.Label>{TAB_COFFEES}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon src={coffeeBean} renderingMode="template" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
           name="equipment"
-          options={{
-            title: TAB_EQUIPMENT,
-            tabBarButtonTestID: TAB_EQUIPMENT_TEST_ID,
-            tabBarIcon: tabIcon({
-              ios: 'wrench.and.screwdriver.fill',
-              android: 'handyman',
-            }),
-          }}
-        />
-      </Tabs>
+          testID={TAB_EQUIPMENT_TEST_ID}
+          contentStyle={styles.scene}
+        >
+          <NativeTabs.Trigger.Label>{TAB_EQUIPMENT}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf="wrench.and.screwdriver.fill"
+            md="handyman"
+          />
+        </NativeTabs.Trigger>
+      </NativeTabs>
     </Screen>
   )
 }
@@ -152,7 +138,4 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1, maxWidth: '50%' },
   inset: { paddingHorizontal: space(4), paddingTop: space(4) },
   scene: { paddingTop: space(4), backgroundColor: colors.background },
-  tabBar: { backgroundColor: colors.card, borderTopColor: colors.border },
-  tabLabel: { ...fontSize.xs, fontWeight: '500' },
-  tabItem: { minHeight: 44 },
 })
