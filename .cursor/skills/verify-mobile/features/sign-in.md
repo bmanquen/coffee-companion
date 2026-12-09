@@ -14,7 +14,7 @@ Opening the Coffee Companion mobile app while signed out shows Sign in, with Goo
 ## How to get to it (user POV)
 
 - Open the app with no stored session. This is the first screen.
-- Press Sign Out from the signed-in welcome screen.
+- Press Sign Out on the signed-in Account tab.
 - On a device launch, the hidden E2E handle signs in as `EXPO_PUBLIC_E2E_USER` and Sign Out returns here.
 
 ## Driving it with control
@@ -28,7 +28,7 @@ Preconditions:
 
 - **Read the signed-out screen.** Run `helpers/control drive sign-in`. The host tree contains brand `Coffee Companion`, heading `Sign in`, `testID=sign-in-google`, `testID=sign-in-apple`, and `testID=sign-in-toggle`.
 - **Proof.** `drive sign-in` writes `artifacts/<run>/sign-in/tree.txt`, `tree.json`, and `proof.json`. `tree.txt` must show `Sign in` and `Coffee Companion`.
-- **Device (where an AVD exists).** Run `helpers/control verify-device`. That is cleanup → launch-device → doctor → drive-device `sign-in-and-out`. Maestro copies heading text and requires it equals `Sign in`, taps `e2e-sign-in`, copies heading text and requires it equals `Coffee Companion`, taps `sign-out`, copies heading text and requires it equals `Sign in` again, then relaunches without `clearState` and, if the Expo launcher or a developer-menu overlay appears, reopens the Metro deep link and dismisses those overlays until `sign-in-screen` or a 60s deadline, and writes screenshots plus `proof.json` (`harness: maestro`) under `artifacts/<run>/sign-in-and-out/`. `verify-device` refuses this flow before Expo when `ownedPackage` is false (the app was already on an attached emulator); `drive-device` still refuses that case.
+- **Device (where an AVD exists).** Run `helpers/control verify-device`. That is cleanup → launch-device → doctor → drive-device `sign-in-and-out`. Maestro copies heading text and requires it equals `Sign in`, taps `e2e-sign-in`, copies heading text and requires it equals `Coffee Companion`, taps the `Account` tab, taps `sign-out`, copies heading text and requires it equals `Sign in` again, then relaunches without `clearState` and, if the Expo launcher or a developer-menu overlay appears, reopens the Metro deep link and dismisses those overlays until `sign-in-screen` or a 60s deadline, and writes screenshots plus `proof.json` (`harness: maestro`) under `artifacts/<run>/sign-in-and-out/`. `verify-device` refuses this flow before Expo when `ownedPackage` is false (the app was already on an attached emulator); `drive-device` still refuses that case.
 
 ## Gotchas
 

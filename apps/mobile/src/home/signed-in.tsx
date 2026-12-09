@@ -11,6 +11,7 @@ import type { MethodBrewApi } from '../method-brew/types'
 type SignedIn = {
   userId: string
   name: string
+  email: string
   onSignOut: () => void
   signOutError: string | null
   apis: Apis
@@ -33,6 +34,7 @@ export function useSignedIn() {
 export function SignedInProvider({
   userId,
   name,
+  email,
   onSignOut,
   signOutError,
   apis,
@@ -40,6 +42,7 @@ export function SignedInProvider({
 }: {
   userId: string
   name: string
+  email: string
   onSignOut: () => void
   signOutError: string | null
   apis: Apis
@@ -54,6 +57,7 @@ export function SignedInProvider({
       value={{
         userId,
         name,
+        email,
         onSignOut,
         signOutError,
         apis,

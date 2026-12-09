@@ -1,5 +1,7 @@
+import { TRPCError } from '@trpc/server'
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GearLimitReached } from '../lib/plan'
 import { authedProcedure, createTRPCRouter, publicProcedure } from './init'
 import type { Caller, TRPCContext } from './init'
 
@@ -14,6 +16,16 @@ const deletedAtOf = vi.hoisted(() =>
 vi.mock('../lib/account-status', () => ({ deletedAtOf }))
 
 const router = createTRPCRouter({
+  gearLimit: publicProcedure.query(() => {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Free holds 1 Grinder. Subscribe to add more.',
+      cause: new GearLimitReached({ plan: 'free', limit: 1, item: 'grinders' }),
+    })
+  }),
+  otherRefusal: publicProcedure.query(() => {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Not yours.' })
+  }),
   authedBoom: authedProcedure.query(() => {
     throw new Error('relation "espresso_shots" does not exist')
   }),
@@ -47,6 +59,38 @@ async function reportedCallers(...paths: Array<string>) {
 
   return reported
 }
+
+async function refusalData(path: string) {
+  const response = await fetchRequestHandler({
+    req: new Request(`http://localhost/api/trpc/${path}`),
+    router,
+    endpoint: '/api/trpc',
+    createContext: () => ({ headers: new Headers() }),
+  })
+  const body: unknown = await response.json()
+  return body
+}
+
+describe('refusal data', () => {
+  it('sends a gear limit as its Plan, limit, and item', async () => {
+    expect(await refusalData('gearLimit')).toMatchObject({
+      error: {
+        json: {
+          data: {
+            code: 'FORBIDDEN',
+            gearLimit: { plan: 'free', limit: 1, item: 'grinders' },
+          },
+        },
+      },
+    })
+  })
+
+  it('sends no gear limit with any other refusal', async () => {
+    expect(await refusalData('otherRefusal')).toMatchObject({
+      error: { json: { data: { code: 'FORBIDDEN', gearLimit: null } } },
+    })
+  })
+})
 
 describe('authedProcedure', () => {
   beforeEach(() => {

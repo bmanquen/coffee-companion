@@ -39,14 +39,24 @@ export function signedInAuth({
   name,
   onSignOut = () => {},
   signOutError = null,
+  deletedAt = null,
+  onRefreshSession = () => {},
 }: {
   userId: string
   name: string
   onSignOut?: () => void
   signOutError?: string | null
+  deletedAt?: Date | null
+  onRefreshSession?: () => void
 }): Auth {
   return {
-    session: { user: { id: userId, name, email: `${userId}@example.com` } },
+    session: {
+      user: { id: userId, name, email: `${userId}@example.com`, deletedAt },
+    },
+    refreshSession: () => {
+      onRefreshSession()
+      return Promise.resolve()
+    },
     loading: false,
     busy: false,
     error: signOutError ? { title: signOutError } : null,
@@ -68,16 +78,27 @@ export function SignedInHome({
   name,
   onSignOut,
   signOutError,
+  deletedAt,
+  onRefreshSession,
   ...apis
 }: {
   userId: string
   name: string
   onSignOut?: () => void
   signOutError?: string | null
+  deletedAt?: Date | null
+  onRefreshSession?: () => void
 } & Partial<Apis>) {
   return (
     <App
-      auth={signedInAuth({ userId, name, onSignOut, signOutError })}
+      auth={signedInAuth({
+        userId,
+        name,
+        onSignOut,
+        signOutError,
+        deletedAt,
+        onRefreshSession,
+      })}
       {...apis}
     />
   )
@@ -101,8 +122,6 @@ export function backSwipeEnabled(view: { toJSON: () => unknown }) {
   return screensIn(view.toJSON(), []).at(-1)?.gestureEnabled
 }
 
-export async function openTab(
-  path: '/' | '/coffees' | '/equipment',
-) {
+export async function openTab(path: '/' | '/coffees' | '/account') {
   await act(() => router.navigate(path))
 }

@@ -77,6 +77,12 @@ appId: dev.offbyonelabs.coffeecompanion
     id: welcome-heading
 - assertTrue: ${maestro.copiedText == "Coffee Companion"}
 - takeScreenshot: signed-in
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible:
+      id: sign-out
+    timeout: 30000
+- takeScreenshot: account
 - tapOn:
     id: sign-out
 - extendedWaitUntil:

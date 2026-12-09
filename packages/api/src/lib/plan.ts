@@ -95,6 +95,28 @@ export function mostGenerous(plans: Array<PlanId>): PlanId {
   )
 }
 
+export type GearLimit = { plan: PlanId; limit: number; item: GearResource }
+
+export class GearLimitReached extends Error {
+  readonly plan: PlanId
+  readonly limit: number
+  readonly item: GearResource
+
+  constructor({ plan, limit, item }: GearLimit) {
+    super('Plan limit reached.')
+    this.name = 'GearLimitReached'
+    this.plan = plan
+    this.limit = limit
+    this.item = item
+  }
+}
+
+export function gearLimitWords({ plan, limit, item }: GearLimit): string {
+  const label = limit === 1 ? gearLabel[item].one : gearLabel[item].many
+  const upgrade = plan === 'free' ? ' Subscribe to add more.' : ''
+  return `${planName[plan]} holds ${limit} ${label}.${upgrade}`
+}
+
 // How a Plan's equipment limit is worded, wherever it is said — the server's
 // refusal and the app's warning before the user reaches it. Null when the Plan
 // holds as much as the user likes.
@@ -105,7 +127,5 @@ export function gearLimitSentence(
   const limit = planLimits[plan][resource]
   if (limit === null) return null
 
-  const label = limit === 1 ? gearLabel[resource].one : gearLabel[resource].many
-  const upgrade = plan === 'free' ? ' Subscribe to add more.' : ''
-  return `${planName[plan]} holds ${limit} ${label}.${upgrade}`
+  return gearLimitWords({ plan, limit, item: resource })
 }

@@ -20,6 +20,7 @@ import {
   subscription,
 } from '../db/schema'
 import {
+  GearLimitReached,
   RETRYING,
   gearLimitSentence,
   mostGenerous,
@@ -138,9 +139,7 @@ export async function endedGrant(userId: string): Promise<EndedGrant | null> {
       (row): row is { planId: PlanId; expiresAt: Date } =>
         row.planId !== 'free' && row.expiresAt !== null,
     )
-    .sort(
-      (left, right) => right.expiresAt.getTime() - left.expiresAt.getTime(),
-    )
+    .sort((left, right) => right.expiresAt.getTime() - left.expiresAt.getTime())
   if (ended.length === 0) return null
   const latest = ended[0]
   return { plan: latest.planId, endedAt: latest.expiresAt }
@@ -220,5 +219,6 @@ export async function assertRoomForAnother(
   throw new TRPCError({
     code: 'FORBIDDEN',
     message: gearLimitSentence(plan, resource) ?? 'Plan limit reached.',
+    cause: new GearLimitReached({ plan, limit, item: resource }),
   })
 }

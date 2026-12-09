@@ -9,12 +9,12 @@ import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
   EQUIPMENT_LIST_TEST_ID,
+  EQUIPMENT_TITLE,
   ERROR_LOAD_EQUIPMENT,
   ERROR_LOAD_PLAN,
   GEAR,
   GEAR_ROW_TEST_ID_PREFIX,
   LOADING_EQUIPMENT,
-  TAB_EQUIPMENT,
 } from './copy'
 import type { PlanId } from '@coffee-companion/api/lib/plan'
 import type { BrewingDevice, EquipmentApi, GearKind, Grinder } from './types'
@@ -78,7 +78,7 @@ export function EquipmentList({
   return (
     <SectionList
       testID={EQUIPMENT_LIST_TEST_ID}
-      accessibilityLabel={TAB_EQUIPMENT}
+      accessibilityLabel={EQUIPMENT_TITLE}
       style={styles.list}
       contentContainerStyle={styles.content}
       sections={sections}

@@ -1,3 +1,6 @@
+import { gearLimitWords, planIdFrom } from '@coffee-companion/api/lib/plan'
+import type { GearLimit } from '@coffee-companion/api/lib/plan'
+
 function trpcCodeOf(error: unknown): unknown {
   if (
     error instanceof Error &&
@@ -14,17 +17,50 @@ function trpcCodeOf(error: unknown): unknown {
 export const TRPC_FORBIDDEN = 'FORBIDDEN'
 export const TRPC_NOT_FOUND = 'NOT_FOUND'
 export const TRPC_CONFLICT = 'CONFLICT'
+export const TRPC_PRECONDITION_FAILED = 'PRECONDITION_FAILED'
 
 // espressoShot throws these with user-facing copy (sealed, missing device/shot,
-// mismatched idempotent replay). BAD_REQUEST also carries raw Zod JSON, so it
-// and other codes use the fallback.
+// mismatched idempotent replay), and account delete and restore say why they
+// refused with PRECONDITION_FAILED. BAD_REQUEST also carries raw Zod JSON, so
+// it and other codes use the fallback.
 const USER_FACING_TRPC_CODES = new Set([
   TRPC_FORBIDDEN,
   TRPC_NOT_FOUND,
   TRPC_CONFLICT,
+  TRPC_PRECONDITION_FAILED,
 ])
 
+function gearLimitOf(error: unknown): GearLimit | null {
+  if (
+    !(error instanceof Error) ||
+    !('data' in error) ||
+    typeof error.data !== 'object' ||
+    error.data === null ||
+    !('gearLimit' in error.data)
+  ) {
+    return null
+  }
+  const refusal: unknown = error.data.gearLimit
+  if (
+    typeof refusal !== 'object' ||
+    refusal === null ||
+    !('plan' in refusal) ||
+    !('limit' in refusal) ||
+    !('item' in refusal) ||
+    typeof refusal.plan !== 'string' ||
+    typeof refusal.limit !== 'number'
+  ) {
+    return null
+  }
+  const plan = planIdFrom(refusal.plan)
+  const { item, limit } = refusal
+  if (!plan || (item !== 'grinders' && item !== 'brewingDevices')) return null
+  return { plan, limit, item }
+}
+
 export function apiErrorMessage(error: unknown, fallback: string): string {
+  const gearLimit = gearLimitOf(error)
+  if (gearLimit) return gearLimitWords(gearLimit)
   if (!(error instanceof Error) || !error.message) return fallback
   const code = trpcCodeOf(error)
   if (typeof code !== 'string' || !USER_FACING_TRPC_CODES.has(code)) {

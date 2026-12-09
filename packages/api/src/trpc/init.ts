@@ -5,6 +5,7 @@ import { log, requestField } from '../lib/log'
 import { e2eBypassSession } from '../lib/e2e-auth'
 import { ACCOUNT_PENDING_DELETION, deletedAtOf } from '../lib/account-status'
 import { resolvePlan } from '../lib/allowance'
+import { GearLimitReached } from '../lib/plan'
 import { lookupNameClashMessage } from '../lib/lookup-name'
 import { missingReferenceMessage } from '../lib/pg-error'
 import { shelfLoader } from '../lib/shelf'
@@ -28,6 +29,20 @@ export interface Caller {
 
 const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
+  errorFormatter: ({ shape, error }) => ({
+    ...shape,
+    data: {
+      ...shape.data,
+      gearLimit:
+        error.cause instanceof GearLimitReached
+          ? {
+              plan: error.cause.plan,
+              limit: error.cause.limit,
+              item: error.cause.item,
+            }
+          : null,
+    },
+  }),
 })
 
 export const createTRPCRouter = t.router

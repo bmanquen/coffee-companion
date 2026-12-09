@@ -171,11 +171,7 @@ describe('Pour Over on the Brews tab', () => {
         'Hoffmann · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s',
       ),
     ).toBeTruthy()
-    expect(api.list).toHaveBeenCalledWith(
-      0,
-      expect.anything(),
-      NO_BREW_FILTERS,
-    )
+    expect(api.list).toHaveBeenCalledWith(0, expect.anything(), NO_BREW_FILTERS)
   })
 
   it('says what is missing and saves nothing', async () => {
@@ -449,8 +445,11 @@ describe('Pour Over on the Brews tab', () => {
     expect(screen.queryByTestId(SIGN_OUT_TEST_ID)).toBeNull()
     expect(backSwipeEnabled(screen)).toBe(false)
     await act(() => finish())
+    await waitFor(() =>
+      expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull(),
+    )
+    await act(() => router.navigate('/account'))
     expect(await screen.findByTestId(SIGN_OUT_TEST_ID)).toBeEnabled()
-    expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull()
   })
 })
 
@@ -486,7 +485,7 @@ describe('Pour Over save under a linked screen', () => {
 
   it('keeps Sign Out off when a link leaves the form mid-save', async () => {
     const finish = await startSave()
-    await act(() => router.navigate('/'))
+    await act(() => router.navigate('/account'))
     expect(screen.queryByTestId(POUR_OVER_FORM_TEST_ID)).toBeNull()
     expect(screen.getByTestId(SIGN_OUT_TEST_ID)).toBeDisabled()
 

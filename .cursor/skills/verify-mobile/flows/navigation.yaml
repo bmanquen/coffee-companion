@@ -51,9 +51,25 @@ appId: dev.offbyonelabs.coffeecompanion
 - assertNotVisible:
     id: coffee-detail
 - takeScreenshot: nav-after-back-swipe
-- tapOn: "Equipment"
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible:
+      id: account-equipment
+    timeout: 30000
+- takeScreenshot: nav-account-tab
+- tapOn:
+    id: account-equipment
 - extendedWaitUntil:
     visible:
       text: "Free holds 1 Grinder. Subscribe to add more."
     timeout: 30000
-- takeScreenshot: nav-equipment-tab
+- takeScreenshot: nav-equipment-pushed
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: account-equipment
+    timeout: 10000
+- takeScreenshot: nav-after-equipment-back
