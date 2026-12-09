@@ -6,12 +6,15 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { apiErrorMessage } from '../api-error'
+import { BREW_COFFEE_IDS_QUERY_KEY } from '../brew-filters/copy'
+import { NO_BREW_FILTERS } from '../brew-filters/types'
 import {
   ERROR_LOAD_FAILED,
   ERROR_LOAD_MORE_FAILED,
   ERROR_SAVE_FAILED,
 } from './copy'
 import type { EspressoShotCursor } from '@coffee-companion/api/lib/espresso'
+import type { BrewFilters } from '../brew-filters/types'
 import type {
   EspressoApi,
   EspressoCatalog,
@@ -31,6 +34,7 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
   // until it settles but clears the fetch direction, so only the error itself
   // tells that it came from a next page.
   const [nextPageError, setNextPageError] = useState<unknown>(null)
+  const [filters, setFilters] = useState<BrewFilters>(NO_BREW_FILTERS)
 
   const equipment = useQuery({
     queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
@@ -38,7 +42,7 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
   })
   const shotsOptions = useMemo(
     () => ({
-      queryKey: [ESPRESSO_SHOTS_QUERY_KEY, userId],
+      queryKey: [ESPRESSO_SHOTS_QUERY_KEY, userId, filters],
       // Reading signal is also what tells TanStack a cancelled refresh must
       // not go on to its older pages.
       queryFn: ({
@@ -47,12 +51,12 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
       }: {
         pageParam: EspressoShotCursor | undefined
         signal: AbortSignal
-      }) => api.listShots(pageParam, signal),
+      }) => api.listShots(pageParam, signal, filters),
       initialPageParam: undefined,
       getNextPageParam: (lastPage: ShotPage) =>
         lastPage.nextCursor ?? undefined,
     }),
-    [api, userId],
+    [api, userId, filters],
   )
   const shots = useInfiniteQuery(shotsOptions)
 
@@ -171,6 +175,13 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
             queryKey: [ESPRESSO_PREFILL_QUERY_KEY, userId],
           })
           onSuccess?.()
+          void queryClient.invalidateQueries({
+            queryKey: [BREW_COFFEE_IDS_QUERY_KEY, userId],
+          })
+          void queryClient.invalidateQueries({
+            queryKey: [ESPRESSO_SHOTS_QUERY_KEY, userId],
+            refetchType: 'none',
+          })
           void refreshFirstPage()
         },
         onError: (error) => {
@@ -220,5 +231,7 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
     loadPrefill,
     save,
     clearSaveError,
+    filters,
+    setFilters,
   }
 }

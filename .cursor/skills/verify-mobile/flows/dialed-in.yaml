@@ -10,11 +10,24 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: welcome-screen
     timeout: 60000
-- tapOn: "Dialed-in"
 - extendedWaitUntil:
     visible:
-      text: "Sumatra Lintong.*"
+      text: "Kenya Nyeri.*"
+      childOf:
+        id: shot-list
     timeout: 30000
+- tapOn:
+    id: filter-dialed-in-only
+- extendedWaitUntil:
+    notVisible:
+      text: "Kenya Nyeri.*"
+      childOf:
+        id: shot-list
+    timeout: 30000
+- assertVisible:
+    text: "Sumatra Lintong.*"
+    childOf:
+      id: shot-list
 - assertVisible: "Sealed — upgrade to Pro to reopen history."
 - assertNotVisible:
     text: "Grind 26.*"
@@ -51,30 +64,39 @@ appId: dev.offbyonelabs.coffeecompanion
 - takeScreenshot: dialed-in-02-marked-on-coffee
 - tapOn:
     id: coffee-detail-back
-- tapOn: "Dialed-in"
-- extendedWaitUntil:
-    visible:
-      text: "Kenya Nyeri.*"
-      childOf:
-        id: dialed-in-list
-    timeout: 30000
-- assertVisible:
-    text: "Grind 21 · Dose 18g · Yield 36g · Ratio 1:2 · Time 30s"
-    childOf:
-      id: dialed-in-list
-- assertVisible:
-    text: "Espresso · Flair 58"
-- takeScreenshot: dialed-in-03-listed
 - tapOn: "Brews"
 - extendedWaitUntil:
     visible:
+      text: "Dialed in Kenya Nyeri — clear"
+      childOf:
+        id: shot-list
+    timeout: 30000
+- assertVisible:
+    text: "Sumatra Lintong.*"
+    childOf:
       id: shot-list
+- takeScreenshot: dialed-in-03-dialed-in-only
+- tapOn:
+    id: select-trigger-filter-by-coffee
+- extendedWaitUntil:
+    visible:
+      id: select-sheet-filter-by-coffee
+    timeout: 15000
+- tapOn:
+    text: "Kenya Nyeri.*"
+    childOf:
+      id: select-sheet-filter-by-coffee
+- extendedWaitUntil:
+    notVisible:
+      text: "Sumatra Lintong.*"
+      childOf:
+        id: shot-list
     timeout: 30000
 - assertVisible:
     text: "Dialed in Kenya Nyeri — clear"
     childOf:
       id: shot-list
-- takeScreenshot: dialed-in-04-brews-tab
+- takeScreenshot: dialed-in-04-coffee-filter
 - tapOn:
     id: log-shot
 - extendedWaitUntil:
@@ -99,13 +121,22 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: shot-list
     timeout: 10000
-- tapOn: "Dialed-in"
 - tapOn: "Dialed in Kenya Nyeri — clear"
 - extendedWaitUntil:
-    notVisible:
-      text: "Kenya Nyeri.*"
-      childOf:
-        id: dialed-in-list
+    visible: "No brews match these filters."
     timeout: 30000
-- assertVisible: "Sumatra Lintong.*"
-- takeScreenshot: dialed-in-06-cleared
+- takeScreenshot: dialed-in-06-no-match
+- tapOn:
+    id: clear-filters
+- extendedWaitUntil:
+    visible:
+      text: "Mark Kenya Nyeri as dialed in"
+      childOf:
+        id: shot-list
+    timeout: 30000
+- assertVisible:
+    text: "Guatemala Huehuetenango.*"
+    childOf:
+      id: shot-list
+- assertVisible: "All coffees"
+- takeScreenshot: dialed-in-07-cleared

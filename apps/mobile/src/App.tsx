@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import {
   createLiveAeroPressApi,
+  createLiveBrewCoffeeIds,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
   createLiveDialedInApi,
@@ -16,12 +17,14 @@ import { API_URL_DEV_TAG, apiBaseUrl } from './auth/config'
 import { logApiBaseUrl } from './auth/log'
 import { useAuth } from './auth/use-auth'
 import { theme } from './ui/theme'
+import { idleBrewCoffeeIdsApi } from './brew-filters/types'
 import { idleCoffeesApi } from './coffees/types'
 import { idleDialedInApi } from './dialed-in/types'
 import { idleEquipmentApi } from './equipment/types'
 import { idleEspressoApi } from './espresso/types'
 import { idleMethodBrewApi } from './method-brew/types'
 import type { CoffeesApi } from './coffees/types'
+import type { BrewCoffeeIdsApi } from './brew-filters/types'
 import type { DialedInApi } from './dialed-in/types'
 import type { EquipmentApi } from './equipment/types'
 import type { EspressoApi } from './espresso/types'
@@ -37,6 +40,7 @@ export type Apis = {
   coldBrew: MethodBrewApi
   equipment: EquipmentApi
   dialedIn: DialedInApi
+  brewCoffeeIds: BrewCoffeeIdsApi
 }
 
 const AppContext = createContext<{ auth: Auth; apis: Apis } | null>(null)
@@ -60,6 +64,7 @@ export function App({ auth, ...apis }: { auth?: Auth } & Partial<Apis>) {
         coldBrew: apis.coldBrew ?? idleMethodBrewApi,
         equipment: apis.equipment ?? idleEquipmentApi,
         dialedIn: apis.dialedIn ?? idleDialedInApi,
+        brewCoffeeIds: apis.brewCoffeeIds ?? idleBrewCoffeeIdsApi,
       }}
     />
   ) : (
@@ -89,6 +94,7 @@ function Live({
   const liveColdBrew = useMemo(() => createLiveColdBrewApi(), [])
   const liveEquipment = useMemo(() => createLiveEquipmentApi(), [])
   const liveDialedIn = useMemo(() => createLiveDialedInApi(), [])
+  const liveBrewCoffeeIds = useMemo(() => createLiveBrewCoffeeIds(), [])
   const apis = useMemo(
     () => ({
       espresso: liveEspresso,
@@ -99,6 +105,7 @@ function Live({
       coldBrew: liveColdBrew,
       equipment: liveEquipment,
       dialedIn: liveDialedIn,
+      brewCoffeeIds: liveBrewCoffeeIds,
     }),
     [
       liveEspresso,
@@ -109,6 +116,7 @@ function Live({
       liveColdBrew,
       liveEquipment,
       liveDialedIn,
+      liveBrewCoffeeIds,
     ],
   )
   useEffect(() => {

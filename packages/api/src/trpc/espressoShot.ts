@@ -13,6 +13,7 @@ import {
 import { insertEspressoShotSchema, uuidInput } from '../db/zod'
 import {
   brewIdsForMethod,
+  coffeeIdsBrewedWith,
   sealBrewPageWithDialedIn,
   sealBrewWithDialedIn,
   sealBrewsWithDialedIn,
@@ -490,6 +491,11 @@ export const espressoShotRouter = createTRPCRouter({
         () => Promise.resolve(page),
       )
     }),
+
+  // The Coffees espresso was pulled with, Sealed Shots included.
+  getCoffeeIds: authedProcedure.query(({ ctx }) =>
+    coffeeIdsBrewedWith(ctx.session.user.id, 'espresso'),
+  ),
 
   getLatestUnsealed: authedProcedure
     .input(z.object({ coffeeId: uuidInput() }))

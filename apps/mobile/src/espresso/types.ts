@@ -1,4 +1,5 @@
 import type { EspressoShotCursor } from '@coffee-companion/api/lib/espresso'
+import type { BrewFilters } from '../brew-filters/types'
 
 export type NamedOption = {
   id: string
@@ -53,6 +54,7 @@ export type EspressoApi = {
   listShots: (
     cursor?: EspressoShotCursor | null,
     signal?: AbortSignal,
+    filters?: BrewFilters,
   ) => Promise<ShotPage>
   loadPrefill: (coffeeId: string) => Promise<ShotRow | null>
   create: (input: ShotCreate) => Promise<void>

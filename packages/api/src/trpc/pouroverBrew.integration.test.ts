@@ -248,6 +248,69 @@ describe('pouroverBrew.getAll / getRecent', () => {
     const page2 = await asA.pouroverBrew.getRecent({ limit: 2, offset: 2 })
     expect(page2.items.length).toBeGreaterThanOrEqual(1)
   })
+
+  it('filters getRecent by Coffee and by Dialed-in, with a matching total', async () => {
+    const kept = await createCoffee(uniq('Filter kept'))
+    const other = await createCoffee(uniq('Filter other'))
+    const keptOld = await asA.pouroverBrew.create({
+      ...baseBrew(),
+      coffeeId: kept.id,
+    })
+    const keptNew = await asA.pouroverBrew.create({
+      ...baseBrew(),
+      coffeeId: kept.id,
+    })
+    const otherBrew = await asA.pouroverBrew.create({
+      ...baseBrew(),
+      coffeeId: other.id,
+    })
+    await asA.dialedInBrew.set({
+      brewingMethod: 'pourover',
+      brewingDeviceId: pouroverDeviceId,
+      brewId: keptOld.id,
+    })
+    await asA.dialedInBrew.set({
+      brewingMethod: 'pourover',
+      brewingDeviceId: pouroverDeviceId,
+      brewId: otherBrew.id,
+    })
+
+    const byCoffee = await asA.pouroverBrew.getRecent({
+      limit: 1,
+      offset: 0,
+      coffeeId: kept.id,
+    })
+    expect(byCoffee.items.map((b) => b.id)).toEqual([keptNew.id])
+    expect(byCoffee.total).toBe(2)
+
+    const dialedIn = await asA.pouroverBrew.getRecent({
+      limit: 50,
+      offset: 0,
+      dialedIn: true,
+    })
+    expect(dialedIn.items.map((b) => b.id)).toEqual(
+      expect.arrayContaining([keptOld.id, otherBrew.id]),
+    )
+    expect(dialedIn.items.every((b) => b.isDialedIn)).toBe(true)
+    expect(dialedIn.total).toBe(dialedIn.items.length)
+
+    const both = await asA.pouroverBrew.getRecent({
+      limit: 50,
+      offset: 0,
+      coffeeId: kept.id,
+      dialedIn: true,
+    })
+    expect(both.items.map((b) => b.id)).toEqual([keptOld.id])
+    expect(both.total).toBe(1)
+
+    const otherUser = await asB.pouroverBrew.getRecent({
+      limit: 50,
+      offset: 0,
+      coffeeId: kept.id,
+    })
+    expect(otherUser.items).toEqual([])
+    expect(otherUser.total).toBe(0)
+  })
 })
 
 describe('pouroverBrew.getDialedIn', () => {
@@ -285,5 +348,19 @@ describe('pouroverBrew.getDialedIn', () => {
   it('does not return another user’s dialed-in brews', async () => {
     const dialedIn = await asB.pouroverBrew.getDialedIn()
     expect(dialedIn.every((b) => b.userId === USER_B)).toBe(true)
+  })
+})
+
+describe('pouroverBrew.getRecent filters and getCoffeeIds', () => {
+  it('getCoffeeIds lists only the Coffees this user brewed with it', async () => {
+    const used = await createCoffee(uniq('Ids used'))
+    const unused = await createCoffee(uniq('Ids unused'))
+    await asA.pouroverBrew.create({ ...baseBrew(), coffeeId: used.id })
+    await asA.pouroverBrew.create({ ...baseBrew(), coffeeId: used.id })
+
+    const ids = await asA.pouroverBrew.getCoffeeIds()
+    expect(ids.filter((id) => id === used.id)).toEqual([used.id])
+    expect(ids).not.toContain(unused.id)
+    expect(await asB.pouroverBrew.getCoffeeIds()).not.toContain(used.id)
   })
 })

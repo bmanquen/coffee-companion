@@ -1,12 +1,13 @@
-import { and, count, eq } from 'drizzle-orm'
+import { and, count, eq, inArray } from 'drizzle-orm'
 import { TRPCError } from '@trpc/server'
 import z from 'zod'
 import { db } from '../db'
 import { coffees, pouroverBrews } from '../db/schema'
-import { insertPouroverBrewSchema } from '../db/zod'
+import { insertPouroverBrewSchema, recentBrewsInput } from '../db/zod'
 import { POUR_OVER_DEVICE_TYPE, isPourOverDevice } from '../lib/pourover'
 import {
   brewIdsForMethod,
+  coffeeIdsBrewedWith,
   sealBrewPageWithDialedIn,
   sealBrewWithDialedIn,
   sealBrewsWithDialedIn,
@@ -60,43 +61,59 @@ export const pouroverBrewRouter = createTRPCRouter({
     ),
   ),
 
-  getRecent: authedProcedure
-    .input(
-      z.object({ limit: z.number().min(1).max(50), offset: z.number().min(0) }),
-    )
-    .query(({ ctx, input }) =>
-      sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
-        // One snapshot, so an edit between the two reads cannot leave the
-        // total out of step with the page.
-        db.transaction(
-          async (tx) => {
-            const items = await tx.query.pouroverBrews.findMany({
-              where: {
-                userId: ctx.session.user.id,
-                ...onOwnCoffee(ctx.session.user.id),
-              },
-              orderBy: { createdAt: 'desc' },
-              with: withRelations(ctx.session.user.id),
-              limit: input.limit,
-              offset: input.offset,
-            })
-            const [{ total }] = await tx
-              .select({ total: count() })
-              .from(pouroverBrews)
-              .innerJoin(
-                coffees,
-                and(
-                  eq(coffees.id, pouroverBrews.coffeeId),
-                  eq(coffees.userId, ctx.session.user.id),
-                ),
-              )
-              .where(eq(pouroverBrews.userId, ctx.session.user.id))
-            return { items, total }
-          },
-          { isolationLevel: 'repeatable read', accessMode: 'read only' },
-        ),
+  getRecent: authedProcedure.input(recentBrewsInput).query(({ ctx, input }) =>
+    sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
+      // One snapshot, so an edit between the reads cannot leave the
+      // total out of step with the page.
+      db.transaction(
+        async (tx) => {
+          const userId = ctx.session.user.id
+          const dialedInIds = input.dialedIn
+            ? await brewIdsForMethod(userId, 'pourover', tx)
+            : null
+          if (dialedInIds?.length === 0) return { items: [], total: 0 }
+          const items = await tx.query.pouroverBrews.findMany({
+            where: {
+              userId,
+              ...onOwnCoffee(userId),
+              ...(input.coffeeId ? { coffeeId: input.coffeeId } : {}),
+              ...(dialedInIds ? { id: { in: dialedInIds } } : {}),
+            },
+            orderBy: { createdAt: 'desc' },
+            with: withRelations(userId),
+            limit: input.limit,
+            offset: input.offset,
+          })
+          const [{ total }] = await tx
+            .select({ total: count() })
+            .from(pouroverBrews)
+            .innerJoin(
+              coffees,
+              and(
+                eq(coffees.id, pouroverBrews.coffeeId),
+                eq(coffees.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                eq(pouroverBrews.userId, userId),
+                input.coffeeId
+                  ? eq(pouroverBrews.coffeeId, input.coffeeId)
+                  : undefined,
+                dialedInIds ? inArray(pouroverBrews.id, dialedInIds) : undefined,
+              ),
+            )
+          return { items, total }
+        },
+        { isolationLevel: 'repeatable read', accessMode: 'read only' },
       ),
     ),
+  ),
+
+  // The Coffees this method was brewed with, Sealed Brews included.
+  getCoffeeIds: authedProcedure.query(({ ctx }) =>
+    coffeeIdsBrewedWith(ctx.session.user.id, 'pourover'),
+  ),
 
   // Dialed-in brews, most recent first. An optional limit caps the result;
   // omitting it returns every one. A Sealed one is blanked, not dropped.

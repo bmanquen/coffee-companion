@@ -282,3 +282,38 @@ describe('aeropressBrew.getDialedIn', () => {
     expect(dialedIn.every((b) => b.userId === USER_B)).toBe(true)
   })
 })
+
+describe('aeropressBrew.getRecent filters and getCoffeeIds', () => {
+  it('getRecent keeps only the Dialed-in brew of the chosen Coffee', async () => {
+    const kept = await createCoffee(uniq('Filter kept'))
+    const older = await asA.aeropressBrew.create({ ...baseBrew(), coffeeId: kept.id })
+    await asA.aeropressBrew.create({ ...baseBrew(), coffeeId: kept.id })
+    await asA.aeropressBrew.create(baseBrew())
+    await asA.dialedInBrew.set({
+      brewingMethod: 'aeropress',
+      brewingDeviceId: aeropressDeviceId,
+      brewId: older.id,
+    })
+
+    const page = await asA.aeropressBrew.getRecent({
+      limit: 50,
+      offset: 0,
+      coffeeId: kept.id,
+      dialedIn: true,
+    })
+    expect(page.items.map((b) => b.id)).toEqual([older.id])
+    expect(page.total).toBe(1)
+  })
+
+  it('getCoffeeIds lists only the Coffees this user brewed with it', async () => {
+    const used = await createCoffee(uniq('Ids used'))
+    const unused = await createCoffee(uniq('Ids unused'))
+    await asA.aeropressBrew.create({ ...baseBrew(), coffeeId: used.id })
+    await asA.aeropressBrew.create({ ...baseBrew(), coffeeId: used.id })
+
+    const ids = await asA.aeropressBrew.getCoffeeIds()
+    expect(ids.filter((id) => id === used.id)).toEqual([used.id])
+    expect(ids).not.toContain(unused.id)
+    expect(await asB.aeropressBrew.getCoffeeIds()).not.toContain(used.id)
+  })
+})

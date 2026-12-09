@@ -6,8 +6,14 @@ import {
 } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { act } from 'react'
-import { SignedInHome, openTab, renderApp } from '../test/render-app'
+import { SignedInHome, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import {
+  CLEAR_FILTERS_TEST_ID,
+  DIALED_IN_ONLY_TEST_ID,
+  LABEL_FILTER_COFFEE,
+  NO_MATCHING_BREWS,
+} from '../brew-filters/copy'
 import { BREW_ROW_TEST_ID_PREFIX, COFFEE_DETAIL_TEST_ID } from '../coffees/copy'
 import { idleCoffeesApi } from '../coffees/types'
 import {
@@ -21,17 +27,15 @@ import {
 import { COLD_BREW, LABEL_BREW_METHOD } from '../method-brew/copy'
 import { selectOptionTestId, selectTriggerTestId } from '../ui/fields'
 import {
-  DIALED_IN_LIST_TEST_ID,
   DIALED_IN_REFERENCE_TEST_ID,
-  DIALED_IN_ROW_TEST_ID_PREFIX,
   DIALED_IN_TOGGLE_TEST_ID_PREFIX,
-  EMPTY_DIALED_IN,
   ERROR_DIAL_IN,
 } from './copy'
 import type { BrewRow, CoffeeRow, CoffeesApi } from '../coffees/types'
 import type { EspressoApi, ShotRow } from '../espresso/types'
 import type { MethodBrewApi, MethodBrewRow } from '../method-brew/types'
-import type { DialedInApi, DialedInMark, DialedInRow } from './types'
+import type { BrewCoffeeIdsApi, BrewFilters } from '../brew-filters/types'
+import type { DialedInApi, DialedInMark } from './types'
 
 const GUJI = 'coffee-guji'
 const LINTONG = 'coffee-lintong'
@@ -39,7 +43,12 @@ const HUILA = 'coffee-huila'
 const LINEA = 'device-linea'
 const TODDY = 'device-toddy'
 
-type Brew = Omit<DialedInRow, 'isDialedIn'> & { brewingMethod: string }
+type Brew = Omit<BrewRow, 'isDialedIn'> & {
+  brewingMethod: string
+  coffeeId: string
+  coffeeName: string
+  deviceName: string | null
+}
 
 const BREWS: Array<Brew> = [
   {
@@ -142,15 +151,12 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
     if (brew) marks.set(keyOf(brew), id)
   }
   const isDialedIn = (brew: Brew) => marks.get(keyOf(brew)) === brew.id
-  const row = (brew: Brew): DialedInRow => {
+  const row = (brew: Brew) => {
     const { brewingMethod: _brewingMethod, ...rest } = brew
     return { ...rest, isDialedIn: isDialedIn(brew) }
   }
 
   const dialedIn: DialedInApi = {
-    list: jest.fn(() =>
-      Promise.resolve(BREWS.filter(isDialedIn).map((brew) => row(brew))),
-    ),
     reference: jest.fn((key) => {
       const brew = BREWS.find(
         (each) =>
@@ -191,6 +197,9 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
     sealed: brew.sealed,
     isDialedIn: isDialedIn(brew),
   })
+  const matches = (brew: Brew, filters?: BrewFilters) =>
+    (!filters?.coffeeId || brew.coffeeId === filters.coffeeId) &&
+    (!filters?.dialedInOnly || isDialedIn(brew))
   const espressoBrews = BREWS.filter((b) => b.brewingMethod === 'espresso')
   const espresso: EspressoApi = {
     load: () =>
@@ -200,12 +209,14 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
         devices: [{ id: LINEA, name: 'Linea Mini' }],
         shots: [],
       }),
-    listShots: () =>
-      Promise.resolve({
-        items: espressoBrews.map(shotRow),
-        total: espressoBrews.length,
+    listShots: (_cursor, _signal, filters) => {
+      const shown = espressoBrews.filter((b) => matches(b, filters))
+      return Promise.resolve({
+        items: shown.map(shotRow),
+        total: shown.length,
         nextCursor: null,
-      }),
+      })
+    },
     loadPrefill: () => Promise.resolve(null),
     create: () => Promise.resolve(),
   }
@@ -224,11 +235,13 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
   })
   const coldBrews = BREWS.filter((b) => b.brewingMethod === 'coldBrew')
   const coldBrew: MethodBrewApi = {
-    list: () =>
-      Promise.resolve({
-        items: coldBrews.map(coldRow),
-        total: coldBrews.length,
-      }),
+    list: (_offset, _signal, filters) => {
+      const shown = coldBrews.filter((b) => matches(b, filters))
+      return Promise.resolve({
+        items: shown.map(coldRow),
+        total: shown.length,
+      })
+    },
     catalog: () =>
       Promise.resolve({
         coffees: [{ id: HUILA, name: 'Huila', label: 'Huila' }],
@@ -246,6 +259,7 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
     list: () =>
       Promise.resolve([
         { ...COFFEE, id: LINTONG, name: 'Sumatra Lintong', isDialedIn: false },
+        { ...COFFEE, id: HUILA, name: 'Huila', isDialedIn: false },
         {
           ...COFFEE,
           isDialedIn: BREWS.some((b) => b.coffeeId === GUJI && isDialedIn(b)),
@@ -267,7 +281,16 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
       ),
   }
 
-  return { dialedIn, espresso, coldBrew, coffees }
+  const brewCoffeeIds: BrewCoffeeIdsApi = (method) =>
+    Promise.resolve([
+      ...new Set(
+        BREWS.filter(
+          (b) => b.brewingMethod === (method === 'coldbrew' ? 'coldBrew' : method),
+        ).map((b) => b.coffeeId),
+      ),
+    ])
+
+  return { dialedIn, espresso, coldBrew, coffees, brewCoffeeIds }
 }
 
 async function renderHome(
@@ -282,6 +305,7 @@ async function renderHome(
       espresso={server.espresso}
       coldBrew={server.coldBrew}
       coffees={server.coffees}
+      brewCoffeeIds={server.brewCoffeeIds}
     />,
     { initialUrl },
   )
@@ -300,41 +324,63 @@ async function pick(label: string, optionId: string) {
 }
 
 describe('Dialed-in Brews', () => {
-  it('lists every Dialed-in Brew on its tab, a Sealed one without its recipe or mark', async () => {
-    const server = fakeServer(['shot-a', 'shot-sealed', 'cold-1'])
-    const view = await renderHome(server, '/dialed-in')
+  it('filters the Brews tab to Dialed-in Brews, keeping a Sealed one as a Sealed row', async () => {
+    const server = fakeServer(['shot-a', 'shot-sealed'])
+    const view = await renderHome(server)
+    await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`)
 
-    const list = await screen.findByTestId(DIALED_IN_LIST_TEST_ID)
-    const shot = await within(list).findByTestId(
-      `${DIALED_IN_ROW_TEST_ID_PREFIX}shot-a`,
-    )
-    expect(within(shot).getByText('Ethiopia Guji')).toBeTruthy()
-    expect(within(shot).getByText('Espresso · Linea Mini')).toBeTruthy()
-    expect(
-      within(shot).getByText(
-        'Grind 12 · Dose 18g · Yield 36g · Ratio 1:2 · Time 28s',
-      ),
-    ).toBeTruthy()
-    expect(marked('shot-a', DIALED_IN_LIST_TEST_ID)).toBe(true)
+    await fireEvent.press(screen.getByTestId(DIALED_IN_ONLY_TEST_ID))
 
-    const cold = within(list).getByTestId(
-      `${DIALED_IN_ROW_TEST_ID_PREFIX}cold-1`,
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`),
+      ).toBeNull(),
     )
-    expect(within(cold).getByText('Cold Brew · Toddy')).toBeTruthy()
-    expect(
-      within(cold).getByText(
-        'Grind 28 · Dose 100g · Water 1000g · Ratio 1:10 · Time 18h',
-      ),
-    ).toBeTruthy()
-
-    const sealed = within(list).getByTestId(
-      `${DIALED_IN_ROW_TEST_ID_PREFIX}shot-sealed`,
-    )
+    expect(marked('shot-a', SHOT_LIST_TEST_ID)).toBe(true)
+    const sealed = screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-sealed`)
     expect(within(sealed).getByText(SEALED_SHOT)).toBeTruthy()
     expect(
       screen.queryByTestId(`${DIALED_IN_TOGGLE_TEST_ID_PREFIX}shot-sealed`),
     ).toBeNull()
     writeHostTreeArtifacts(view)
+  })
+
+  it("offers only the method's Coffees, filters by one, and resets on a method switch", async () => {
+    const server = fakeServer(['shot-a'])
+    await renderHome(server)
+    await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`)
+
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(LABEL_FILTER_COFFEE)),
+    )
+    expect(await screen.findByTestId(selectOptionTestId(LINTONG))).toBeTruthy()
+    expect(screen.getByTestId(selectOptionTestId(GUJI))).toBeTruthy()
+    expect(screen.queryByTestId(selectOptionTestId(HUILA))).toBeNull()
+    await fireEvent.press(screen.getByTestId(selectOptionTestId(GUJI)))
+    await fireEvent.press(screen.getByTestId(DIALED_IN_ONLY_TEST_ID))
+
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`),
+      ).toBeNull(),
+    )
+    expect(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-a`)).toBeTruthy()
+    expect(
+      screen.queryByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-sealed`),
+    ).toBeNull()
+
+    await pick(LABEL_BREW_METHOD, 'coldbrew')
+    await screen.findByTestId(`${COLD_BREW.rowTestIdPrefix}cold-1`)
+    expect(screen.getByTestId(`${COLD_BREW.rowTestIdPrefix}cold-2`)).toBeTruthy()
+    expect(
+      screen.getByTestId(DIALED_IN_ONLY_TEST_ID).props.accessibilityState
+        ?.selected,
+    ).toBe(false)
+
+    await pick(LABEL_BREW_METHOD, 'espresso')
+    expect(
+      await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`),
+    ).toBeTruthy()
   })
 
   it('marks a Shot from the Brews tab, replacing the Coffee and device’s current one', async () => {
@@ -356,13 +402,6 @@ describe('Dialed-in Brews', () => {
     })
     await waitFor(() => expect(marked('shot-b', SHOT_LIST_TEST_ID)).toBe(true))
     expect(marked('shot-a', SHOT_LIST_TEST_ID)).toBe(false)
-
-    await openTab('/dialed-in')
-    const list = screen.getByTestId(DIALED_IN_LIST_TEST_ID)
-    await within(list).findByTestId(`${DIALED_IN_ROW_TEST_ID_PREFIX}shot-b`)
-    expect(
-      within(list).queryByTestId(`${DIALED_IN_ROW_TEST_ID_PREFIX}shot-a`),
-    ).toBeNull()
   })
 
   it('marks a Cold Brew under the Cold Brew method', async () => {
@@ -383,15 +422,27 @@ describe('Dialed-in Brews', () => {
     )
   })
 
-  it('clears a Dialed-in Brew from its tab', async () => {
+  it('drops a cleared Brew from Dialed-in only, and Clear filters brings the list back', async () => {
     const server = fakeServer(['shot-a'])
-    await renderHome(server, '/dialed-in')
-    await screen.findByTestId(`${DIALED_IN_ROW_TEST_ID_PREFIX}shot-a`)
+    await renderHome(server)
+    await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`)
+    await fireEvent.press(screen.getByTestId(DIALED_IN_ONLY_TEST_ID))
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`),
+      ).toBeNull(),
+    )
 
-    await fireEvent.press(toggle('shot-a', DIALED_IN_LIST_TEST_ID))
+    await fireEvent.press(toggle('shot-a', SHOT_LIST_TEST_ID))
 
     expect(server.dialedIn.unset).toHaveBeenCalledWith('shot-a')
-    expect(await screen.findByText(EMPTY_DIALED_IN)).toBeTruthy()
+    expect(await screen.findByText(NO_MATCHING_BREWS)).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId(CLEAR_FILTERS_TEST_ID))
+    expect(
+      await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`),
+    ).toBeTruthy()
+    expect(marked('shot-a', SHOT_LIST_TEST_ID)).toBe(false)
   })
 
   it("marks and clears from a Coffee's Brews, with no mark on a Sealed one", async () => {

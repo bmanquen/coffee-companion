@@ -1,15 +1,16 @@
-import { and, count, eq } from 'drizzle-orm'
+import { and, count, eq, inArray } from 'drizzle-orm'
 import { TRPCError } from '@trpc/server'
 import z from 'zod'
 import { db } from '../db'
 import { coffees, frenchpressBrews } from '../db/schema'
-import { insertFrenchpressBrewSchema } from '../db/zod'
+import { insertFrenchpressBrewSchema, recentBrewsInput } from '../db/zod'
 import {
   FRENCH_PRESS_DEVICE_TYPE,
   isFrenchPressDevice,
 } from '../lib/frenchpress'
 import {
   brewIdsForMethod,
+  coffeeIdsBrewedWith,
   sealBrewPageWithDialedIn,
   sealBrewWithDialedIn,
   sealBrewsWithDialedIn,
@@ -63,43 +64,59 @@ export const frenchpressBrewRouter = createTRPCRouter({
     ),
   ),
 
-  getRecent: authedProcedure
-    .input(
-      z.object({ limit: z.number().min(1).max(50), offset: z.number().min(0) }),
-    )
-    .query(({ ctx, input }) =>
-      sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
-        // One snapshot, so an edit between the two reads cannot leave the
-        // total out of step with the page.
-        db.transaction(
-          async (tx) => {
-            const items = await tx.query.frenchpressBrews.findMany({
-              where: {
-                userId: ctx.session.user.id,
-                ...onOwnCoffee(ctx.session.user.id),
-              },
-              orderBy: { createdAt: 'desc' },
-              with: withRelations(ctx.session.user.id),
-              limit: input.limit,
-              offset: input.offset,
-            })
-            const [{ total }] = await tx
-              .select({ total: count() })
-              .from(frenchpressBrews)
-              .innerJoin(
-                coffees,
-                and(
-                  eq(coffees.id, frenchpressBrews.coffeeId),
-                  eq(coffees.userId, ctx.session.user.id),
-                ),
-              )
-              .where(eq(frenchpressBrews.userId, ctx.session.user.id))
-            return { items, total }
-          },
-          { isolationLevel: 'repeatable read', accessMode: 'read only' },
-        ),
+  getRecent: authedProcedure.input(recentBrewsInput).query(({ ctx, input }) =>
+    sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
+      // One snapshot, so an edit between the reads cannot leave the
+      // total out of step with the page.
+      db.transaction(
+        async (tx) => {
+          const userId = ctx.session.user.id
+          const dialedInIds = input.dialedIn
+            ? await brewIdsForMethod(userId, 'frenchpress', tx)
+            : null
+          if (dialedInIds?.length === 0) return { items: [], total: 0 }
+          const items = await tx.query.frenchpressBrews.findMany({
+            where: {
+              userId,
+              ...onOwnCoffee(userId),
+              ...(input.coffeeId ? { coffeeId: input.coffeeId } : {}),
+              ...(dialedInIds ? { id: { in: dialedInIds } } : {}),
+            },
+            orderBy: { createdAt: 'desc' },
+            with: withRelations(userId),
+            limit: input.limit,
+            offset: input.offset,
+          })
+          const [{ total }] = await tx
+            .select({ total: count() })
+            .from(frenchpressBrews)
+            .innerJoin(
+              coffees,
+              and(
+                eq(coffees.id, frenchpressBrews.coffeeId),
+                eq(coffees.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                eq(frenchpressBrews.userId, userId),
+                input.coffeeId
+                  ? eq(frenchpressBrews.coffeeId, input.coffeeId)
+                  : undefined,
+                dialedInIds ? inArray(frenchpressBrews.id, dialedInIds) : undefined,
+              ),
+            )
+          return { items, total }
+        },
+        { isolationLevel: 'repeatable read', accessMode: 'read only' },
       ),
     ),
+  ),
+
+  // The Coffees this method was brewed with, Sealed Brews included.
+  getCoffeeIds: authedProcedure.query(({ ctx }) =>
+    coffeeIdsBrewedWith(ctx.session.user.id, 'frenchpress'),
+  ),
 
   // Dialed-in brews, most recent first. An optional limit caps the result;
   // omitting it returns every one. A Sealed one is blanked, not dropped.

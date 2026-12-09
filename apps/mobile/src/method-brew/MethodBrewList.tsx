@@ -5,10 +5,13 @@ import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
+import { NoMatchingBrews } from '../brew-filters/BrewFilters'
+import { isFiltering } from '../brew-filters/types'
 import { DialedInToggle } from '../dialed-in/DialedInToggle'
 import { LOG_BREW } from './copy'
 import { methodBrewSummary } from './draft'
 import type { MethodBrewKind } from './copy'
+import type { BrewFilters } from '../brew-filters/types'
 import type { DialedInApi } from '../dialed-in/types'
 import type { MethodBrewApi } from './types'
 
@@ -18,16 +21,20 @@ export function MethodBrewList({
   userId,
   onLog,
   dialedIn,
+  filters,
+  onClearFilters,
 }: {
   kind: MethodBrewKind
   api: MethodBrewApi
   dialedIn: DialedInApi
   userId: string
   onLog: () => void
+  filters: BrewFilters
+  onClearFilters: () => void
 }) {
   const brews = useInfiniteQuery({
-    queryKey: [kind.queryKey, userId],
-    queryFn: ({ pageParam, signal }) => api.list(pageParam, signal),
+    queryKey: [kind.queryKey, userId, filters],
+    queryFn: ({ pageParam, signal }) => api.list(pageParam, signal, filters),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, page) => n + page.items.length, 0)
@@ -82,7 +89,9 @@ export function MethodBrewList({
           <View accessibilityLabel={kind.loading}>
             <ActivityIndicator color={theme.colors.primary} />
           </View>
-        ) : failedFirst ? undefined : (
+        ) : failedFirst ? undefined : isFiltering(filters) ? (
+          <NoMatchingBrews onClear={onClearFilters} />
+        ) : (
           <Text variant="muted">{kind.empty}</Text>
         )
       }

@@ -2210,3 +2210,25 @@ describe('espresso_shot_idempotency_keys shot_id lookup', () => {
     expect(lookupText).toMatch(/Index Cond: \(shot_id = /)
   })
 })
+
+describe('espressoShot.getCoffeeIds', () => {
+  it('lists only the Coffees this user pulled espresso with', async () => {
+    const used = await createCoffee(uniq('Shot ids used'))
+    const unused = await createCoffee(uniq('Shot ids unused'))
+    await asA.espressoShot.create({
+      coffeeId: used.id,
+      grinderId,
+      brewingDeviceId: espressoDeviceId,
+      dose: '18',
+      yield: '36',
+      time: 30,
+      grindSetting: '1.5',
+      idempotencyKey: crypto.randomUUID(),
+    })
+
+    const ids = await asA.espressoShot.getCoffeeIds()
+    expect(ids).toContain(used.id)
+    expect(ids).not.toContain(unused.id)
+    expect(await asB.espressoShot.getCoffeeIds()).not.toContain(used.id)
+  })
+})

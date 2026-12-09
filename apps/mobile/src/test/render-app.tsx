@@ -102,7 +102,7 @@ export function backSwipeEnabled(view: { toJSON: () => unknown }) {
 }
 
 export async function openTab(
-  path: '/' | '/coffees' | '/dialed-in' | '/equipment',
+  path: '/' | '/coffees' | '/equipment',
 ) {
   await act(() => router.navigate(path))
 }
