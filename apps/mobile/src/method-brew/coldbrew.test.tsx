@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { SignedInHome, openTab, renderApp } from '../test/render-app'
+import { SignedInHome, renderApp } from '../test/render-app'
 import {
   ENTER_A_NUMBER,
   LABEL_COFFEE,
@@ -74,7 +74,6 @@ async function openColdBrew() {
       coldBrew={coldBrew}
     />,
   )
-  await openTab('/')
   await pick(LABEL_BREW_METHOD, 'coldbrew')
   await screen.findByTestId(`${COLD_BREW.rowTestIdPrefix}${BREW.id}`)
   return { aeroPress, coldBrew }

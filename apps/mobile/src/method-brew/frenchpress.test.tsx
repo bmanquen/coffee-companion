@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { SignedInHome, openTab, renderApp } from '../test/render-app'
+import { SignedInHome, renderApp } from '../test/render-app'
 import {
   LABEL_COFFEE,
   LABEL_DEVICE,
@@ -70,7 +70,6 @@ async function openFrenchPress() {
       frenchPress={frenchPress}
     />,
   )
-  await openTab('/')
   await pick(LABEL_BREW_METHOD, 'frenchpress')
   await screen.findByTestId(`${FRENCH_PRESS.rowTestIdPrefix}${PRESS.id}`)
   return { pourOver, frenchPress }
