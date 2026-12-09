@@ -64,6 +64,7 @@ const sealedBrewIds: Partial<Record<MethodKey, string>> = {}
 // A readable dial-in on a Coffee still on the Shelf, so the dial-in assertions
 // below cannot pass simply because the feed came back empty.
 const readableBrewIds: Partial<Record<MethodKey, string>> = {}
+const fallenCoffeeIds: Array<string> = []
 
 beforeAll(async () => {
   // A paid Plan first: five devices is more than Free holds, and the point is a
@@ -101,6 +102,7 @@ beforeAll(async () => {
   const fallen = await createCoffee(uniq('Falls off'), {
     roasterId: roaster.id,
   })
+  fallenCoffeeIds.push(fallen.id)
   const base = { coffeeId: fallen.id, grinderId: grinder.id, grindSetting: '18' }
 
   sealedBrewIds.espressoShot = (
@@ -367,6 +369,16 @@ describe.each(methods)('%s feeds', (method) => {
     expect(readable?.sealed).toBe(false)
     expect(readable?.dose).toBe('21')
   })
+
+  it(
+    'keeps a Coffee whose Brews are all Sealed in getCoffeeIds, as an id only',
+    async () => {
+      const ids = await feedFor().getCoffeeIds()
+
+      expect(ids).toEqual(expect.arrayContaining(fallenCoffeeIds))
+      expect(ids.every((id) => typeof id === 'string')).toBe(true)
+    },
+  )
 })
 
 describe('espressoShot.getLatestUnsealed', () => {
@@ -443,7 +455,12 @@ describe('the enumeration itself', () => {
   it('covers every read each of those routers exposes', () => {
     // Reads with Sealing tests on every Brew router, and reads tested on one
     // router only, named in full so another router's copy still fails.
-    const assertedEverywhere = new Set(['getRecent', 'getById', 'getDialedIn'])
+    const assertedEverywhere = new Set([
+      'getRecent',
+      'getById',
+      'getDialedIn',
+      'getCoffeeIds',
+    ])
     const assertedOn = new Set([
       'espressoShot.getLatestUnsealed',
       'aeropressBrew.getAll',
