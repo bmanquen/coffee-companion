@@ -242,7 +242,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
        if FAB=$(xcrun simctl spawn "$UDID" defaults read dev.offbyonelabs.coffeecompanion EXDevMenuShowFloatingActionButton 2>/tmp/cc-ios/fab.err); then :
        elif grep -q 'does not exist' /tmp/cc-ios/fab.err; then FAB=unset
        else unset FAB; fi
-       [ -z "${FAB-}" ] || echo "$FAB" > /tmp/cc-ios/fab || rm -f /tmp/cc-ios/fab
+       [ -z "${FAB-}" ] || { echo "$FAB" > /tmp/cc-ios/fab.tmp && mv /tmp/cc-ios/fab.tmp /tmp/cc-ios/fab; } || rm -f /tmp/cc-ios/fab.tmp
      fi
    fi
    if [ -n "${HAD_APP-}" ] && [ -f /tmp/cc-ios/fab ]; then
