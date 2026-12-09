@@ -33,7 +33,12 @@ import {
 export type AuthMode = 'sign-in' | 'sign-up'
 
 export type AuthSession = {
-  user: { id: string; name: string; email: string }
+  user: {
+    id: string
+    name: string
+    email: string
+    deletedAt?: Date | string | null
+  }
 }
 
 export type AuthError = {
@@ -53,6 +58,7 @@ export type Auth = {
   signInApple: () => Promise<void>
   signInE2E: () => Promise<void>
   signOut: () => Promise<void>
+  refreshSession: () => Promise<void>
 }
 
 export function useAuth(): Auth {
@@ -175,6 +181,13 @@ export function useAuth(): Auth {
       } finally {
         inFlight.current = false
         setBusy(false)
+      }
+    },
+    refreshSession: async () => {
+      const data = await refetchClientSession()
+      const user = data?.user
+      if (!user || ('deletedAt' in user && user.deletedAt)) {
+        throw new Error('The session still reads the account as deleted')
       }
     },
   }

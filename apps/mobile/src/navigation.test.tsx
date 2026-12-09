@@ -243,35 +243,45 @@ describe('navigation', () => {
   )
 
   it.each([
-    ['a missing Coffee', '/coffees/coffee-nope', '/coffees', equipment],
+    [
+      'a missing Coffee',
+      '/coffees/coffee-nope',
+      '/coffees',
+      equipment,
+      ['(tabs)'],
+    ],
     [
       'a missing Coffee edit',
       '/coffees/coffee-nope/edit',
       '/coffees',
       equipment,
+      ['(tabs)'],
     ],
     [
       'a missing Grinder',
       '/equipment/grinder/grinder-nope',
       '/equipment',
       equipment,
+      ['(tabs)', 'equipment/index'],
     ],
     [
       'an unknown new gear kind',
       '/equipment/spoon/new',
       '/equipment',
       equipment,
+      ['(tabs)', 'equipment/index'],
     ],
-    ['an unknown brew method', '/log-brew/turkish', '/', equipment],
+    ['an unknown brew method', '/log-brew/turkish', '/', equipment, ['(tabs)']],
     [
       'an unknown gear kind whose list failed',
       '/equipment/spoon/x',
       '/equipment',
       offlineEquipment,
+      ['(tabs)', 'equipment/index'],
     ],
   ])(
-    'falls back from %s to the tabs already under it',
-    async (_, link, fallback, gear) => {
+    'falls back from %s to the screen it belongs to',
+    async (_, link, fallback, gear, stack) => {
       const view = await renderApp(
         <SignedInHome
           userId="user-ada"
@@ -283,7 +293,7 @@ describe('navigation', () => {
       )
 
       await waitFor(() => expect(screen).toHavePathname(fallback))
-      expect(appStackRoutes(view.getRouterState())).toEqual(['(tabs)'])
+      expect(appStackRoutes(view.getRouterState())).toEqual(stack)
     },
   )
 

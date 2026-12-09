@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
+import { ACCOUNT_EQUIPMENT_TEST_ID } from '../account/copy'
 import { TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -86,7 +87,8 @@ async function openEquipment(
       equipment={api}
     />,
   )
-  await openTab('/equipment')
+  await openTab('/account')
+  await fireEvent.press(await screen.findByTestId(ACCOUNT_EQUIPMENT_TEST_ID))
   await screen.findByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-linea`)
   return view
 }
@@ -94,7 +96,7 @@ async function openEquipment(
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByTestId(fieldTestId(label)), text)
 
-describe('Equipment tab', () => {
+describe('Equipment', () => {
   it("lists grinders and brewing devices, and says Free's limit in place of Add once it is reached", async () => {
     const view = await openEquipment(fakeApi())
 
@@ -218,6 +220,27 @@ describe('Equipment tab', () => {
       (await screen.findByTestId(EQUIPMENT_FORM_ERROR_TEST_ID)).props.children,
     ).toBe('A brewing device with this name already exists')
     expect(screen.getByTestId(EQUIPMENT_FORM_TEST_ID)).toBeTruthy()
+  })
+
+  it('writes its own sentence for a gear limit refusal', async () => {
+    const refusal = Object.assign(new Error('Server wording'), {
+      data: {
+        code: 'FORBIDDEN',
+        gearLimit: { plan: 'free', limit: 3, item: 'brewingDevices' },
+      },
+    })
+    const api = fakeApi({ save: jest.fn(() => Promise.reject(refusal)) })
+    await openEquipment(api)
+
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-v60`),
+    )
+    await screen.findByTestId(selectValueTestId(LABEL_TYPE))
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    expect(
+      (await screen.findByTestId(EQUIPMENT_FORM_ERROR_TEST_ID)).props.children,
+    ).toBe('Free holds 3 Brewing Devices. Subscribe to add more.')
   })
 
   it('says how many brews a delete takes with it before deleting', async () => {

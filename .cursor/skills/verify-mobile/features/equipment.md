@@ -1,6 +1,6 @@
 # Manage Grinders and Brewing Devices
 
-A signed-in user opens the Equipment tab, sees their Grinders and Brewing Devices, and adds, renames, or deletes one. A Brewing Device also has a type, which can be one the app ships or one the user adds. Plan limits match web: once the user owns as many as their Plan holds, `Add` gives way to the limit sentence (`Free holds 1 Grinder. Subscribe to add more.`), and the server refuses an add past the limit with the same words. Deleting says how many brews go with it before it deletes anything. The Log Shot and Log Brew forms pick up every change.
+A signed-in user opens Account, then Equipment, sees their Grinders and Brewing Devices, and adds, renames, or deletes one. A Brewing Device also has a type, which can be one the app ships or one the user adds. Plan limits match web: once the user owns as many as their Plan holds, `Add` gives way to the limit sentence (`Free holds 1 Grinder. Subscribe to add more.`), and the server refuses an add past the limit with the same words. Deleting says how many brews go with it before it deletes anything. The Log Shot and Log Brew forms pick up every change.
 
 ## Sub-features
 
@@ -12,9 +12,9 @@ A signed-in user opens the Equipment tab, sees their Grinders and Brewing Device
 
 ## How to get to it (user POV)
 
-- Open the app while signed in and tap `Equipment` above the list.
+- Open the app while signed in, tap the `Account` tab, then the `Equipment` row (`account-equipment`). `coffeecompanion://equipment` opens it directly.
 - Tap `Add Grinder` or `Add Brewing Device` beside its heading.
-- Tap a row to edit it. `Back`, Android hardware back, or the iOS back-swipe returns to the list.
+- Tap a row to edit it. `Back`, Android hardware back, or the iOS back-swipe returns to the list, and once more to Account.
 - On the edit form, tap `Delete`, then `Cancel` or the red delete button.
 
 ## Driving it with control

@@ -19,6 +19,7 @@ import type {
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
+import type { AccountApi } from './account/types'
 import type { BrewCoffeeIdsApi, BrewFilters } from './brew-filters/types'
 import type { DialedInApi } from './dialed-in/types'
 import type { EquipmentApi } from './equipment/types'
@@ -594,5 +595,35 @@ export function createLiveBrewCoffeeIds(): BrewCoffeeIdsApi {
         return Promise.reject(new Error(`Unknown brew method ${unknown}`))
       }
     }
+  }
+}
+
+export function createLiveAccountApi(): AccountApi {
+  const client = createClient()
+  return {
+    async plan() {
+      const { plan, subscription, grant, endedGrant } =
+        await client.plan.current.query()
+      return { plan, subscription, grant, endedGrant }
+    },
+    async personDeleteConfigured() {
+      const response = await fetchWithTimeout(
+        `${apiBaseUrl()}/api/person-delete-configured`,
+      )
+      if (!response.ok) return false
+      const body: unknown = await response.json()
+      return (
+        typeof body === 'object' &&
+        body !== null &&
+        'configured' in body &&
+        body.configured === true
+      )
+    },
+    async remove() {
+      await client.account.delete.mutate()
+    },
+    async restore() {
+      await client.account.restore.mutate()
+    },
   }
 }

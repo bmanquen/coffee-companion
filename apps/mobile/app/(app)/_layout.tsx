@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useApp } from '../../src/App'
+import { RestoreAccount } from '../../src/account/RestoreAccount'
+import { pendingDeletionSince } from '../../src/account/types'
 import { SignedInProvider } from '../../src/home/signed-in'
 import { QueryProvider } from '../../src/query'
 import { theme } from '../../src/ui/theme'
@@ -11,15 +13,34 @@ export default function SignedInLayout() {
   const { auth, apis } = useApp()
   const user = auth.session?.user
   if (!user) return null
+  const signOut = () => {
+    void auth.signOut()
+  }
+  const signOutError = auth.error?.title ?? null
+  const deletedAt = pendingDeletionSince(user.deletedAt)
+  if (deletedAt) {
+    return (
+      <QueryProvider key={user.id}>
+        <View style={styles.screen}>
+          <RestoreAccount
+            api={apis.account}
+            deletedAt={deletedAt}
+            signOutError={signOutError}
+            onRestored={auth.refreshSession}
+            onSignOut={signOut}
+          />
+        </View>
+      </QueryProvider>
+    )
+  }
   return (
     <QueryProvider key={user.id}>
       <SignedInProvider
         userId={user.id}
         name={user.name}
-        onSignOut={() => {
-          void auth.signOut()
-        }}
-        signOutError={auth.error?.title ?? null}
+        email={user.email}
+        onSignOut={signOut}
+        signOutError={signOutError}
         apis={apis}
       >
         <Stack
@@ -31,6 +52,7 @@ export default function SignedInLayout() {
           <Stack.Screen name="coffees/new" />
           <Stack.Screen name="coffees/[id]/index" />
           <Stack.Screen name="coffees/[id]/edit" />
+          <Stack.Screen name="equipment/index" />
           <Stack.Screen name="equipment/[kind]/new" />
           <Stack.Screen name="equipment/[kind]/[id]" />
         </Stack>
@@ -40,5 +62,5 @@ export default function SignedInLayout() {
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingTop: 48, backgroundColor: theme.colors.background },
+  screen: { flex: 1, paddingTop: 48, backgroundColor: theme.colors.background },
 })

@@ -1,0 +1,62 @@
+appId: dev.offbyonelabs.coffeecompanion
+# Signed in as e2e-user-delete (EXPO_PUBLIC_E2E_USER), the persona that exists
+# to be deleted. Starts on sign-in-screen. It deletes the account, signs back
+# in to the restore screen, and restores it, so it leaves the database as it
+# found it and can run again without a reseed.
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible:
+      text: "You don't have a subscription."
+    timeout: 30000
+- assertVisible:
+    id: account-equipment
+- takeScreenshot: account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+- tapOn:
+    id: account-delete
+- extendedWaitUntil:
+    visible:
+      text: 'Your account data is kept for 30 days, then deleted\. You can restore it during that time\.( Your PostHog profile is deleted when those 30 days end\.)?'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: account-confirm-delete
+    direction: DOWN
+- takeScreenshot: account-delete-confirm
+- tapOn:
+    id: account-confirm-delete
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- takeScreenshot: account-deleted
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: restore-account-screen
+    timeout: 60000
+- assertVisible:
+    text: 'Restore your account before [A-Z][a-z]+ [0-9]{1,2}, [0-9]{4} to keep it\. Your account data will be deleted on or after that day\.'
+- takeScreenshot: account-restore
+- tapOn:
+    id: restore-account
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- takeScreenshot: account-restored

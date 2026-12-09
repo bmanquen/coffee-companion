@@ -1,8 +1,7 @@
 import type { GearResource } from '@coffee-companion/api/lib/plan'
 import type { GearKind } from './types'
 
-export const TAB_EQUIPMENT = 'Equipment'
-export const TAB_EQUIPMENT_TEST_ID = 'tab-equipment'
+export const EQUIPMENT_TITLE = 'Equipment'
 export const EQUIPMENT_LIST_TEST_ID = 'equipment-list'
 export const EQUIPMENT_FORM_TEST_ID = 'equipment-form'
 export const EQUIPMENT_SAVE_TEST_ID = 'equipment-form-save'

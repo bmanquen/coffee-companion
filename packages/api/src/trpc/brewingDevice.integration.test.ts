@@ -232,7 +232,10 @@ describe('brewingDevice plan limits', () => {
         brand: 'Brand',
         typeId,
       }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      cause: { plan: 'free', limit: 3, item: 'brewingDevices' },
+    })
 
     // The three they own are untouched, and update is not an addition.
     expect((await asFree.brewingDevice.list()).length).toBe(3)

@@ -71,7 +71,9 @@ describe('grinder.getById', () => {
   })
 
   it('throws NOT_FOUND for an unknown id', async () => {
-    await expect(asA.grinder.getById(UNKNOWN_UUID)).rejects.toThrow(/not found/i)
+    await expect(asA.grinder.getById(UNKNOWN_UUID)).rejects.toThrow(
+      /not found/i,
+    )
   })
 
   it('does not return another user’s grinder', async () => {
@@ -170,7 +172,10 @@ describe('grinder plan limits', () => {
 
     await expect(
       asFree.grinder.create({ name: uniqFree('Second'), brand: 'Brand' }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      cause: { plan: 'free', limit: 1, item: 'grinders' },
+    })
 
     // Update is not an addition: the cap must not freeze the one they own.
     const newName = uniqFree('Renamed')

@@ -108,6 +108,7 @@ const signedIn: Auth = {
   signInApple: async () => {},
   signInE2E: async () => {},
   signOut: async () => {},
+  refreshSession: async () => {},
 }
 
 function seedShot(overrides: Partial<ShotRow> = {}): ShotRow {
@@ -1095,7 +1096,7 @@ describe('log espresso shot', () => {
     await enterRecipe()
     await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
 
-    await act(() => router.navigate('/'))
+    await act(() => router.navigate('/account'))
     expect(screen.getByTestId(SIGN_OUT_TEST_ID)).toBeDisabled()
     await fireEvent.press(screen.getByTestId(SIGN_OUT_TEST_ID))
     expect(signOut).not.toHaveBeenCalled()

@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react-native'
-import { renderApp } from './test/render-app'
+import { openTab, renderApp } from './test/render-app'
 import { App } from './App'
 import { ERROR_SIGN_OUT_FAILED, SIGN_OUT } from './auth/copy'
 import { SHOT_LIST_TEST_ID } from './espresso/copy'
@@ -32,6 +32,7 @@ const signedIn: Auth = {
   signInApple: async () => {},
   signInE2E: async () => {},
   signOut: async () => {},
+  refreshSession: async () => {},
 }
 
 describe('App welcome screen', () => {
@@ -46,18 +47,22 @@ describe('App welcome screen', () => {
       screen.getByRole(WELCOME_HEADING_ROLE, { name: welcomeMessage() }),
     ).toBeTruthy()
     expect(screen.getByTestId(WELCOME_HEADING_TEST_ID)).toBeTruthy()
+    expect(screen.getByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
+
+
+    await openTab('/account')
     expect(screen.getByText('Ada Lovelace')).toBeTruthy()
     expect(screen.getByRole('button', { name: SIGN_OUT })).toBeTruthy()
     expect(screen.getByTestId(SIGN_OUT_TEST_ID)).toHaveTextContent(SIGN_OUT)
-    expect(screen.getByTestId(SHOT_LIST_TEST_ID)).toBeTruthy()
 
     writeHostTreeArtifacts(view)
   })
 
-  it('shows a sign-out failure on the signed-in screen', async () => {
+  it('shows a sign-out failure on Account', async () => {
     await renderApp(
       <App auth={{ ...signedIn, error: { title: ERROR_SIGN_OUT_FAILED } }} />,
     )
+    await openTab('/account')
 
     expect(screen.getByRole('alert')).toHaveTextContent(ERROR_SIGN_OUT_FAILED)
   })
