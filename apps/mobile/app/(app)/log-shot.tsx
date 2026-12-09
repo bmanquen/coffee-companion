@@ -11,7 +11,8 @@ import type { PrefillSource } from '../../src/espresso/ShotForm'
 
 export default function LogShot() {
   const focused = useIsFocused()
-  const { espresso, idempotencyKeys, unresolvedSaves } = useSignedIn()
+  const { userId, apis, espresso, idempotencyKeys, unresolvedSaves } =
+    useSignedIn()
   const leave = useLeaveWhenFocused()
   const {
     catalog,
@@ -40,6 +41,8 @@ export default function LogShot() {
         loadPrefill={loadPrefill}
         idempotencyKeys={idempotencyKeys}
         unresolvedSaves={unresolvedSaves}
+        dialedIn={apis.dialedIn}
+        userId={userId}
         onBack={() => {
           clearSaveError()
           router.back()

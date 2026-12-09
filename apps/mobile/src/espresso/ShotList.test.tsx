@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native'
+import { idleDialedInApi } from '../dialed-in/types'
 import { ShotList } from './ShotList'
 import { LOAD_MORE_SHOTS, SHOT_LIST_TEST_ID } from './copy'
 import type { ShotRow } from './types'
@@ -11,6 +12,8 @@ const emptyProps = {
   loadMoreError: null,
   onLogShot: () => {},
   onEndReached: () => {},
+  dialedIn: idleDialedInApi,
+  userId: 'user-ada',
 }
 
 const shot: ShotRow = {
@@ -25,6 +28,7 @@ const shot: ShotRow = {
   yield: null,
   time: null,
   sealed: false,
+  isDialedIn: false,
 }
 
 describe('ShotList', () => {
@@ -44,12 +48,7 @@ describe('ShotList', () => {
 
   it('keeps loaded shots visible when a later load fails', async () => {
     const view = await render(
-      <ShotList
-        {...emptyProps}
-        shots={[shot]}
-        loading={false}
-        failed={true}
-      />,
+      <ShotList {...emptyProps} shots={[shot]} loading={false} failed={true} />,
     )
     expect(view.getByText('Ethiopia Guji')).toBeTruthy()
   })

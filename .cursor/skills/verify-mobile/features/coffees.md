@@ -6,7 +6,7 @@ A signed-in user opens the Coffees tab, searches their Coffees, opens one to rea
 
 - `coffees-list` lists the user's Coffees with roaster and origin, or `No coffees yet.` when empty.
 - `coffees-search` narrows the list as the user types; `No coffees match your search.` when nothing matches.
-- `coffees-detail` shows roaster, roast level, origins, varieties, notes, `Dialed in`, and every Brew of that Coffee, newest first.
+- `coffees-detail` shows roaster, roast level, origins, varieties, notes, `Dialed in`, and every Brew of that Coffee, newest first, each readable one with its `Dial in` toggle (see [dialed-in.md](./dialed-in.md)).
 - `coffees-add` saves a new Coffee from `Add Coffee`: name, roaster, roast level, origins (country, region, process) and notes. Each pick-list can add a name it lacks (`Add "<name>"`); a name already listed in any case is picked, not added. Saving returns to the list.
 - `coffees-edit` opens the same form from `Edit Coffee` on the detail screen, filled with the Coffee's values. Changing an origin's country clears its region.
 - `coffees-sealed` shows the Sealed copy on a Sealed Brew row instead of grind, dose, output, ratio and time.

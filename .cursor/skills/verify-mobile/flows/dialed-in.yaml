@@ -1,0 +1,111 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn: "Dialed-in"
+- extendedWaitUntil:
+    visible:
+      text: "Sumatra Lintong.*"
+    timeout: 30000
+- assertVisible: "Sealed — upgrade to Pro to reopen history."
+- assertNotVisible:
+    text: "Grind 26.*"
+- assertNotVisible:
+    id: "dialed-in-toggle-.*"
+- takeScreenshot: dialed-in-01-sealed
+- tapOn: "Coffees"
+- extendedWaitUntil:
+    visible:
+      id: coffee-search
+    timeout: 30000
+- tapOn:
+    id: coffee-search
+- inputText: "kenya"
+- extendedWaitUntil:
+    notVisible:
+      text: "Sumatra Lintong.*"
+      childOf:
+        id: coffee-list
+    timeout: 10000
+- tapOn:
+    text: "Kenya Nyeri.*"
+    childOf:
+      id: "coffee-row-.*"
+- extendedWaitUntil:
+    visible:
+      text: "Grind 21 · Dose 18g · Yield 36g · Ratio 1:2 · Time 30s"
+    timeout: 30000
+- tapOn: "Mark Kenya Nyeri as dialed in"
+- extendedWaitUntil:
+    visible:
+      text: "Dialed in Kenya Nyeri.*"
+    timeout: 30000
+- takeScreenshot: dialed-in-02-marked-on-coffee
+- tapOn:
+    id: coffee-detail-back
+- tapOn: "Dialed-in"
+- extendedWaitUntil:
+    visible:
+      text: "Kenya Nyeri.*"
+      childOf:
+        id: dialed-in-list
+    timeout: 30000
+- assertVisible:
+    text: "Grind 21 · Dose 18g · Yield 36g · Ratio 1:2 · Time 30s"
+    childOf:
+      id: dialed-in-list
+- assertVisible:
+    text: "Espresso · Flair 58"
+- takeScreenshot: dialed-in-03-listed
+- tapOn: "Brews"
+- extendedWaitUntil:
+    visible:
+      id: shot-list
+    timeout: 30000
+- assertVisible:
+    text: "Dialed in Kenya Nyeri.*"
+    childOf:
+      id: shot-list
+- takeScreenshot: dialed-in-04-brews-tab
+- tapOn:
+    id: log-shot
+- extendedWaitUntil:
+    visible:
+      id: shot-form
+    timeout: 10000
+- tapOn:
+    id: select-trigger-coffee
+- tapOn: "Kenya Nyeri.*"
+- tapOn:
+    id: select-trigger-brewing-device
+- tapOn: "Flair 58"
+- extendedWaitUntil:
+    visible:
+      text: "Dialed-in for Flair 58"
+    timeout: 30000
+- assertVisible:
+    text: "Grind 21 · Dose 18g · Yield 36g · Ratio 1:2 · Time 30s"
+- takeScreenshot: dialed-in-05-log-shot-reference
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible:
+      id: shot-list
+    timeout: 10000
+- tapOn: "Dialed-in"
+- tapOn: "Dialed in Kenya Nyeri.*"
+- extendedWaitUntil:
+    notVisible:
+      text: "Kenya Nyeri.*"
+      childOf:
+        id: dialed-in-list
+    timeout: 30000
+- assertVisible: "Sumatra Lintong.*"
+- takeScreenshot: dialed-in-06-cleared

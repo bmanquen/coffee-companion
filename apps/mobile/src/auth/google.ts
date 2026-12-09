@@ -17,11 +17,7 @@ import {
   SignInUnavailable,
   errorCode,
 } from './errors'
-import {
-  logAuthFailure,
-  nativeFailureDetail,
-  serverFailureDetail,
-} from './log'
+import { logAuthFailure, nativeFailureDetail, serverFailureDetail } from './log'
 import { errorFromAuthServer } from './server-error'
 
 let configured = false

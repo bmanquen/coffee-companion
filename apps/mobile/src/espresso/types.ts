@@ -18,6 +18,7 @@ export type ShotRow = {
   yield: string | null
   time: number | null
   sealed: boolean
+  isDialedIn: boolean
 }
 
 export type ShotCreate = {

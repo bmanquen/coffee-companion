@@ -13,6 +13,8 @@ import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
+import { DialedInToggle } from '../dialed-in/DialedInToggle'
+import { COFFEE_BREWS_QUERY_KEY } from './CoffeeList'
 import { brewSummary } from './brews'
 import {
   BACK_TO_COFFEES,
@@ -33,9 +35,8 @@ import {
   LABEL_VARIETIES,
   LOADING_BREWS,
 } from './copy'
+import type { DialedInApi } from '../dialed-in/types'
 import type { CoffeeRow, CoffeesApi } from './types'
-
-const COFFEE_BREWS_QUERY_KEY = 'coffee-brews'
 
 function Field({ label, value }: { label: string; value: string | null }) {
   if (!value) return null
@@ -54,8 +55,10 @@ export function CoffeeDetail({
   onBack,
   active = true,
   onEdit,
+  dialedIn,
 }: {
   api: CoffeesApi
+  dialedIn: DialedInApi
   userId: string
   coffee: CoffeeRow
   onBack: () => void
@@ -188,10 +191,14 @@ export function CoffeeDetail({
         >
           <Text variant="muted">
             {item.method} · {item.createdAt.toLocaleDateString()}
-            {/* As on web, a Sealed row shows no Dialed-in mark. */}
-            {item.isDialedIn && !item.sealed ? ` · ${DIALED_IN}` : ''}
           </Text>
           <Text testID={BREW_SUMMARY_TEST_ID}>{brewSummary(item)}</Text>
+          <DialedInToggle
+            api={dialedIn}
+            userId={userId}
+            brew={item}
+            coffeeName={coffee.name}
+          />
         </Card>
       )}
     />

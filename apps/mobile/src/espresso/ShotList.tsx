@@ -4,6 +4,7 @@ import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
+import { DialedInToggle } from '../dialed-in/DialedInToggle'
 import {
   EMPTY_SHOTS,
   ESPRESSO_HEADING,
@@ -19,6 +20,7 @@ import {
   TRY_AGAIN,
 } from './copy'
 import { shotSummary } from './draft'
+import type { DialedInApi } from '../dialed-in/types'
 import type { ShotRow } from './types'
 
 const NO_SHOT_ROWS: Array<ShotRow> = []
@@ -34,6 +36,8 @@ export function ShotList({
   failed,
   onLogShot,
   onEndReached,
+  dialedIn,
+  userId,
 }: {
   shots: Array<ShotRow> | null
   canLog: boolean
@@ -45,6 +49,8 @@ export function ShotList({
   failed: boolean
   onLogShot: () => void
   onEndReached: () => void
+  dialedIn: DialedInApi
+  userId: string
 }) {
   const rows = shots ?? NO_SHOT_ROWS
   // A failed next page stays failed until Retry; scroll must not retry it.
@@ -122,6 +128,12 @@ export function ShotList({
           <Text testID={SHOT_SUMMARY_TEST_ID} variant="muted">
             {shotSummary(item)}
           </Text>
+          <DialedInToggle
+            api={dialedIn}
+            userId={userId}
+            brew={{ ...item, method: 'Espresso' }}
+            coffeeName={item.coffeeName}
+          />
         </Card>
       )}
     />

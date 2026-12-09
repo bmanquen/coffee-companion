@@ -1,8 +1,5 @@
 import { isCalendarDate } from '@coffee-companion/api/lib/calendar-date'
-import {
-  SEALED_SHOT,
-  formatBrewRatio,
-} from '@coffee-companion/brew-display'
+import { SEALED_SHOT, formatBrewRatio } from '@coffee-companion/brew-display'
 import {
   ENTER_A_GRIND_SETTING,
   ENTER_A_NUMBER,
@@ -37,7 +34,10 @@ export type MethodBrewDraft = {
 }
 
 export type MethodBrewErrors = Partial<
-  Record<Exclude<keyof MethodBrewDraft, 'timeMajor' | 'timeMinor'> | 'time', string>
+  Record<
+    Exclude<keyof MethodBrewDraft, 'timeMajor' | 'timeMinor'> | 'time',
+    string
+  >
 >
 
 const DECIMAL = /^\d+(\.\d+)?$/

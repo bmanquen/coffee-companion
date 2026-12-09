@@ -28,6 +28,7 @@ import {
   TRYING_AGAIN,
   TRY_AGAIN,
 } from '../espresso/copy'
+import { DialedInReference } from '../dialed-in/DialedInReference'
 import { decimalFieldText } from '../espresso/draft'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
@@ -48,6 +49,7 @@ import {
 } from './copy'
 import { emptyMethodBrewDraft, parseMethodBrewDraft } from './draft'
 import type { PrefillKeep } from '@coffee-companion/brew-display'
+import type { DialedInApi } from '../dialed-in/types'
 import type { MethodBrewKind } from './copy'
 import type { MethodBrewDraft, MethodBrewErrors } from './draft'
 import type {
@@ -68,9 +70,11 @@ export function MethodBrewForm({
   onBack,
   active = true,
   onSavingChange,
+  dialedIn,
 }: {
   kind: MethodBrewKind
   api: MethodBrewApi
+  dialedIn: DialedInApi
   userId: string
   onSaved: () => void
   onBack: () => void
@@ -305,6 +309,13 @@ export function MethodBrewForm({
             error={errors.brewingDeviceId}
             disabled={busy || !list}
             onChange={(id) => edit('brewingDeviceId', id)}
+          />
+          <DialedInReference
+            api={dialedIn}
+            userId={userId}
+            method={kind.name}
+            coffeeId={draft.coffeeId}
+            brewingDeviceId={draft.brewingDeviceId}
           />
           <Field
             label={LABEL_ROAST_DATE}

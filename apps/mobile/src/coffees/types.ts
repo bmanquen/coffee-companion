@@ -22,12 +22,16 @@ export type BrewMethod =
 
 // One Brew of any method, as the Coffee's detail lists it. A Sealed Brew
 // arrives from the server with these settings already blanked.
-export type BrewRow = {
+export type BrewRow = BrewRecipe & {
   id: string
-  method: BrewMethod
   createdAt: Date
-  sealed: boolean
   isDialedIn: boolean
+  brewingDeviceId: string | null
+}
+
+export type BrewRecipe = {
+  method: BrewMethod
+  sealed: boolean
   grindSetting: string | null
   dose: string | null
   // Espresso's yield, or the other methods' water.

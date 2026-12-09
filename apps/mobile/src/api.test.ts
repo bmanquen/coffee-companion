@@ -3,6 +3,7 @@ import {
   createLiveAeroPressApi,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
+  createLiveDialedInApi,
   createLiveEquipmentApi,
   createLiveEspressoApi,
   createLiveFrenchPressApi,
@@ -325,7 +326,9 @@ describe('createLiveFrenchPressApi', () => {
       ],
     })
 
-    await expect(createLiveFrenchPressApi().latest('coffee-a')).resolves.toEqual({
+    await expect(
+      createLiveFrenchPressApi().latest('coffee-a'),
+    ).resolves.toEqual({
       methodId: 'method-press',
       grinderId: 'grinder-press',
       brewingDeviceId: 'device-press',
@@ -579,7 +582,9 @@ describe('createLiveColdBrewApi', () => {
     })
     // getAll is newest first. AeroPress history must not be read.
     serve({
-      'aeropressBrew.getAll': [{ ...brew('aero', 'coffee-a', false), methodId: 'm' }],
+      'aeropressBrew.getAll': [
+        { ...brew('aero', 'coffee-a', false), methodId: 'm' },
+      ],
       'coldBrewBrew.getAll': [
         brew('sealed', 'coffee-a', true),
         brew('cold', 'coffee-a', false),
@@ -706,7 +711,12 @@ describe('createLiveEquipmentApi', () => {
 
     await api.save({ kind: 'grinder', name: 'Zero', brand: 'Niche' })
     await api.save({ kind: 'grinder', id: 'g-1', name: 'Ode', brand: 'Fellow' })
-    await api.save({ kind: 'device', name: 'V60', brand: 'Hario', typeId: 't-1' })
+    await api.save({
+      kind: 'device',
+      name: 'V60',
+      brand: 'Hario',
+      typeId: 't-1',
+    })
     await api.save({
       kind: 'device',
       id: 'd-1',
@@ -715,30 +725,35 @@ describe('createLiveEquipmentApi', () => {
       typeId: 't-1',
     })
 
-    expect(
-      calls.map(({ url, body }) => [new URL(url).pathname, body]),
-    ).toEqual([
+    expect(calls.map(({ url, body }) => [new URL(url).pathname, body])).toEqual(
       [
-        '/api/trpc/grinder.create',
-        { 0: { json: { name: 'Zero', brand: 'Niche' } } },
-      ],
-      [
-        '/api/trpc/grinder.update',
-        { 0: { json: { id: 'g-1', name: 'Ode', brand: 'Fellow' } } },
-      ],
-      [
-        '/api/trpc/brewingDevice.create',
-        { 0: { json: { name: 'V60', brand: 'Hario', typeId: 't-1' } } },
-      ],
-      [
-        '/api/trpc/brewingDevice.update',
-        {
-          0: {
-            json: { id: 'd-1', name: 'V60 02', brand: 'Hario', typeId: 't-1' },
+        [
+          '/api/trpc/grinder.create',
+          { 0: { json: { name: 'Zero', brand: 'Niche' } } },
+        ],
+        [
+          '/api/trpc/grinder.update',
+          { 0: { json: { id: 'g-1', name: 'Ode', brand: 'Fellow' } } },
+        ],
+        [
+          '/api/trpc/brewingDevice.create',
+          { 0: { json: { name: 'V60', brand: 'Hario', typeId: 't-1' } } },
+        ],
+        [
+          '/api/trpc/brewingDevice.update',
+          {
+            0: {
+              json: {
+                id: 'd-1',
+                name: 'V60 02',
+                brand: 'Hario',
+                typeId: 't-1',
+              },
+            },
           },
-        },
+        ],
       ],
-    ])
+    )
   })
 
   it('counts and deletes on the endpoint of the kind asked for', async () => {
@@ -760,7 +775,9 @@ describe('createLiveEquipmentApi', () => {
 
   it('adds a device type and reads the types back', async () => {
     serve({
-      'brewingDeviceType.list': [{ id: 't-1', name: 'Pour Over', userId: null }],
+      'brewingDeviceType.list': [
+        { id: 't-1', name: 'Pour Over', userId: null },
+      ],
     })
     expect(await createLiveEquipmentApi().deviceTypes()).toEqual([
       { id: 't-1', name: 'Pour Over' },
@@ -788,5 +805,118 @@ describe('createLiveEquipmentApi', () => {
         body: { 0: { json: { name: 'Siphon' } } },
       },
     ])
+  })
+})
+
+describe('createLiveDialedInApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  const dialed = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    coffeeId: `coffee-of-${id}`,
+    coffee: { name: 'Huila', roaster: null },
+    brewingDeviceId: `device-of-${id}`,
+    brewingDevice: { name: `Device ${id}` },
+    createdAt: '2026-11-20T12:00:00.000Z',
+    sealed: false,
+    isDialedIn: true,
+    grindSetting: '20',
+    dose: '15',
+    ...extra,
+  })
+
+  it("lists every method's Dialed-in Brews with each method's output and time", async () => {
+    serve({
+      'espressoShot.getDialedIn': [
+        dialed('shot', {
+          coffee: { name: 'Guji', roaster: { name: 'Sey' } },
+          yield: '36',
+          time: 28,
+        }),
+      ],
+      'pouroverBrew.getDialedIn': [
+        dialed('pour', { water: '250', brewTime: 165, steepTime: 1 }),
+      ],
+      'aeropressBrew.getDialedIn': [],
+      'frenchpressBrew.getDialedIn': [
+        dialed('press', { water: '300', steepTime: 240, brewingDevice: null }),
+      ],
+      'coldBrewBrew.getDialedIn': [
+        dialed('cold', { water: '1000', steepTime: 1080 }),
+      ],
+    })
+
+    const rows = await createLiveDialedInApi().list()
+
+    expect(
+      rows.map((row) => [
+        row.id,
+        row.method,
+        row.coffeeName,
+        row.deviceName,
+        row.output,
+        row.time,
+      ]),
+    ).toEqual([
+      ['shot', 'Espresso', 'Guji · Sey', 'Device shot', '36', 28],
+      ['pour', 'Pour Over', 'Huila', 'Device pour', '250', 165],
+      ['press', 'French Press', 'Huila', null, '300', 240],
+      ['cold', 'Cold Brew', 'Huila', 'Device cold', '1000', 1080],
+    ])
+    expect(rows[0]).toMatchObject({
+      coffeeId: 'coffee-of-shot',
+      brewingDeviceId: 'device-of-shot',
+      isDialedIn: true,
+    })
+  })
+
+  it("reads the reference's output from the server's output grams", async () => {
+    serve({
+      'dialedInBrew.get': [
+        {
+          coffeeId: 'coffee-1',
+          brewingMethod: 'coldBrew',
+          brewingDeviceId: 'device-1',
+          brewId: 'cold-1',
+          coffeeName: 'Huila',
+          deviceName: 'Toddy',
+          grindSetting: '28',
+          dose: '100',
+          outputGrams: '1000',
+          outputLabel: 'Water',
+          time: 1080,
+          timeUnit: 'min',
+          sealed: false,
+        },
+      ],
+    })
+    const api = createLiveDialedInApi()
+
+    expect(
+      await api.reference({
+        coffeeId: 'coffee-1',
+        brewingMethod: 'coldBrew',
+        brewingDeviceId: 'device-1',
+      }),
+    ).toEqual({
+      deviceName: 'Toddy',
+      sealed: false,
+      grindSetting: '28',
+      dose: '100',
+      output: '1000',
+      time: 1080,
+    })
+
+    serve({ 'dialedInBrew.get': [] })
+    expect(
+      await api.reference({
+        coffeeId: 'coffee-1',
+        brewingMethod: 'coldBrew',
+        brewingDeviceId: 'device-1',
+      }),
+    ).toBeNull()
   })
 })

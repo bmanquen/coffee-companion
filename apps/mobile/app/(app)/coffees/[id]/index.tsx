@@ -28,6 +28,7 @@ export default function CoffeeScreen() {
     <CoffeeDetail
       active={focused}
       api={apis.coffees}
+      dialedIn={apis.dialedIn}
       userId={userId}
       coffee={coffee}
       onBack={() => router.back()}

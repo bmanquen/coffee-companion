@@ -1,8 +1,4 @@
-import {
-  emptyShotDraft,
-  parseShotDraft,
-  shotSummary,
-} from './draft'
+import { emptyShotDraft, parseShotDraft, shotSummary } from './draft'
 import { SEALED_SHOT } from './copy'
 import type { ShotRow } from './types'
 
@@ -34,6 +30,7 @@ function shot(overrides: Partial<ShotRow> = {}): ShotRow {
     yield: '36',
     time: 27,
     sealed: false,
+    isDialedIn: false,
     ...overrides,
   }
 }
