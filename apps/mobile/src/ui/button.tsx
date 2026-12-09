@@ -36,9 +36,10 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={icon ? title : undefined}
-      accessibilityState={
-        loading ? { ...accessibilityState, busy: true } : accessibilityState
-      }
+      accessibilityState={{
+        ...accessibilityState,
+        busy: loading || (accessibilityState?.busy ?? false),
+      }}
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.base,

@@ -23,6 +23,25 @@ describe('Button', () => {
     expect(button).toBeDisabled()
   })
 
+  it('reports not busy once loading ends, so Android drops the busy state', async () => {
+    const view = await render(<Button title="Dial in" loading />)
+    await view.rerender(
+      <Button title="Dial in" accessibilityState={{ selected: true }} />,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Dial in' }).props.accessibilityState,
+    ).toMatchObject({ selected: true, busy: false })
+  })
+
+  it("keeps a caller's own busy state", async () => {
+    await render(
+      <Button title="Trying again" accessibilityState={{ busy: true }} />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Trying again' })).toBeBusy()
+  })
+
   it('names a Back button by its title alone, not its glyph', async () => {
     await render(<BackButton title="Back" onPress={() => {}} />)
 
