@@ -1,13 +1,13 @@
 import type { BrewingMethod } from '@coffee-companion/api/lib/dialed-in-brew'
 import type { BrewMethod, BrewRecipe, BrewRow } from '../coffees/types'
 
-export const BREWING_METHOD = {
+export const BREWING_METHOD: Record<BrewMethod, BrewingMethod> = {
   Espresso: 'espresso',
   'Pour Over': 'pourover',
   AeroPress: 'aeropress',
   'French Press': 'frenchpress',
   'Cold Brew': 'coldBrew',
-} as const satisfies Record<BrewMethod, BrewingMethod>
+}
 
 export type DialedInRow = BrewRow & {
   coffeeId: string
