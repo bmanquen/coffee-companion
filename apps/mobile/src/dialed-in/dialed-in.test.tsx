@@ -14,7 +14,11 @@ import {
   LABEL_FILTER_COFFEE,
   NO_MATCHING_BREWS,
 } from '../brew-filters/copy'
-import { BREW_ROW_TEST_ID_PREFIX, COFFEE_DETAIL_TEST_ID } from '../coffees/copy'
+import {
+  BREW_ROW_TEST_ID_PREFIX,
+  COFFEE_DETAIL_TEST_ID,
+  ERROR_LOAD_COFFEES,
+} from '../coffees/copy'
 import { idleCoffeesApi } from '../coffees/types'
 import {
   LABEL_COFFEE,
@@ -23,6 +27,7 @@ import {
   SHOT_FORM_TEST_ID,
   SHOT_LIST_TEST_ID,
   SHOT_ROW_TEST_ID_PREFIX,
+  TRY_AGAIN,
 } from '../espresso/copy'
 import { COLD_BREW, LABEL_BREW_METHOD } from '../method-brew/copy'
 import { selectOptionTestId, selectTriggerTestId } from '../ui/fields'
@@ -381,6 +386,26 @@ describe('Dialed-in Brews', () => {
     expect(
       await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`),
     ).toBeTruthy()
+  })
+
+  it("says so when the Coffee options fail to load, and Try again loads them", async () => {
+    const server = fakeServer(['shot-a'])
+    const loadIds = server.brewCoffeeIds
+    let calls = 0
+    server.brewCoffeeIds = (method) => {
+      calls += 1
+      return calls === 1 ? Promise.reject(new Error('offline')) : loadIds(method)
+    }
+    await renderHome(server)
+
+    expect(await screen.findByText(ERROR_LOAD_COFFEES)).toBeTruthy()
+    await fireEvent.press(screen.getByText(TRY_AGAIN))
+
+    await waitFor(() => expect(screen.queryByText(ERROR_LOAD_COFFEES)).toBeNull())
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(LABEL_FILTER_COFFEE)),
+    )
+    expect(await screen.findByTestId(selectOptionTestId(GUJI))).toBeTruthy()
   })
 
   it('marks a Shot from the Brews tab, replacing the Coffee and device’s current one', async () => {

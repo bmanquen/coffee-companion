@@ -16,6 +16,8 @@ appId: dev.offbyonelabs.coffeecompanion
       childOf:
         id: shot-list
     timeout: 30000
+- assertVisible: "Filter by Coffee"
+- assertVisible: "Dialed-in only"
 - tapOn:
     id: filter-dialed-in-only
 - extendedWaitUntil:
@@ -126,6 +128,7 @@ appId: dev.offbyonelabs.coffeecompanion
     visible: "No brews match these filters."
     timeout: 30000
 - takeScreenshot: dialed-in-06-no-match
+- assertVisible: "Clear filters"
 - tapOn:
     id: clear-filters
 - extendedWaitUntil:

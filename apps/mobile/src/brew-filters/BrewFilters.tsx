@@ -3,8 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useCoffees } from '../coffees/CoffeeList'
+import { ERROR_LOAD_COFFEES } from '../coffees/copy'
+import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
-import { SelectField } from '../ui/fields'
+import { ErrorBanner, SelectField } from '../ui/fields'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
@@ -55,33 +57,52 @@ export function BrewFilterBar({
       .sort((a, b) => a.label.localeCompare(b.label))
     return [{ id: ALL_COFFEES_OPTION_ID, name: ALL_COFFEES }, ...brewedCoffees]
   }, [brewed.data, library.data])
+  const failed = [brewed, library].filter((query) => query.isError)
+  const retrying = failed.some((query) => query.isFetching)
 
   return (
-    <View style={styles.bar}>
-      <View style={styles.coffee}>
-        <SelectField
-          label={LABEL_FILTER_COFFEE}
-          value={filters.coffeeId ?? ALL_COFFEES_OPTION_ID}
-          options={options}
-          placeholder={ALL_COFFEES}
-          onChange={(id) =>
-            onChange({
-              ...filters,
-              coffeeId: id === ALL_COFFEES_OPTION_ID ? null : id,
-            })
+    <View style={styles.filters}>
+      {failed.length > 0 ? (
+        <View style={styles.retry}>
+          <ErrorBanner message={ERROR_LOAD_COFFEES} />
+          <Button
+            title={retrying ? TRYING_AGAIN : TRY_AGAIN}
+            variant="outline"
+            size="sm"
+            accessibilityState={{ disabled: retrying }}
+            disabled={retrying}
+            onPress={() => {
+              for (const query of failed) void query.refetch()
+            }}
+          />
+        </View>
+      ) : null}
+      <View style={styles.bar}>
+        <View style={styles.coffee}>
+          <SelectField
+            label={LABEL_FILTER_COFFEE}
+            value={filters.coffeeId ?? ALL_COFFEES_OPTION_ID}
+            options={options}
+            placeholder={ALL_COFFEES}
+            onChange={(id) =>
+              onChange({
+                ...filters,
+                coffeeId: id === ALL_COFFEES_OPTION_ID ? null : id,
+              })
+            }
+          />
+        </View>
+        <Button
+          testID={DIALED_IN_ONLY_TEST_ID}
+          title={DIALED_IN_ONLY}
+          variant={filters.dialedInOnly ? 'default' : 'outline'}
+          accessibilityState={{ selected: filters.dialedInOnly }}
+          style={filters.dialedInOnly ? styles.toggleOn : undefined}
+          onPress={() =>
+            onChange({ ...filters, dialedInOnly: !filters.dialedInOnly })
           }
         />
       </View>
-      <Button
-        testID={DIALED_IN_ONLY_TEST_ID}
-        title={DIALED_IN_ONLY}
-        variant={filters.dialedInOnly ? 'default' : 'outline'}
-        accessibilityState={{ selected: filters.dialedInOnly }}
-        style={filters.dialedInOnly ? styles.toggleOn : undefined}
-        onPress={() =>
-          onChange({ ...filters, dialedInOnly: !filters.dialedInOnly })
-        }
-      />
     </View>
   )
 }
@@ -102,12 +123,9 @@ export function NoMatchingBrews({ onClear }: { onClear: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: theme.space(3),
-    paddingHorizontal: theme.space(4),
-  },
+  filters: { gap: theme.space(2), paddingHorizontal: theme.space(4) },
+  retry: { alignItems: 'flex-start', gap: theme.space(2) },
+  bar: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.space(3) },
   coffee: { flex: 1 },
   toggleOn: { borderWidth: 1, borderColor: theme.colors.primary },
   empty: { alignItems: 'flex-start', gap: theme.space(2) },
