@@ -340,7 +340,9 @@ describe('Restore account', () => {
   })
 
   it('stays on the restore screen when a restore fails', async () => {
-    const onRefreshSession = jest.fn()
+    const onRefreshSession = jest.fn(() => {
+      throw new Error('The session still reads the account as deleted')
+    })
     await renderApp(
       pending(
         fakeAccount(FREE, {
@@ -353,8 +355,23 @@ describe('Restore account', () => {
     await fireEvent.press(await screen.findByTestId(RESTORE_TEST_ID))
 
     expect(await screen.findByText(ERROR_RESTORE_ACCOUNT)).toBeTruthy()
-    expect(onRefreshSession).not.toHaveBeenCalled()
     expect(screen.getByTestId(RESTORE_TEST_ID)).toBeEnabled()
+  })
+
+  it('treats a restore whose answer was lost as done once the session reads it live', async () => {
+    const onRefreshSession = jest.fn()
+    const account = fakeAccount(FREE, {
+      restore: jest.fn(() =>
+        Promise.reject(new Error('Network request failed')),
+      ),
+    })
+    await renderApp(pending(account, onRefreshSession))
+
+    await fireEvent.press(await screen.findByTestId(RESTORE_TEST_ID))
+
+    await waitFor(() => expect(onRefreshSession).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(ERROR_RESTORE_ACCOUNT)).toBeNull()
+    expect(account.restore).toHaveBeenCalledTimes(1)
   })
 
   it('reads the session again without restoring twice when the first read fails', async () => {

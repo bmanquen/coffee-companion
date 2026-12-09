@@ -39,7 +39,14 @@ export function RestoreAccount({
   const restore = useMutation({
     mutationFn: async () => {
       if (!restored) {
-        await api.restore()
+        try {
+          await api.restore()
+        } catch (restoreFailed) {
+          await onRestored().catch(() => {
+            throw restoreFailed
+          })
+          return
+        }
         setRestored(true)
       }
       await onRestored()
