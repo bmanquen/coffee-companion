@@ -30,7 +30,7 @@ appId: dev.offbyonelabs.coffeecompanion
     id: account-delete
 - extendedWaitUntil:
     visible:
-      text: "Your account data is kept for 30 days, then deleted. You can restore it during that time.*"
+      text: 'Your account data is kept for 30 days, then deleted\. You can restore it during that time\.( Your PostHog profile is deleted when those 30 days end\.)?'
     timeout: 10000
 - scrollUntilVisible:
     element:
@@ -51,7 +51,7 @@ appId: dev.offbyonelabs.coffeecompanion
       id: restore-account-screen
     timeout: 60000
 - assertVisible:
-    text: "Restore your account before .* to keep it.*"
+    text: 'Restore your account before [A-Z][a-z]+ [0-9]{1,2}, [0-9]{4} to keep it\. Your account data will be deleted on or after that day\.'
 - takeScreenshot: account-restore
 - tapOn:
     id: restore-account
