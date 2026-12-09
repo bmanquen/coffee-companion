@@ -68,6 +68,12 @@ function Toggle({
   coffeeName: string
 }) {
   const queryClient = useQueryClient()
+  const refreshMarked = () =>
+    Promise.all(
+      MARKED_QUERY_KEYS.map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key, userId] }),
+      ),
+    )
   const toggle = useMutation({
     mutationFn: () =>
       brew.isDialedIn
@@ -77,12 +83,10 @@ function Toggle({
             brewingDeviceId: brew.brewingDeviceId,
             brewId: brew.id,
           }),
-    onSettled: () =>
-      Promise.all(
-        MARKED_QUERY_KEYS.map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key, userId] }),
-        ),
-      ),
+    onSuccess: refreshMarked,
+    onError: () => {
+      void refreshMarked()
+    },
   })
   return (
     <View style={styles.toggle}>

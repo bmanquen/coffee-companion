@@ -441,6 +441,21 @@ describe('Dialed-in Brews', () => {
     expect(marked('shot-a', SHOT_LIST_TEST_ID)).toBe(true)
   })
 
+  it('says so when a mark fails without waiting for the lists to refetch', async () => {
+    const server = fakeServer()
+    await renderHome(server)
+    await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`)
+    jest
+      .mocked(server.dialedIn.set)
+      .mockImplementationOnce(() => Promise.reject(new Error('offline')))
+    server.espresso.listShots = () => new Promise(() => {})
+
+    await fireEvent.press(toggle('shot-b', SHOT_LIST_TEST_ID))
+
+    const row = screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}shot-b`)
+    expect(await within(row).findByText(ERROR_DIAL_IN)).toBeTruthy()
+  })
+
   it('shows the Dialed-in Shot for the chosen Coffee and device on Log Shot', async () => {
     const server = fakeServer()
     await renderHome(server, '/log-shot')

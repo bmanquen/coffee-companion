@@ -46,7 +46,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn: "Mark Kenya Nyeri as dialed in"
 - extendedWaitUntil:
     visible:
-      text: "Dialed in Kenya Nyeri.*"
+      text: "Dialed in Kenya Nyeri — clear"
     timeout: 30000
 - takeScreenshot: dialed-in-02-marked-on-coffee
 - tapOn:
@@ -71,7 +71,7 @@ appId: dev.offbyonelabs.coffeecompanion
       id: shot-list
     timeout: 30000
 - assertVisible:
-    text: "Dialed in Kenya Nyeri.*"
+    text: "Dialed in Kenya Nyeri — clear"
     childOf:
       id: shot-list
 - takeScreenshot: dialed-in-04-brews-tab
@@ -100,7 +100,7 @@ appId: dev.offbyonelabs.coffeecompanion
       id: shot-list
     timeout: 10000
 - tapOn: "Dialed-in"
-- tapOn: "Dialed in Kenya Nyeri.*"
+- tapOn: "Dialed in Kenya Nyeri — clear"
 - extendedWaitUntil:
     notVisible:
       text: "Kenya Nyeri.*"
