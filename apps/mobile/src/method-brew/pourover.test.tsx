@@ -7,12 +7,7 @@ import {
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import {
-  SignedInHome,
-  backSwipeEnabled,
-  openTab,
-  renderApp,
-} from '../test/render-app'
+import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import {
@@ -124,7 +119,7 @@ async function openPourOver(api: PourOverApi) {
       pourOver={api}
     />,
   )
-  await openTab('/')
+  await screen.findByTestId(LOG_SHOT_TEST_ID)
   await pick(LABEL_BREW_METHOD, 'pourover')
   await screen.findByTestId(`${POUR_OVER_ROW_TEST_ID_PREFIX}${BREW.id}`)
 }
