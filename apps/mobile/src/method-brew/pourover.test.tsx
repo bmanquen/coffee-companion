@@ -37,6 +37,7 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from '../ui/fields'
+import { NO_BREW_FILTERS } from '../brew-filters/types'
 import { idleDialedInApi } from '../dialed-in/types'
 import {
   LABEL_BREW_METHOD,
@@ -170,7 +171,11 @@ describe('Pour Over on the Brews tab', () => {
         'Hoffmann · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s',
       ),
     ).toBeTruthy()
-    expect(api.list).toHaveBeenCalledWith(0, expect.anything())
+    expect(api.list).toHaveBeenCalledWith(
+      0,
+      expect.anything(),
+      NO_BREW_FILTERS,
+    )
   })
 
   it('says what is missing and saves nothing', async () => {
@@ -530,6 +535,8 @@ describe('Pour Over list paging and refresh', () => {
             api={fakeApi({ list })}
             userId="user-ada"
             onLog={() => {}}
+            filters={NO_BREW_FILTERS}
+            onClearFilters={() => {}}
           />
         </QueryClientProvider>,
       )
@@ -566,6 +573,8 @@ describe('Pour Over list paging and refresh', () => {
             api={fakeApi({ list })}
             userId="user-ada"
             onLog={() => {}}
+            filters={NO_BREW_FILTERS}
+            onClearFilters={() => {}}
           />
         </QueryClientProvider>,
       )
@@ -620,6 +629,8 @@ describe('Pour Over list paging and refresh', () => {
             api={fakeApi({ list })}
             userId="user-ada"
             onLog={() => {}}
+            filters={NO_BREW_FILTERS}
+            onClearFilters={() => {}}
           />
         </QueryClientProvider>,
       )
@@ -645,7 +656,7 @@ describe('Pour Over list paging and refresh', () => {
 
   it('holds Log Brew while the list is refreshing', async () => {
     const client = appLikeClient()
-    const key = ['pour-over-brews', 'user-ada']
+    const key = ['pour-over-brews', 'user-ada', NO_BREW_FILTERS]
     // The list from before a save that may have gone through, now stale.
     // A second page exists, so Load more is offered.
     client.setQueryData(key, {
@@ -669,6 +680,8 @@ describe('Pour Over list paging and refresh', () => {
             api={fakeApi({ list })}
             userId="user-ada"
             onLog={() => {}}
+            filters={NO_BREW_FILTERS}
+            onClearFilters={() => {}}
           />
         </QueryClientProvider>,
       )
@@ -696,7 +709,7 @@ describe('Pour Over list paging and refresh', () => {
 
   it('refreshes the list after a save that may have gone through', async () => {
     const client = appLikeClient()
-    client.setQueryData(['pour-over-brews', 'user-ada'], {
+    client.setQueryData(['pour-over-brews', 'user-ada', NO_BREW_FILTERS], {
       pages: [{ items: [BREW], total: 1 }],
       pageParams: [0],
     })
@@ -734,7 +747,8 @@ describe('Pour Over list paging and refresh', () => {
 
       // Back must not show the list from before the save.
       expect(
-        client.getQueryState(['pour-over-brews', 'user-ada'])?.isInvalidated,
+        client.getQueryState(['pour-over-brews', 'user-ada', NO_BREW_FILTERS])
+          ?.isInvalidated,
       ).toBe(true)
     } finally {
       client.clear()

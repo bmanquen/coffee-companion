@@ -1,6 +1,7 @@
 import {
   REQUEST_TIMEOUT_MS,
   createLiveAeroPressApi,
+  createLiveBrewCoffeeIds,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
   createLiveDialedInApi,
@@ -792,69 +793,84 @@ describe('createLiveEquipmentApi', () => {
   })
 })
 
-describe('createLiveDialedInApi', () => {
+describe('brew filters on the live APIs', () => {
   const realFetch = global.fetch
   afterEach(() => {
     global.fetch = realFetch
   })
 
-  const dialed = (id: string, extra: Record<string, unknown>) => ({
-    id,
-    coffeeId: `coffee-of-${id}`,
-    coffee: { name: 'Huila', roaster: null },
-    brewingDeviceId: `device-of-${id}`,
-    brewingDevice: { name: `Device ${id}` },
-    createdAt: '2026-11-20T12:00:00.000Z',
-    sealed: false,
-    isDialedIn: true,
-    grindSetting: '20',
-    dose: '15',
-    ...extra,
+  function record() {
+    const urls: Array<URL> = []
+    global.fetch = jest.fn((url: RequestInfo | URL) => {
+      const parsed = new URL(String(url))
+      urls.push(parsed)
+      const paths = decodeURIComponent(
+        parsed.pathname.split('/api/trpc/')[1],
+      ).split(',')
+      const data = (path: string) =>
+        path.endsWith('.getCoffeeIds')
+          ? [`coffee-from-${path.split('.')[0]}`]
+          : { items: [], total: 0, nextCursor: null }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify(
+            paths.map((path) => ({ result: { data: { json: data(path) } } })),
+          ),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+      )
+    })
+    return urls
+  }
+  const inputOf = (url: URL | undefined) =>
+    JSON.parse(url?.searchParams.get('input') ?? '{}')[0]?.json
+
+  it('sends only the filters that are set', async () => {
+    const urls = record()
+
+    await createLiveColdBrewApi().list(20, undefined, {
+      coffeeId: 'coffee-huila',
+      dialedInOnly: true,
+    })
+    await createLiveColdBrewApi().list(0, undefined, {
+      coffeeId: null,
+      dialedInOnly: false,
+    })
+    await createLiveEspressoApi().listShots(null, undefined, {
+      coffeeId: null,
+      dialedInOnly: true,
+    })
+
+    expect(urls[0]?.pathname).toBe('/api/trpc/coldBrewBrew.getRecent')
+    expect(inputOf(urls[0])).toEqual({
+      limit: 20,
+      offset: 20,
+      coffeeId: 'coffee-huila',
+      dialedIn: true,
+    })
+    expect(inputOf(urls[1])).toEqual({ limit: 20, offset: 0 })
+    expect(urls[2]?.pathname).toBe('/api/trpc/espressoShot.getRecent')
+    expect(inputOf(urls[2])).toEqual({ limit: 20, dialedIn: true })
   })
 
-  it("lists every method's Dialed-in Brews with each method's output and time", async () => {
-    serve({
-      'espressoShot.getDialedIn': [
-        dialed('shot', {
-          coffee: { name: 'Guji', roaster: { name: 'Sey' } },
-          yield: '36',
-          time: 28,
-        }),
-      ],
-      'pouroverBrew.getDialedIn': [
-        dialed('pour', { water: '250', brewTime: 165, steepTime: 1 }),
-      ],
-      'aeropressBrew.getDialedIn': [],
-      'frenchpressBrew.getDialedIn': [
-        dialed('press', { water: '300', steepTime: 240, brewingDevice: null }),
-      ],
-      'coldBrewBrew.getDialedIn': [
-        dialed('cold', { water: '1000', steepTime: 1080 }),
-      ],
-    })
+  it("reads each method's Coffees from that method", async () => {
+    record()
+    const coffeeIds = createLiveBrewCoffeeIds()
 
-    const rows = await createLiveDialedInApi().list()
-
-    expect(
-      rows.map((row) => [
-        row.id,
-        row.method,
-        row.coffeeName,
-        row.deviceName,
-        row.output,
-        row.time,
-      ]),
-    ).toEqual([
-      ['shot', 'Espresso', 'Guji · Sey', 'Device shot', '36', 28],
-      ['pour', 'Pour Over', 'Huila', 'Device pour', '250', 165],
-      ['press', 'French Press', 'Huila', null, '300', 240],
-      ['cold', 'Cold Brew', 'Huila', 'Device cold', '1000', 1080],
+    expect(await coffeeIds('espresso')).toEqual(['coffee-from-espressoShot'])
+    expect(await coffeeIds('pourover')).toEqual(['coffee-from-pouroverBrew'])
+    expect(await coffeeIds('frenchpress')).toEqual([
+      'coffee-from-frenchpressBrew',
     ])
-    expect(rows[0]).toMatchObject({
-      coffeeId: 'coffee-of-shot',
-      brewingDeviceId: 'device-of-shot',
-      isDialedIn: true,
-    })
+    expect(await coffeeIds('aeropress')).toEqual(['coffee-from-aeropressBrew'])
+    expect(await coffeeIds('coldbrew')).toEqual(['coffee-from-coldBrewBrew'])
+  })
+})
+
+describe('createLiveDialedInApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
   })
 
   it("reads the reference's output from the server's output grams", async () => {

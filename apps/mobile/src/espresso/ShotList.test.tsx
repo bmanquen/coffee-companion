@@ -14,6 +14,8 @@ const emptyProps = {
   onEndReached: () => {},
   dialedIn: idleDialedInApi,
   userId: 'user-ada',
+  filtering: false,
+  onClearFilters: () => {},
 }
 
 const shot: ShotRow = {

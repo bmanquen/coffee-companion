@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server'
 import { db } from '../db'
 import {
   aeropressBrews,
+  coffees,
   coldBrewBrews,
   dialedInBrews,
   espressoShots,
@@ -241,8 +242,9 @@ export async function coffeeIdsWithDialedIn(
 export async function brewIdsForMethod(
   userId: string,
   brewingMethod: BrewingMethod,
+  executor: BrewTx | typeof db = db,
 ): Promise<Array<string>> {
-  const rows = await db.query.dialedInBrews.findMany({
+  const rows = await executor.query.dialedInBrews.findMany({
     where: { userId, brewingMethod },
     columns: { brewId: true },
   })
@@ -351,6 +353,21 @@ const brewTablesByMethod = {
   frenchpress: frenchpressBrews,
   coldBrew: coldBrewBrews,
 } as const
+
+export async function coffeeIdsBrewedWith(
+  userId: string,
+  brewingMethod: BrewingMethod,
+): Promise<Array<string>> {
+  const table = brewTablesByMethod[brewingMethod]
+  const rows = await db.execute<{ coffee_id: string }>(sql`
+    select distinct ${table.coffeeId} as coffee_id
+    from ${table}
+    inner join ${coffees}
+      on ${eq(coffees.id, table.coffeeId)} and ${eq(coffees.userId, userId)}
+    where ${eq(table.userId, userId)}
+  `)
+  return rows.rows.map((row) => row.coffee_id)
+}
 
 async function lockBrew(
   tx: BrewTx,

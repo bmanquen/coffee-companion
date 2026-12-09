@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native'
 import { apiErrorMessage, mayHaveCommitted } from '../api-error'
+import { BREW_COFFEE_IDS_QUERY_KEY } from '../brew-filters/copy'
 import {
   BACK,
   ERROR_SAVE_FAILED,
@@ -105,6 +106,9 @@ export function MethodBrewForm({
     mutationKey: [METHOD_BREW_SAVE_KEY],
     mutationFn: (input: MethodBrewCreate) => api.create(input),
     onSuccess: async () => {
+      void queryClient.invalidateQueries({
+        queryKey: [BREW_COFFEE_IDS_QUERY_KEY, userId],
+      })
       await queryClient.invalidateQueries({
         queryKey: [kind.queryKey, userId],
       })
@@ -113,6 +117,9 @@ export function MethodBrewForm({
     onError: (error) => {
       if (mayHaveCommitted(error)) {
         setUnsure(true)
+        void queryClient.invalidateQueries({
+          queryKey: [BREW_COFFEE_IDS_QUERY_KEY, userId],
+        })
         // Back must not show a list from before a brew that may be saved.
         void queryClient.invalidateQueries({
           queryKey: [kind.queryKey, userId],

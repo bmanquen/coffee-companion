@@ -200,6 +200,13 @@ export function uuidInput(message?: string) {
   )
 }
 
+export const recentBrewsInput = z.object({
+  limit: z.number().min(1).max(50),
+  offset: z.number().min(0),
+  coffeeId: uuidInput().optional(),
+  dialedIn: z.boolean().optional(),
+})
+
 // Espresso Shots
 export const insertEspressoShotSchema = createInsertSchema(espressoShots, {
   coffeeId: () => uuidInput('Select a coffee'),

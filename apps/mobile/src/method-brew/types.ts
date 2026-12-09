@@ -1,3 +1,4 @@
+import type { BrewFilters } from '../brew-filters/types'
 import type { NamedOption } from '../espresso/types'
 import type { BrewEnvironment } from './copy'
 
@@ -53,7 +54,11 @@ export type MethodBrewCatalog = {
 export type MethodBrewPage = { items: Array<MethodBrewRow>; total: number }
 
 export type MethodBrewApi = {
-  list: (offset: number, signal?: AbortSignal) => Promise<MethodBrewPage>
+  list: (
+    offset: number,
+    signal?: AbortSignal,
+    filters?: BrewFilters,
+  ) => Promise<MethodBrewPage>
   catalog: () => Promise<MethodBrewCatalog>
   latest: (coffeeId: string) => Promise<MethodBrewPrefill | null>
   addMethod: (name: string) => Promise<NamedOption>

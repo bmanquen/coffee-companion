@@ -4,6 +4,7 @@ import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
+import { NoMatchingBrews } from '../brew-filters/BrewFilters'
 import { DialedInToggle } from '../dialed-in/DialedInToggle'
 import {
   EMPTY_SHOTS,
@@ -38,6 +39,8 @@ export function ShotList({
   onEndReached,
   dialedIn,
   userId,
+  filtering,
+  onClearFilters,
 }: {
   shots: Array<ShotRow> | null
   canLog: boolean
@@ -51,6 +54,8 @@ export function ShotList({
   onEndReached: () => void
   dialedIn: DialedInApi
   userId: string
+  filtering: boolean
+  onClearFilters: () => void
 }) {
   const rows = shots ?? NO_SHOT_ROWS
   // A failed next page stays failed until Retry; scroll must not retry it.
@@ -90,7 +95,9 @@ export function ShotList({
           <View accessibilityLabel={LOADING_SHOTS}>
             <ActivityIndicator color={theme.colors.primary} />
           </View>
-        ) : failed && rows.length === 0 ? undefined : (
+        ) : failed && rows.length === 0 ? undefined : filtering ? (
+          <NoMatchingBrews onClear={onClearFilters} />
+        ) : (
           <Text variant="muted">{EMPTY_SHOTS}</Text>
         )
       }

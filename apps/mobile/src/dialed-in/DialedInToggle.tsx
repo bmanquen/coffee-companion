@@ -21,11 +21,9 @@ import { BREWING_METHOD } from './types'
 import type { BrewRow } from '../coffees/types'
 import type { DialedInApi } from './types'
 
-export const DIALED_IN_QUERY_KEY = 'dialed-in'
 export const DIALED_IN_REFERENCE_QUERY_KEY = 'dialed-in-reference'
 
 const MARKED_QUERY_KEYS = [
-  DIALED_IN_QUERY_KEY,
   DIALED_IN_REFERENCE_QUERY_KEY,
   COFFEES_QUERY_KEY,
   COFFEE_BREWS_QUERY_KEY,

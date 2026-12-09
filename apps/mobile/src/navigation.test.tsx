@@ -215,19 +215,21 @@ describe('navigation', () => {
   ])(
     'keeps Back working on a %s link whose load failed, even while retrying',
     async (_, link) => {
-      let calls = 0
       const failThenHang = () => {
-        calls += 1
-        return calls === 1
-          ? Promise.reject(new Error('offline'))
-          : new Promise<never>(() => {})
+        let calls = 0
+        return () => {
+          calls += 1
+          return calls === 1
+            ? Promise.reject(new Error('offline'))
+            : new Promise<never>(() => {})
+        }
       }
       await renderApp(
         <SignedInHome
           userId="user-ada"
           name="Ada Lovelace"
-          coffees={{ ...coffees, list: failThenHang }}
-          equipment={{ ...equipment, list: failThenHang }}
+          coffees={{ ...coffees, list: failThenHang() }}
+          equipment={{ ...equipment, list: failThenHang() }}
         />,
         { initialUrl: link },
       )

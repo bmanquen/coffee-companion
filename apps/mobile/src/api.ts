@@ -19,7 +19,8 @@ import type {
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
-import type { DialedInApi, DialedInRow } from './dialed-in/types'
+import type { BrewCoffeeIdsApi, BrewFilters } from './brew-filters/types'
+import type { DialedInApi } from './dialed-in/types'
 import type { EquipmentApi } from './equipment/types'
 import type {
   EspressoApi,
@@ -108,11 +109,13 @@ export function createLiveEspressoApi(): EspressoApi {
     async listShots(
       cursor?: ShotPage['nextCursor'],
       signal?: AbortSignal,
+      filters?: BrewFilters,
     ): Promise<ShotPage> {
       const page = await client.espressoShot.getRecent.query(
         {
           limit: ESPRESSO_SHOT_PAGE_SIZE,
           ...(cursor ? { cursor } : {}),
+          ...pageFilters(filters),
         },
         { signal },
       )
@@ -132,6 +135,13 @@ export function createLiveEspressoApi(): EspressoApi {
       const payload: ShotCreateInput = input
       await client.espressoShot.create.mutate(payload)
     },
+  }
+}
+
+function pageFilters(filters?: BrewFilters) {
+  return {
+    ...(filters?.coffeeId ? { coffeeId: filters.coffeeId } : {}),
+    ...(filters?.dialedInOnly ? { dialedIn: true } : {}),
   }
 }
 
@@ -226,9 +236,9 @@ function latestUnsealed(
 export function createLivePourOverApi(): MethodBrewApi {
   const client = createClient()
   return {
-    async list(offset, signal) {
+    async list(offset, signal, filters) {
       const page = await client.pouroverBrew.getRecent.query(
-        { limit: METHOD_BREW_PAGE_SIZE, offset },
+        { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },
       )
       return {
@@ -257,9 +267,9 @@ export function createLivePourOverApi(): MethodBrewApi {
 export function createLiveFrenchPressApi(): MethodBrewApi {
   const client = createClient()
   return {
-    async list(offset, signal) {
+    async list(offset, signal, filters) {
       const page = await client.frenchpressBrew.getRecent.query(
-        { limit: METHOD_BREW_PAGE_SIZE, offset },
+        { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },
       )
       return {
@@ -288,9 +298,9 @@ export function createLiveFrenchPressApi(): MethodBrewApi {
 export function createLiveAeroPressApi(): MethodBrewApi {
   const client = createClient()
   return {
-    async list(offset, signal) {
+    async list(offset, signal, filters) {
       const page = await client.aeropressBrew.getRecent.query(
-        { limit: METHOD_BREW_PAGE_SIZE, offset },
+        { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },
       )
       return {
@@ -325,9 +335,9 @@ export function createLiveAeroPressApi(): MethodBrewApi {
 export function createLiveColdBrewApi(): MethodBrewApi {
   const client = createClient()
   return {
-    async list(offset, signal) {
+    async list(offset, signal, filters) {
       const page = await client.coldBrewBrew.getRecent.query(
-        { limit: METHOD_BREW_PAGE_SIZE, offset },
+        { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },
       )
       return {
@@ -541,41 +551,7 @@ export function createLiveEquipmentApi(): EquipmentApi {
 
 export function createLiveDialedInApi(): DialedInApi {
   const client = createClient()
-  const toRow = (
-    brew: BrewRecord & {
-      coffeeId: string
-      coffee: Parameters<typeof coffeeOptionLabel>[0]
-      brewingDevice: { name: string } | null
-    },
-    method: BrewMethod,
-    output: string | null,
-    time: number | null,
-  ): DialedInRow => ({
-    ...toBrewRow(brew, method, output, time),
-    coffeeId: brew.coffeeId,
-    coffeeName: coffeeOptionLabel(brew.coffee),
-    deviceName: brew.brewingDevice?.name ?? null,
-  })
   return {
-    async list(signal) {
-      const [shots, pourOver, aeropress, frenchPress, coldBrew] =
-        await Promise.all([
-          client.espressoShot.getDialedIn.query(undefined, { signal }),
-          client.pouroverBrew.getDialedIn.query(undefined, { signal }),
-          client.aeropressBrew.getDialedIn.query(undefined, { signal }),
-          client.frenchpressBrew.getDialedIn.query(undefined, { signal }),
-          client.coldBrewBrew.getDialedIn.query(undefined, { signal }),
-        ])
-      return [
-        ...shots.map((b) => toRow(b, 'Espresso', b.yield, b.time)),
-        ...pourOver.map((b) => toRow(b, 'Pour Over', b.water, b.brewTime)),
-        ...aeropress.map((b) => toRow(b, 'AeroPress', b.water, b.steepTime)),
-        ...frenchPress.map((b) =>
-          toRow(b, 'French Press', b.water, b.steepTime),
-        ),
-        ...coldBrew.map((b) => toRow(b, 'Cold Brew', b.water, b.steepTime)),
-      ]
-    },
     async reference(key, signal) {
       const views = await client.dialedInBrew.get.query(key, { signal })
       const view = views.at(0)
@@ -596,5 +572,27 @@ export function createLiveDialedInApi(): DialedInApi {
     async unset(brewId) {
       await client.dialedInBrew.unset.mutate({ brewId })
     },
+  }
+}
+
+export function createLiveBrewCoffeeIds(): BrewCoffeeIdsApi {
+  const client = createClient()
+  return (method) => {
+    switch (method) {
+      case 'espresso':
+        return client.espressoShot.getCoffeeIds.query()
+      case 'pourover':
+        return client.pouroverBrew.getCoffeeIds.query()
+      case 'frenchpress':
+        return client.frenchpressBrew.getCoffeeIds.query()
+      case 'aeropress':
+        return client.aeropressBrew.getCoffeeIds.query()
+      case 'coldbrew':
+        return client.coldBrewBrew.getCoffeeIds.query()
+      default: {
+        const unknown: never = method
+        return Promise.reject(new Error(`Unknown brew method ${unknown}`))
+      }
+    }
   }
 }

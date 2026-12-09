@@ -1,6 +1,11 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { BrewFilterBar } from '../../../src/brew-filters/BrewFilters'
+import {
+  NO_BREW_FILTERS,
+  isFiltering,
+} from '../../../src/brew-filters/types'
 import { TRYING_AGAIN, TRY_AGAIN } from '../../../src/espresso/copy'
 import { ShotList } from '../../../src/espresso/ShotList'
 import { useSignedIn } from '../../../src/home/signed-in'
@@ -19,6 +24,7 @@ import type { MobileBrewMethod } from '../../../src/method-brew/copy'
 export default function BrewsTab() {
   const { userId, apis, brewApi, espresso } = useSignedIn()
   const [method, setMethod] = useState<MobileBrewMethod>('espresso')
+  const [brewFilters, setBrewFilters] = useState(NO_BREW_FILTERS)
   const brewKind = METHOD_BREW_KINDS.find((kind) => kind.id === method)
   const {
     catalog,
@@ -33,7 +39,12 @@ export default function BrewsTab() {
     clearSaveError,
     loadingMore,
     loadMoreError,
+    filters: shotFilters,
+    setFilters: setShotFilters,
   } = espresso
+  const filters = brewKind ? brewFilters : shotFilters
+  const setFilters = brewKind ? setBrewFilters : setShotFilters
+  const clearFilters = () => setFilters(NO_BREW_FILTERS)
 
   return (
     <View style={styles.tab}>
@@ -59,10 +70,21 @@ export default function BrewsTab() {
           placeholder={LABEL_BREW_METHOD}
           onChange={(id) => {
             const picked = BREW_METHODS.find((option) => option.id === id)
-            if (picked) setMethod(picked.id)
+            if (!picked || picked.id === method) return
+            setMethod(picked.id)
+            setBrewFilters(NO_BREW_FILTERS)
+            setShotFilters(NO_BREW_FILTERS)
           }}
         />
       </View>
+      <BrewFilterBar
+        method={method}
+        filters={filters}
+        onChange={setFilters}
+        coffeeIds={apis.brewCoffeeIds}
+        coffees={apis.coffees}
+        userId={userId}
+      />
       {brewKind ? (
         <MethodBrewList
           kind={brewKind}
@@ -70,6 +92,8 @@ export default function BrewsTab() {
           dialedIn={apis.dialedIn}
           userId={userId}
           onLog={() => router.push(`/log-brew/${brewKind.id}`)}
+          filters={brewFilters}
+          onClearFilters={clearFilters}
         />
       ) : (
         <ShotList
@@ -84,6 +108,8 @@ export default function BrewsTab() {
           failed={loadError != null}
           dialedIn={apis.dialedIn}
           userId={userId}
+          filtering={isFiltering(shotFilters)}
+          onClearFilters={clearFilters}
           onEndReached={loadMore}
           onLogShot={() => {
             if (!catalog) return

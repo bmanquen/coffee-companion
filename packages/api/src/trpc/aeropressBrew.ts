@@ -1,12 +1,13 @@
-import { and, count, eq } from 'drizzle-orm'
+import { and, count, eq, inArray } from 'drizzle-orm'
 import { TRPCError } from '@trpc/server'
 import z from 'zod'
 import { db } from '../db'
 import { aeropressBrews, coffees } from '../db/schema'
-import { insertAeropressBrewSchema } from '../db/zod'
+import { insertAeropressBrewSchema, recentBrewsInput } from '../db/zod'
 import { AEROPRESS_DEVICE_TYPE, isAeropressDevice } from '../lib/aeropress'
 import {
   brewIdsForMethod,
+  coffeeIdsBrewedWith,
   sealBrewPageWithDialedIn,
   sealBrewWithDialedIn,
   sealBrewsWithDialedIn,
@@ -60,43 +61,59 @@ export const aeropressBrewRouter = createTRPCRouter({
     ),
   ),
 
-  getRecent: authedProcedure
-    .input(
-      z.object({ limit: z.number().min(1).max(50), offset: z.number().min(0) }),
-    )
-    .query(({ ctx, input }) =>
-      sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
-        // One snapshot, so an edit between the two reads cannot leave the
-        // total out of step with the page.
-        db.transaction(
-          async (tx) => {
-            const items = await tx.query.aeropressBrews.findMany({
-              where: {
-                userId: ctx.session.user.id,
-                ...onOwnCoffee(ctx.session.user.id),
-              },
-              orderBy: { createdAt: 'desc' },
-              with: withRelations(ctx.session.user.id),
-              limit: input.limit,
-              offset: input.offset,
-            })
-            const [{ total }] = await tx
-              .select({ total: count() })
-              .from(aeropressBrews)
-              .innerJoin(
-                coffees,
-                and(
-                  eq(coffees.id, aeropressBrews.coffeeId),
-                  eq(coffees.userId, ctx.session.user.id),
-                ),
-              )
-              .where(eq(aeropressBrews.userId, ctx.session.user.id))
-            return { items, total }
-          },
-          { isolationLevel: 'repeatable read', accessMode: 'read only' },
-        ),
+  getRecent: authedProcedure.input(recentBrewsInput).query(({ ctx, input }) =>
+    sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
+      // One snapshot, so an edit between the reads cannot leave the
+      // total out of step with the page.
+      db.transaction(
+        async (tx) => {
+          const userId = ctx.session.user.id
+          const dialedInIds = input.dialedIn
+            ? await brewIdsForMethod(userId, 'aeropress', tx)
+            : null
+          if (dialedInIds?.length === 0) return { items: [], total: 0 }
+          const items = await tx.query.aeropressBrews.findMany({
+            where: {
+              userId,
+              ...onOwnCoffee(userId),
+              ...(input.coffeeId ? { coffeeId: input.coffeeId } : {}),
+              ...(dialedInIds ? { id: { in: dialedInIds } } : {}),
+            },
+            orderBy: { createdAt: 'desc' },
+            with: withRelations(userId),
+            limit: input.limit,
+            offset: input.offset,
+          })
+          const [{ total }] = await tx
+            .select({ total: count() })
+            .from(aeropressBrews)
+            .innerJoin(
+              coffees,
+              and(
+                eq(coffees.id, aeropressBrews.coffeeId),
+                eq(coffees.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                eq(aeropressBrews.userId, userId),
+                input.coffeeId
+                  ? eq(aeropressBrews.coffeeId, input.coffeeId)
+                  : undefined,
+                dialedInIds ? inArray(aeropressBrews.id, dialedInIds) : undefined,
+              ),
+            )
+          return { items, total }
+        },
+        { isolationLevel: 'repeatable read', accessMode: 'read only' },
       ),
     ),
+  ),
+
+  // The Coffees this method was brewed with, Sealed Brews included.
+  getCoffeeIds: authedProcedure.query(({ ctx }) =>
+    coffeeIdsBrewedWith(ctx.session.user.id, 'aeropress'),
+  ),
 
   // Dialed-in brews, most recent first. An optional limit caps the result;
   // omitting it returns every one. A Sealed one is blanked, not dropped.

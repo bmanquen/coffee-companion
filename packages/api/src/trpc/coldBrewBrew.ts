@@ -1,12 +1,13 @@
-import { and, count, eq } from 'drizzle-orm'
+import { and, count, eq, inArray } from 'drizzle-orm'
 import { TRPCError } from '@trpc/server'
 import z from 'zod'
 import { db } from '../db'
 import { coffees, coldBrewBrews } from '../db/schema'
-import { insertColdBrewBrewSchema } from '../db/zod'
+import { insertColdBrewBrewSchema, recentBrewsInput } from '../db/zod'
 import { COLD_BREW_DEVICE_TYPE, isColdBrewDevice } from '../lib/cold-brew'
 import {
   brewIdsForMethod,
+  coffeeIdsBrewedWith,
   sealBrewPageWithDialedIn,
   sealBrewWithDialedIn,
   sealBrewsWithDialedIn,
@@ -60,43 +61,59 @@ export const coldBrewBrewRouter = createTRPCRouter({
     ),
   ),
 
-  getRecent: authedProcedure
-    .input(
-      z.object({ limit: z.number().min(1).max(50), offset: z.number().min(0) }),
-    )
-    .query(({ ctx, input }) =>
-      sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
-        // One snapshot, so an edit between the two reads cannot leave the
-        // total out of step with the page.
-        db.transaction(
-          async (tx) => {
-            const items = await tx.query.coldBrewBrews.findMany({
-              where: {
-                userId: ctx.session.user.id,
-                ...onOwnCoffee(ctx.session.user.id),
-              },
-              orderBy: { createdAt: 'desc' },
-              with: withRelations(ctx.session.user.id),
-              limit: input.limit,
-              offset: input.offset,
-            })
-            const [{ total }] = await tx
-              .select({ total: count() })
-              .from(coldBrewBrews)
-              .innerJoin(
-                coffees,
-                and(
-                  eq(coffees.id, coldBrewBrews.coffeeId),
-                  eq(coffees.userId, ctx.session.user.id),
-                ),
-              )
-              .where(eq(coldBrewBrews.userId, ctx.session.user.id))
-            return { items, total }
-          },
-          { isolationLevel: 'repeatable read', accessMode: 'read only' },
-        ),
+  getRecent: authedProcedure.input(recentBrewsInput).query(({ ctx, input }) =>
+    sealBrewPageWithDialedIn(ctx.session.user.id, ctx.shelf, () =>
+      // One snapshot, so an edit between the reads cannot leave the
+      // total out of step with the page.
+      db.transaction(
+        async (tx) => {
+          const userId = ctx.session.user.id
+          const dialedInIds = input.dialedIn
+            ? await brewIdsForMethod(userId, 'coldBrew', tx)
+            : null
+          if (dialedInIds?.length === 0) return { items: [], total: 0 }
+          const items = await tx.query.coldBrewBrews.findMany({
+            where: {
+              userId,
+              ...onOwnCoffee(userId),
+              ...(input.coffeeId ? { coffeeId: input.coffeeId } : {}),
+              ...(dialedInIds ? { id: { in: dialedInIds } } : {}),
+            },
+            orderBy: { createdAt: 'desc' },
+            with: withRelations(userId),
+            limit: input.limit,
+            offset: input.offset,
+          })
+          const [{ total }] = await tx
+            .select({ total: count() })
+            .from(coldBrewBrews)
+            .innerJoin(
+              coffees,
+              and(
+                eq(coffees.id, coldBrewBrews.coffeeId),
+                eq(coffees.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                eq(coldBrewBrews.userId, userId),
+                input.coffeeId
+                  ? eq(coldBrewBrews.coffeeId, input.coffeeId)
+                  : undefined,
+                dialedInIds ? inArray(coldBrewBrews.id, dialedInIds) : undefined,
+              ),
+            )
+          return { items, total }
+        },
+        { isolationLevel: 'repeatable read', accessMode: 'read only' },
       ),
     ),
+  ),
+
+  // The Coffees this method was brewed with, Sealed Brews included.
+  getCoffeeIds: authedProcedure.query(({ ctx }) =>
+    coffeeIdsBrewedWith(ctx.session.user.id, 'coldBrew'),
+  ),
 
   getById: authedProcedure.input(z.uuid()).query(({ ctx, input }) =>
     sealBrewWithDialedIn(ctx.session.user.id, ctx.shelf, async () => {
