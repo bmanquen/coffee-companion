@@ -15,10 +15,7 @@ describe('resolveApiBaseUrl', () => {
       }),
     ).toBe('http://10.0.2.2:3000/api')
     expect(
-      resolveApiBaseUrl('http://127.0.0.1:3000', {
-        os: 'android',
-        isDev: true,
-      }),
+      resolveApiBaseUrl('http://127.0.0.1:3000', { os: 'android', isDev: true }),
     ).toBe('http://127.0.0.1:3000')
   })
 
@@ -62,10 +59,7 @@ describe('resolveApiBaseUrl', () => {
       resolveApiBaseUrl('http://localhost:3000', { os: 'ios', isDev: true }),
     ).toBe('http://localhost:3000')
     expect(
-      resolveApiBaseUrl('http://localhost:3000', {
-        os: 'android',
-        isDev: false,
-      }),
+      resolveApiBaseUrl('http://localhost:3000', { os: 'android', isDev: false }),
     ).toBe('http://localhost:3000')
     expect(
       resolveApiBaseUrl('https://api.example.com:443/v1', {

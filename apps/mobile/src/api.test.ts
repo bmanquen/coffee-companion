@@ -326,9 +326,7 @@ describe('createLiveFrenchPressApi', () => {
       ],
     })
 
-    await expect(
-      createLiveFrenchPressApi().latest('coffee-a'),
-    ).resolves.toEqual({
+    await expect(createLiveFrenchPressApi().latest('coffee-a')).resolves.toEqual({
       methodId: 'method-press',
       grinderId: 'grinder-press',
       brewingDeviceId: 'device-press',
@@ -582,9 +580,7 @@ describe('createLiveColdBrewApi', () => {
     })
     // getAll is newest first. AeroPress history must not be read.
     serve({
-      'aeropressBrew.getAll': [
-        { ...brew('aero', 'coffee-a', false), methodId: 'm' },
-      ],
+      'aeropressBrew.getAll': [{ ...brew('aero', 'coffee-a', false), methodId: 'm' }],
       'coldBrewBrew.getAll': [
         brew('sealed', 'coffee-a', true),
         brew('cold', 'coffee-a', false),
@@ -711,12 +707,7 @@ describe('createLiveEquipmentApi', () => {
 
     await api.save({ kind: 'grinder', name: 'Zero', brand: 'Niche' })
     await api.save({ kind: 'grinder', id: 'g-1', name: 'Ode', brand: 'Fellow' })
-    await api.save({
-      kind: 'device',
-      name: 'V60',
-      brand: 'Hario',
-      typeId: 't-1',
-    })
+    await api.save({ kind: 'device', name: 'V60', brand: 'Hario', typeId: 't-1' })
     await api.save({
       kind: 'device',
       id: 'd-1',
@@ -725,35 +716,30 @@ describe('createLiveEquipmentApi', () => {
       typeId: 't-1',
     })
 
-    expect(calls.map(({ url, body }) => [new URL(url).pathname, body])).toEqual(
+    expect(
+      calls.map(({ url, body }) => [new URL(url).pathname, body]),
+    ).toEqual([
       [
-        [
-          '/api/trpc/grinder.create',
-          { 0: { json: { name: 'Zero', brand: 'Niche' } } },
-        ],
-        [
-          '/api/trpc/grinder.update',
-          { 0: { json: { id: 'g-1', name: 'Ode', brand: 'Fellow' } } },
-        ],
-        [
-          '/api/trpc/brewingDevice.create',
-          { 0: { json: { name: 'V60', brand: 'Hario', typeId: 't-1' } } },
-        ],
-        [
-          '/api/trpc/brewingDevice.update',
-          {
-            0: {
-              json: {
-                id: 'd-1',
-                name: 'V60 02',
-                brand: 'Hario',
-                typeId: 't-1',
-              },
-            },
-          },
-        ],
+        '/api/trpc/grinder.create',
+        { 0: { json: { name: 'Zero', brand: 'Niche' } } },
       ],
-    )
+      [
+        '/api/trpc/grinder.update',
+        { 0: { json: { id: 'g-1', name: 'Ode', brand: 'Fellow' } } },
+      ],
+      [
+        '/api/trpc/brewingDevice.create',
+        { 0: { json: { name: 'V60', brand: 'Hario', typeId: 't-1' } } },
+      ],
+      [
+        '/api/trpc/brewingDevice.update',
+        {
+          0: {
+            json: { id: 'd-1', name: 'V60 02', brand: 'Hario', typeId: 't-1' },
+          },
+        },
+      ],
+    ])
   })
 
   it('counts and deletes on the endpoint of the kind asked for', async () => {
@@ -775,9 +761,7 @@ describe('createLiveEquipmentApi', () => {
 
   it('adds a device type and reads the types back', async () => {
     serve({
-      'brewingDeviceType.list': [
-        { id: 't-1', name: 'Pour Over', userId: null },
-      ],
+      'brewingDeviceType.list': [{ id: 't-1', name: 'Pour Over', userId: null }],
     })
     expect(await createLiveEquipmentApi().deviceTypes()).toEqual([
       { id: 't-1', name: 'Pour Over' },
