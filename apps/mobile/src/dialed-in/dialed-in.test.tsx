@@ -132,8 +132,6 @@ const COFFEE: CoffeeRow = {
   isDialedIn: true,
 }
 
-// The server's marks: one Brew per Coffee, method and device, so a new mark
-// replaces the one before it. Every feed reads them, as the server's do.
 function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
   const marks = new Map<string, string>()
   const keyOf = (brew: Brew) =>
