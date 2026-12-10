@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-table'
 import { Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { brewMatchesSearch } from '@coffee-companion/brew-display'
 import {
   brewLogRowClass,
   renderBrewDetails,
@@ -35,7 +36,6 @@ import { Input } from '@/components/ui/input'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useTRPC } from '@/integrations/trpc/react'
-import { brewMatchesSearch } from '@/lib/search'
 import { formatBrewRatio, formatBrewSeconds } from '@/lib/brew'
 import type { PouroverBrewWithRelations } from '@/types'
 import type { CellContext, SortingState } from '@tanstack/react-table'

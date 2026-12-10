@@ -1,3 +1,4 @@
+import { ESPRESSO_SHOT_Q_MAX } from '@coffee-companion/api/lib/espresso'
 import {
   REQUEST_TIMEOUT_MS,
   createLiveAeroPressApi,
@@ -10,6 +11,7 @@ import {
   createLiveFrenchPressApi,
   createLivePourOverApi,
 } from './api'
+import type { BrewFilters } from './brew-filters/types'
 
 jest.unmock('@trpc/client')
 jest.mock('superjson', () => ({
@@ -831,14 +833,17 @@ describe('brew filters on the live APIs', () => {
     await createLiveColdBrewApi().list(20, undefined, {
       coffeeId: 'coffee-huila',
       dialedInOnly: true,
+      search: '',
     })
     await createLiveColdBrewApi().list(0, undefined, {
       coffeeId: null,
       dialedInOnly: false,
+      search: '   ',
     })
     await createLiveEspressoApi().listShots(null, undefined, {
       coffeeId: null,
       dialedInOnly: true,
+      search: '',
     })
 
     expect(urls[0]?.pathname).toBe('/api/trpc/coldBrewBrew.getRecent')
@@ -851,6 +856,98 @@ describe('brew filters on the live APIs', () => {
     expect(inputOf(urls[1])).toEqual({ limit: 20, offset: 0 })
     expect(urls[2]?.pathname).toBe('/api/trpc/espressoShot.getRecent')
     expect(inputOf(urls[2])).toEqual({ limit: 20, dialedIn: true })
+  })
+
+  it('sends a Shot search as q, trimmed and cut to what the server takes', async () => {
+    const urls = record()
+
+    await createLiveEspressoApi().listShots(null, undefined, {
+      coffeeId: 'coffee-guji',
+      dialedInOnly: false,
+      search: `  ${'x'.repeat(ESPRESSO_SHOT_Q_MAX + 5)}  `,
+    })
+
+    expect(inputOf(urls[0])).toEqual({
+      limit: 20,
+      coffeeId: 'coffee-guji',
+      q: 'x'.repeat(ESPRESSO_SHOT_Q_MAX),
+    })
+  })
+
+  it("searches a method's Brews on what web searches, never on what a Sealed one withholds", async () => {
+    const urls: Array<URL> = []
+    const brew = (id: string, extra: Record<string, unknown>) => ({
+      id,
+      coffeeId: 'coffee-huila',
+      coffee: { name: 'Huila', roaster: null },
+      method: null,
+      brewingDeviceId: 'toddy',
+      grindSetting: null,
+      dose: null,
+      water: null,
+      steepTime: null,
+      notes: null,
+      grinder: null,
+      brewingDevice: null,
+      sealed: false,
+      isDialedIn: false,
+      ...extra,
+    })
+    const all = [
+      brew('by-notes', { notes: 'Bright and jammy' }),
+      brew('by-grinder', { grinder: { name: 'Comandante' } }),
+      brew('by-device', { brewingDevice: { name: 'Toddy Pro' } }),
+      brew('by-time', { steepTime: 1080, dose: '100', water: '1000' }),
+      brew('other-coffee', {
+        coffeeId: 'coffee-guji',
+        coffee: { name: 'Guji', roaster: null },
+        notes: 'jammy too',
+        isDialedIn: true,
+      }),
+      brew('sealed', {
+        coffeeId: 'coffee-lintong',
+        coffee: { name: 'Lintong', roaster: null },
+        sealed: true,
+      }),
+    ]
+    global.fetch = jest.fn((url: RequestInfo | URL) => {
+      urls.push(new URL(String(url)))
+      return Promise.resolve(
+        new Response(JSON.stringify([{ result: { data: { json: all } } }]), {
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    })
+    const api = createLiveColdBrewApi()
+    const search = async (filters: Partial<BrewFilters>) =>
+      (
+        await api.list(0, undefined, {
+          coffeeId: null,
+          dialedInOnly: false,
+          search: '',
+          ...filters,
+        })
+      ).items.map((item) => item.id)
+
+    expect(await search({ search: 'JAMMY' })).toEqual([
+      'by-notes',
+      'other-coffee',
+    ])
+    expect(await search({ search: 'comandante' })).toEqual(['by-grinder'])
+    expect(await search({ search: 'toddy pro' })).toEqual(['by-device'])
+    expect(await search({ search: '18h' })).toEqual(['by-time'])
+    expect(await search({ search: '1:10' })).toEqual(['by-time'])
+    expect(await search({ search: 'jammy', coffeeId: 'coffee-huila' })).toEqual(
+      ['by-notes'],
+    )
+    expect(await search({ search: 'jammy', dialedInOnly: true })).toEqual([
+      'other-coffee',
+    ])
+    expect(await search({ search: 'lintong' })).toEqual(['sealed'])
+    expect(await search({ search: 'null' })).toEqual([])
+    expect(urls.map((url) => url.pathname)).toEqual(
+      Array(urls.length).fill('/api/trpc/coldBrewBrew.getAll'),
+    )
   })
 
   it("reads each method's Coffees from that method", async () => {

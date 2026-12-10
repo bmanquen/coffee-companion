@@ -70,6 +70,7 @@ export function ShotList({
       testID={SHOT_LIST_TEST_ID}
       style={styles.list}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
       data={rows}
       extraData={`${loading}:${failed}:${loadingMore}:${loadMoreError ?? ''}:${rows.length}:${hasMore}:${refreshing}`}
       initialNumToRender={ESPRESSO_SHOT_PAGE_SIZE}

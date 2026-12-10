@@ -1,7 +1,8 @@
 import { router } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { BrewFilterBar } from '../../../src/brew-filters/BrewFilters'
+import { BREW_SEARCH_DEBOUNCE_MS } from '../../../src/brew-filters/copy'
 import { NO_BREW_FILTERS, isFiltering } from '../../../src/brew-filters/types'
 import { TAB_ESPRESSO } from '../../../src/coffees/copy'
 import { TRYING_AGAIN, TRY_AGAIN } from '../../../src/espresso/copy'
@@ -27,6 +28,7 @@ export default function BrewsTab() {
   const { userId, apis, brewApi, espresso } = useSignedIn()
   const [method, setMethod] = useState<MobileBrewMethod>('espresso')
   const [brewFilters, setBrewFilters] = useState(NO_BREW_FILTERS)
+  const [search, setSearch] = useState('')
   const brewKind = METHOD_BREW_KINDS.find((kind) => kind.id === method)
   const {
     catalog,
@@ -46,7 +48,21 @@ export default function BrewsTab() {
   } = espresso
   const filters = brewKind ? brewFilters : shotFilters
   const setFilters = brewKind ? setBrewFilters : setShotFilters
-  const clearFilters = () => setFilters(NO_BREW_FILTERS)
+  const clearFilters = () => {
+    setSearch('')
+    setFilters(NO_BREW_FILTERS)
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        setFilters((current) =>
+          current.search === search ? current : { ...current, search },
+        ),
+      BREW_SEARCH_DEBOUNCE_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [search, setFilters])
 
   return (
     <View style={styles.tab}>
@@ -82,6 +98,7 @@ export default function BrewsTab() {
             const picked = BREW_METHODS.find((option) => option.id === id)
             if (!picked || picked.id === method) return
             setMethod(picked.id)
+            setSearch('')
             setBrewFilters(NO_BREW_FILTERS)
             setShotFilters(NO_BREW_FILTERS)
           }}
@@ -91,6 +108,8 @@ export default function BrewsTab() {
         method={method}
         filters={filters}
         onChange={setFilters}
+        search={search}
+        onSearch={setSearch}
         coffeeIds={apis.brewCoffeeIds}
         coffees={apis.coffees}
         userId={userId}

@@ -1,0 +1,87 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      text: 'Guatemala Huehuetenango.*'
+      childOf:
+        id: shot-list
+    timeout: 30000
+- assertVisible:
+    id: brew-search
+- takeScreenshot: search-brews-01-all
+- tapOn:
+    id: brew-search
+- inputText: '21'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Guatemala Huehuetenango.*'
+      childOf:
+        id: shot-list
+    timeout: 30000
+- assertVisible:
+    text: 'Kenya Nyeri.*'
+    childOf:
+      id: shot-list
+- takeScreenshot: search-brews-02-by-grind
+- eraseText: 10
+- inputText: '26'
+- extendedWaitUntil:
+    visible: 'No brews match these filters.'
+    timeout: 30000
+- assertNotVisible:
+    text: 'Sumatra Lintong.*'
+    childOf:
+      id: shot-list
+- takeScreenshot: search-brews-03-sealed-grind-withheld
+- eraseText: 10
+- inputText: 'lintong'
+- extendedWaitUntil:
+    visible:
+      text: 'Sumatra Lintong.*'
+      childOf:
+        id: shot-list
+    timeout: 30000
+- assertVisible: 'Sealed — upgrade to Pro to reopen history.'
+- assertNotVisible:
+    text: 'Kenya Nyeri.*'
+    childOf:
+      id: shot-list
+- takeScreenshot: search-brews-04-sealed-by-coffee
+- tapOn:
+    id: filter-dialed-in-only
+- assertVisible:
+    text: 'Sumatra Lintong.*'
+    childOf:
+      id: shot-list
+- tapOn:
+    id: brew-search
+- eraseText: 10
+- inputText: 'kenya'
+- extendedWaitUntil:
+    visible: 'No brews match these filters.'
+    timeout: 30000
+- takeScreenshot: search-brews-05-with-dialed-in-only
+- tapOn:
+    id: clear-filters
+- extendedWaitUntil:
+    visible:
+      text: 'Guatemala Huehuetenango.*'
+      childOf:
+        id: shot-list
+    timeout: 30000
+- assertVisible:
+    text: 'Kenya Nyeri.*'
+    childOf:
+      id: shot-list
+- assertVisible: 'Search brews...'
+- takeScreenshot: search-brews-06-cleared
