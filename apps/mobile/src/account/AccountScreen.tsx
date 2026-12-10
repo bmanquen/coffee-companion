@@ -1,4 +1,5 @@
 import { planName } from '@coffee-companion/api/lib/plan'
+import { SymbolView } from 'expo-symbols'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
@@ -129,20 +130,29 @@ export function AccountScreen({
         )}
       </Card>
 
-      <ListRow
-        testID={ACCOUNT_EQUIPMENT_TEST_ID}
-        accessibilityHint={EQUIPMENT_HINT}
-        onPress={onOpenEquipment}
-        style={styles.row}
-      >
-        <Text style={styles.strong}>{EQUIPMENT_TITLE}</Text>
-        <Text variant="muted">{EQUIPMENT_HINT}</Text>
-      </ListRow>
+      <Card style={styles.linkCard}>
+        <ListRow
+          testID={ACCOUNT_EQUIPMENT_TEST_ID}
+          accessibilityHint={EQUIPMENT_HINT}
+          onPress={onOpenEquipment}
+          style={styles.row}
+        >
+          <View style={styles.rowText}>
+            <Text style={styles.strong}>{EQUIPMENT_TITLE}</Text>
+            <Text variant="muted">{EQUIPMENT_HINT}</Text>
+          </View>
+          <SymbolView
+            name={{ ios: 'chevron.right', android: 'chevron_right' }}
+            tintColor={theme.colors.mutedForeground}
+            size={16}
+          />
+        </ListRow>
+      </Card>
 
       <Button
         testID={SIGN_OUT_TEST_ID}
         title={SIGN_OUT}
-        variant="outline"
+        variant="destructiveOutline"
         accessibilityState={{ disabled: saving || deleting }}
         disabled={saving || deleting}
         onPress={onSignOut}
@@ -198,7 +208,8 @@ export function AccountScreen({
             <Button
               testID={ACCOUNT_DELETE_TEST_ID}
               title={DELETE_ACCOUNT}
-              variant="destructive"
+              variant="destructiveOutline"
+              style={styles.start}
               accessibilityState={{ disabled: saving || !plan.data }}
               disabled={saving || !plan.data}
               onPress={() => setConfirming(true)}
@@ -219,6 +230,16 @@ const styles = StyleSheet.create({
   },
   strong: { fontWeight: '600' },
   retry: { alignItems: 'flex-start', gap: theme.space(2) },
-  row: { borderTopWidth: 1, borderTopColor: theme.colors.border },
+  linkCard: { padding: 0, overflow: 'hidden' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space(3),
+    paddingHorizontal: theme.space(4),
+    paddingVertical: theme.space(4),
+    borderBottomWidth: 0,
+  },
+  rowText: { flex: 1, gap: theme.space(1) },
+  start: { alignSelf: 'flex-start' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space(2) },
 })

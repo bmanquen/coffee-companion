@@ -4220,7 +4220,7 @@ describe('sign-in-and-out flow', () => {
     )
     assert.match(
       yaml,
-      /id: welcome-heading\n- copyTextFrom:\n\s+id: welcome-heading\n- assertTrue: \$\{maestro\.copiedText == "Coffee Companion"\}/,
+      /id: welcome-heading\n- copyTextFrom:\n\s+id: welcome-heading\n- assertTrue: \$\{maestro\.copiedText == "Brews"\}/,
     )
     const signedOut = yaml.indexOf('takeScreenshot: signed-out\n')
     const signedOutAgain = yaml.indexOf('takeScreenshot: signed-out-again')

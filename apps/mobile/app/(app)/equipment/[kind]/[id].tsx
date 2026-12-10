@@ -65,7 +65,9 @@ export default function EditGear() {
         api={apis.equipment}
         userId={userId}
         open={open}
-        onDone={() => leave(() => router.dismissTo('/equipment'))}
+        onDone={() =>
+          leave(() => router.dismissTo(`/equipment?kind=${open.kind}`))
+        }
         onBack={() => router.back()}
         onSavingChange={setSaving}
       />

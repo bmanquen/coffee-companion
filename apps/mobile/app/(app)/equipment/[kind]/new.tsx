@@ -21,7 +21,7 @@ export default function NewGear() {
         api={apis.equipment}
         userId={userId}
         open={{ kind, gear: null }}
-        onDone={() => leave(() => router.dismissTo('/equipment'))}
+        onDone={() => leave(() => router.dismissTo(`/equipment?kind=${kind}`))}
         onBack={() => router.back()}
         onSavingChange={setSaving}
       />

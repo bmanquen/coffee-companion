@@ -2,10 +2,8 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { BrewFilterBar } from '../../../src/brew-filters/BrewFilters'
-import {
-  NO_BREW_FILTERS,
-  isFiltering,
-} from '../../../src/brew-filters/types'
+import { NO_BREW_FILTERS, isFiltering } from '../../../src/brew-filters/types'
+import { TAB_ESPRESSO } from '../../../src/coffees/copy'
 import { TRYING_AGAIN, TRY_AGAIN } from '../../../src/espresso/copy'
 import { ShotList } from '../../../src/espresso/ShotList'
 import { useSignedIn } from '../../../src/home/signed-in'
@@ -19,6 +17,10 @@ import { Button } from '../../../src/ui/button'
 import { SelectField } from '../../../src/ui/fields'
 import { Text } from '../../../src/ui/text'
 import { theme } from '../../../src/ui/theme'
+import {
+  WELCOME_HEADING_ROLE,
+  WELCOME_HEADING_TEST_ID,
+} from '../../../src/welcome'
 import type { MobileBrewMethod } from '../../../src/method-brew/copy'
 
 export default function BrewsTab() {
@@ -48,6 +50,14 @@ export default function BrewsTab() {
 
   return (
     <View style={styles.tab}>
+      <Text
+        accessibilityRole={WELCOME_HEADING_ROLE}
+        testID={WELCOME_HEADING_TEST_ID}
+        variant="title"
+        style={styles.title}
+      >
+        {TAB_ESPRESSO}
+      </Text>
       {loadError && !brewKind ? (
         <View style={styles.loadError}>
           <Text accessibilityRole="alert" variant="error">
@@ -126,6 +136,7 @@ const { space } = theme
 
 const styles = StyleSheet.create({
   tab: { flex: 1, gap: space(4) },
+  title: { paddingHorizontal: space(4) },
   method: { paddingHorizontal: space(4) },
   loadError: {
     alignItems: 'center',

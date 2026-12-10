@@ -9,7 +9,13 @@ type SymbolName = ComponentProps<typeof SymbolView>['name']
 const { colors, fontSize, radius, space } = theme
 
 type Variant =
-  'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link'
+  | 'default'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'destructive'
+  | 'destructiveOutline'
+  | 'link'
 
 // Web's shadcn Button variants. Heights are taller than web's h-8/9/10 so
 // every size meets the 44pt touch target except sm.
@@ -45,6 +51,7 @@ export function Button({
         styles.base,
         sizes[size],
         containers[variant],
+        pressed && styles.pressed,
         pressed && pressedStyles[variant],
         (disabled || loading) && styles.disabled,
         style,
@@ -88,6 +95,7 @@ const styles = StyleSheet.create({
     gap: space(2),
     borderRadius: radius.md,
   },
+  pressed: { transform: [{ scale: 0.97 }] },
   disabled: { opacity: 0.5 },
   back: { minHeight: 44, gap: space(1), paddingLeft: space(2) },
   label: { ...fontSize.base, fontWeight: '500' },
@@ -110,6 +118,11 @@ const containers = StyleSheet.create({
   },
   ghost: {},
   destructive: { backgroundColor: colors.destructive },
+  destructiveOutline: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
   link: { paddingHorizontal: 0 },
 })
 
@@ -120,6 +133,7 @@ const pressedStyles = StyleSheet.create({
   outline: { backgroundColor: colors.accent },
   ghost: { backgroundColor: colors.accent },
   destructive: { opacity: 0.9 },
+  destructiveOutline: { backgroundColor: colors.accent },
   link: { opacity: 0.7 },
 })
 
@@ -130,5 +144,6 @@ const labels = StyleSheet.create({
   ghost: { color: colors.foreground },
   // Web's destructive button uses text-white, not --destructive-foreground.
   destructive: { color: '#ffffff' },
+  destructiveOutline: { color: colors.destructive },
   link: { color: colors.primary, textDecorationLine: 'underline' },
 })

@@ -1,5 +1,5 @@
 import { NativeTabs } from 'expo-router/native-tabs'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import coffeeBean from '../../../assets/tab-coffees.png'
 import { TAB_ACCOUNT, TAB_ACCOUNT_TEST_ID } from '../../../src/account/copy'
 import {
@@ -9,14 +9,10 @@ import {
   TAB_ESPRESSO_TEST_ID,
 } from '../../../src/coffees/copy'
 import { Screen } from '../../../src/ui/screen'
-import { Text } from '../../../src/ui/text'
 import { theme } from '../../../src/ui/theme'
 import {
   WELCOME_A11Y_LABEL,
-  WELCOME_HEADING_ROLE,
-  WELCOME_HEADING_TEST_ID,
   WELCOME_SCREEN_TEST_ID,
-  welcomeMessage,
 } from '../../../src/welcome'
 
 export default function TabsLayout() {
@@ -26,15 +22,6 @@ export default function TabsLayout() {
       collapsable={false}
       testID={WELCOME_SCREEN_TEST_ID}
     >
-      <View style={styles.top}>
-        <Text
-          accessibilityRole={WELCOME_HEADING_ROLE}
-          testID={WELCOME_HEADING_TEST_ID}
-          variant="heading"
-        >
-          {welcomeMessage()}
-        </Text>
-      </View>
       <NativeTabs
         tintColor={colors.primary}
         iconColor={{
@@ -91,11 +78,5 @@ export default function TabsLayout() {
 const { colors, fontSize, space } = theme
 
 const styles = StyleSheet.create({
-  top: {
-    paddingHorizontal: space(4),
-    paddingBottom: space(3),
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
   scene: { paddingTop: space(4), backgroundColor: colors.background },
 })

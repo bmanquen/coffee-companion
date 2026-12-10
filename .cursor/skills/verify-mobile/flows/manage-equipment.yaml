@@ -3,10 +3,10 @@ appId: dev.offbyonelabs.coffeecompanion
 # fills Free's allowance and whose one brewing device leaves room for two more.
 # Starts on sign-in-screen. It adds a device, renames it and deletes it, so it
 # leaves the database as it found it and can run again without a reseed.
-# Rows are matched by text inside a gear-row-<id> element: the new device's id
-# is random. Use childOf, not id plus text (see browse-coffees.yaml). A device
-# row is matched by a text prefix alone: on iOS it merges its name and type into
-# one label on the row itself, which leaves it no child to match.
+# Rows are matched by a name prefix alone: the new device's id is random, and
+# on iOS a row merges its name and brand line into one label on the row itself,
+# which leaves it no child to match. After each save the flow waits for the form
+# to close, so the prefix cannot match the Name field instead.
 ---
 - extendedWaitUntil:
     visible:
@@ -27,9 +27,7 @@ appId: dev.offbyonelabs.coffeecompanion
     id: account-equipment
 - extendedWaitUntil:
     visible:
-      text: "Comandante Comandante C40"
-      childOf:
-        id: "gear-row-.*"
+      text: "Comandante C40.*"
     timeout: 30000
 - extendedWaitUntil:
     visible:
@@ -37,8 +35,17 @@ appId: dev.offbyonelabs.coffeecompanion
     timeout: 30000
 - assertNotVisible:
     id: add-grinder
-- assertVisible:
-    text: "Flair Flair 58.*"
+- assertNotVisible:
+    text: "Flair 58.*"
+- takeScreenshot: equipment-grinders
+- tapOn:
+    id: equipment-tab-device
+- extendedWaitUntil:
+    visible:
+      text: "Flair 58.*"
+    timeout: 10000
+- assertNotVisible:
+    text: "Comandante C40.*"
 - takeScreenshot: equipment-list
 - tapOn:
     id: add-brewing-device
@@ -81,12 +88,16 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: equipment-form-save
 - extendedWaitUntil:
+    notVisible:
+      id: equipment-form-save
+    timeout: 30000
+- extendedWaitUntil:
     visible:
-      text: "Cafelat Maestro Lever.*"
+      text: "Maestro Lever.*"
     timeout: 30000
 - takeScreenshot: equipment-added
 - tapOn:
-    text: "Cafelat Maestro Lever.*"
+    text: "Maestro Lever.*"
 - extendedWaitUntil:
     visible:
       text: "Edit Brewing Device"
@@ -98,14 +109,18 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: equipment-form-save
 - extendedWaitUntil:
+    notVisible:
+      id: equipment-form-save
+    timeout: 30000
+- extendedWaitUntil:
     visible:
-      text: "Cafelat Maestro Robot.*"
+      text: "Maestro Robot.*"
     timeout: 30000
 - assertNotVisible:
-    text: "Cafelat Maestro Lever.*"
+    text: "Maestro Lever.*"
 - takeScreenshot: equipment-renamed
 - tapOn:
-    text: "Cafelat Maestro Robot.*"
+    text: "Maestro Robot.*"
 - extendedWaitUntil:
     visible:
       id: equipment-form-delete
@@ -121,8 +136,8 @@ appId: dev.offbyonelabs.coffeecompanion
     id: equipment-confirm-delete
 - extendedWaitUntil:
     visible:
-      text: "Flair Flair 58.*"
+      text: "Flair 58.*"
     timeout: 30000
 - assertNotVisible:
-    text: "Cafelat Maestro Robot.*"
+    text: "Maestro Robot.*"
 - takeScreenshot: equipment-deleted
