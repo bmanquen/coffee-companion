@@ -1,3 +1,5 @@
+import { formatBrewRatio } from './format-brew-ratio'
+
 // Free-text search: does any value contain the query, ignoring case? Search is
 // the same on every Plan. Sealed Brews arrive with their settings already
 // blanked, so a search can only match what the reader is allowed to see.
@@ -47,6 +49,7 @@ export function coffeeMatchesSearch(
 
 export type SearchableBrew = {
   coffee: { name: string }
+  method?: { name: string } | null
   grindSetting: string | null
   dose: string | null
   water: string | null
@@ -55,22 +58,23 @@ export type SearchableBrew = {
   brewingDevice: { name: string } | null
 }
 
-// The non-espresso Brews lists, on web and mobile: their row fields plus notes
-// and gear. `shown` is what that method's own columns add, such as its method
-// and formatted time.
 export function brewMatchesSearch(
   query: string,
   brew: SearchableBrew,
-  shown: ReadonlyArray<string | number | null | undefined>,
+  time: number | null,
+  formatTime: (time: number) => string,
 ): boolean {
   return matchesSearch(query, [
     brew.coffee.name,
+    brew.method?.name,
     brew.grindSetting,
     brew.dose,
     brew.water,
+    formatBrewRatio(brew.dose, brew.water),
+    time,
+    time == null ? null : formatTime(time),
     brew.notes,
     brew.grinder?.name,
     brew.brewingDevice?.name,
-    ...shown,
   ])
 }

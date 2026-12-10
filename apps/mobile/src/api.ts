@@ -5,7 +5,6 @@ import {
 import {
   brewMatchesSearch,
   coffeeOptionLabel,
-  formatBrewRatio,
   formatBrewSeconds,
   formatSteepMinutes,
 } from '@coffee-companion/brew-display'
@@ -219,14 +218,14 @@ function searchedPage<T extends SearchedBrew>(
   brews: Array<T>,
   filters: BrewFilters,
   time: (brew: T) => number | null,
-  shown: (brew: T) => ReadonlyArray<string | number | null | undefined>,
+  formatTime: (time: number) => string,
 ): MethodBrewPage {
   const search = searchOf(filters)
   const items = brews.filter(
     (brew) =>
       (!filters.coffeeId || brew.coffeeId === filters.coffeeId) &&
       (!filters.dialedInOnly || brew.isDialedIn) &&
-      brewMatchesSearch(search, brew, shown(brew)),
+      brewMatchesSearch(search, brew, time(brew), formatTime),
   )
   return {
     total: items.length,
@@ -285,12 +284,7 @@ export function createLivePourOverApi(): MethodBrewApi {
           await client.pouroverBrew.getAll.query(undefined, { signal }),
           filters,
           (brew) => brew.brewTime,
-          (brew) => [
-            brew.method?.name,
-            formatBrewRatio(brew.dose, brew.water),
-            brew.brewTime,
-            formatBrewSeconds(brew.brewTime),
-          ],
+          formatBrewSeconds,
         )
       }
       const page = await client.pouroverBrew.getRecent.query(
@@ -329,12 +323,7 @@ export function createLiveFrenchPressApi(): MethodBrewApi {
           await client.frenchpressBrew.getAll.query(undefined, { signal }),
           filters,
           (brew) => brew.steepTime,
-          (brew) => [
-            brew.method?.name,
-            formatBrewRatio(brew.dose, brew.water),
-            brew.steepTime,
-            formatBrewSeconds(brew.steepTime),
-          ],
+          formatBrewSeconds,
         )
       }
       const page = await client.frenchpressBrew.getRecent.query(
@@ -373,12 +362,7 @@ export function createLiveAeroPressApi(): MethodBrewApi {
           await client.aeropressBrew.getAll.query(undefined, { signal }),
           filters,
           (brew) => brew.steepTime,
-          (brew) => [
-            brew.method?.name,
-            formatBrewRatio(brew.dose, brew.water),
-            brew.steepTime,
-            formatBrewSeconds(brew.steepTime),
-          ],
+          formatBrewSeconds,
         )
       }
       const page = await client.aeropressBrew.getRecent.query(
@@ -423,11 +407,7 @@ export function createLiveColdBrewApi(): MethodBrewApi {
           await client.coldBrewBrew.getAll.query(undefined, { signal }),
           filters,
           (brew) => brew.steepTime,
-          (brew) => [
-            formatBrewRatio(brew.dose, brew.water),
-            brew.steepTime,
-            formatSteepMinutes(brew.steepTime),
-          ],
+          formatSteepMinutes,
         )
       }
       const page = await client.coldBrewBrew.getRecent.query(

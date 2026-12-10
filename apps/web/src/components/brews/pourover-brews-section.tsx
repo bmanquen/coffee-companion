@@ -36,7 +36,7 @@ import { Input } from '@/components/ui/input'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useTRPC } from '@/integrations/trpc/react'
-import { formatBrewRatio, formatBrewSeconds } from '@/lib/brew'
+import { formatBrewSeconds } from '@/lib/brew'
 import type { PouroverBrewWithRelations } from '@/types'
 import type { CellContext, SortingState } from '@tanstack/react-table'
 import type { AppFeatures } from '@/components/data-table'
@@ -178,12 +178,7 @@ export function PouroverBrewsSection() {
       brews.filter(
         (b) =>
           (!coffeeId || b.coffeeId === coffeeId) &&
-          brewMatchesSearch(search, b, [
-            b.method?.name,
-            formatBrewRatio(b.dose, b.water),
-            b.brewTime,
-            formatBrewSeconds(b.brewTime),
-          ]),
+          brewMatchesSearch(search, b, b.brewTime, formatBrewSeconds),
       ),
     [brews, coffeeId, search],
   )

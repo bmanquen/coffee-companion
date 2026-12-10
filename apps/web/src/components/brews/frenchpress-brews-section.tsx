@@ -36,7 +36,7 @@ import { Input } from '@/components/ui/input'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useTRPC } from '@/integrations/trpc/react'
-import { formatBrewRatio, formatBrewSeconds } from '@/lib/brew'
+import { formatBrewSeconds } from '@/lib/brew'
 import type { FrenchpressBrewWithRelations } from '@/types'
 import type { CellContext, SortingState } from '@tanstack/react-table'
 import type { AppFeatures } from '@/components/data-table'
@@ -180,12 +180,7 @@ export function FrenchpressBrewsSection() {
       brews.filter(
         (b) =>
           (!coffeeId || b.coffeeId === coffeeId) &&
-          brewMatchesSearch(search, b, [
-            b.method?.name,
-            formatBrewRatio(b.dose, b.water),
-            b.steepTime,
-            formatBrewSeconds(b.steepTime),
-          ]),
+          brewMatchesSearch(search, b, b.steepTime, formatBrewSeconds),
       ),
     [brews, coffeeId, search],
   )

@@ -944,6 +944,7 @@ describe('brew filters on the live APIs', () => {
       'other-coffee',
     ])
     expect(await search({ search: 'lintong' })).toEqual(['sealed'])
+    expect(await search({ search: '-' })).toEqual([])
     expect(await search({ search: 'null' })).toEqual([])
     expect(urls.map((url) => url.pathname)).toEqual(
       Array(urls.length).fill('/api/trpc/coldBrewBrew.getAll'),
