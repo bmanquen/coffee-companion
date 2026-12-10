@@ -4538,7 +4538,6 @@ const DRIVES = {
       'Grind verify-grind-7 · Dose 18g · Yield 36g · Ratio 1:2 · Time 30s',
     ],
     observed: {
-      heading: 'Brews',
       listTestID: 'shot-list',
       coffee: 'Ethiopia Guji',
       grind: 'verify-grind-7',

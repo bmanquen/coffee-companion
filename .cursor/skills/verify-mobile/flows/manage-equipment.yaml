@@ -3,10 +3,6 @@ appId: dev.offbyonelabs.coffeecompanion
 # fills Free's allowance and whose one brewing device leaves room for two more.
 # Starts on sign-in-screen. It adds a device, renames it and deletes it, so it
 # leaves the database as it found it and can run again without a reseed.
-# Rows are matched by a name prefix alone: the new device's id is random, and
-# on iOS a row merges its name and brand line into one label on the row itself,
-# which leaves it no child to match. After each save the flow waits for the form
-# to close, so the prefix cannot match the Name field instead.
 ---
 - extendedWaitUntil:
     visible:

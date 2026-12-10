@@ -138,7 +138,7 @@ export function EquipmentList({
             </View>
           ) : null}
           {note ? <Text variant="muted">{note}</Text> : null}
-          {plan.data && !note ? (
+          {equipment.data && plan.data && !note ? (
             <Button
               testID={copy.addTestId}
               title={copy.add}
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   },
   segment: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.md,

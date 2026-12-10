@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { ACCOUNT_EQUIPMENT_TEST_ID } from '../account/copy'
 import { TRY_AGAIN } from '../espresso/copy'
@@ -27,6 +27,7 @@ import {
   LABEL_BRAND,
   LABEL_NAME,
   LABEL_TYPE,
+  LOADING_EQUIPMENT,
   SELECT_A_TYPE,
 } from './copy'
 import type { PlanId } from '@coffee-companion/api/lib/plan'
@@ -131,6 +132,25 @@ describe('Equipment', () => {
     expect(screen.queryByText(/holds/)).toBeNull()
     expect(screen.getByTestId(GEAR.device.addTestId)).toBeTruthy()
     writeHostTreeArtifacts(view)
+  })
+
+  it('offers no Add while equipment is still loading', async () => {
+    const api = fakeApi({ list: jest.fn(() => new Promise(() => {})) })
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        onSignOut={() => {}}
+        espresso={idleEspressoApi}
+        equipment={api}
+      />,
+      { initialUrl: '/equipment' },
+    )
+
+    expect(await screen.findByLabelText(LOADING_EQUIPMENT)).toBeTruthy()
+    await waitFor(() => expect(api.plan).toHaveBeenCalled())
+    await act(() => Promise.resolve())
+    expect(screen.queryByTestId(GEAR.grinder.addTestId)).toBeNull()
   })
 
   it('opens a link to brewing devices on that kind', async () => {

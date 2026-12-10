@@ -30,7 +30,7 @@ Preconditions:
 
 ## Gotchas
 
-- Equipment shows one kind at a time. A Grinders / Brewing Devices switch at the top (`equipment-tab-grinder`, `equipment-tab-device`) picks it, and the kind lives in the URL as `/equipment?kind=device`, so a save or a link lands on that kind. It opens on Grinders. The list is one grouped card. A row shows the name, then the brand underneath (with the type for a device), as web's separate Brand and Name columns do. The seeded grinder reads `Comandante C40` over `Comandante`. On iOS the two lines merge into one row label, so flows match rows by a name prefix such as `Flair 58.*`.
+- Equipment shows one kind at a time. A Grinders / Brewing Devices switch at the top (`equipment-tab-grinder`, `equipment-tab-device`) picks it, and the kind lives in the URL as `/equipment?kind=device`, so a save or a link lands on that kind. It opens on Grinders. The list is one grouped card. A row shows the name, then the brand underneath (with the type for a device), as web's separate Brand and Name columns do. The seeded grinder reads `Comandante C40` over `Comandante`. On iOS the two lines merge into one row label, so flows match rows by a name prefix such as `Flair 58.*`. After each save the flow waits for `equipment-form-save` to disappear, so the prefix cannot match the Name field instead.
 - The app-wide device types (`Espresso`, `Pour Over`, `Siphon` and the rest) come from the migrations, so every test database has them. The flow searches the Type sheet for `Espresso` and picks it; it adds no type.
 - Deleting gear also deletes its brews and can change which Coffees are on a Free Shelf. The flow deletes only the device it added.
 - Handles live in `apps/mobile/src/equipment/copy.ts`.
