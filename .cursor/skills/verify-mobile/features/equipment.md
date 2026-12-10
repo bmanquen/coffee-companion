@@ -26,11 +26,11 @@ Preconditions:
 - **In-process.** `cd apps/mobile && pnpm exec jest --ci src/equipment` drives the real screens with an injected API: the limit sentence, add with a new type, rename, a server refusal, and delete with and without a count.
 - **iOS Simulator.** Follow `SKILL.md` "Drive the iOS Simulator" with `<persona>` set to `e2e-user-free` and `<flow>` set to `manage-equipment`.
 - **Android emulator.** As in [coffees.md](./coffees.md), with Metro started as `e2e-user-free`: `maestro --device emulator-5554 test .cursor/skills/verify-mobile/flows/manage-equipment.yaml`.
-- The flow checks the Free limit on Grinders, refuses an empty device, and adds `Cafelat Maestro Lever` (type Espresso). It renames it to `Maestro Robot`, then deletes it after reading `No brews were made with it.`. It ends with the database as it started, so it can run again without a reseed. Screenshots `equipment-list`, `equipment-form-filled`, `equipment-added`, `equipment-renamed`, `equipment-delete-confirm` and `equipment-deleted` are the proof.
+- The flow checks the Free limit on Grinders, refuses an empty device, and adds `Cafelat Maestro Lever` (type Espresso). It renames it to `Maestro Robot`, then deletes it after reading `No brews were made with it.`. It ends with the database as it started, so it can run again without a reseed. Screenshots `equipment-grinders`, `equipment-list`, `equipment-form-filled`, `equipment-added`, `equipment-renamed`, `equipment-delete-confirm` and `equipment-deleted` are the proof.
 
 ## Gotchas
 
-- Rows read brand then name, as web's cards do, so the seeded grinder reads `Comandante Comandante C40`.
+- Equipment shows one kind at a time. A Grinders / Brewing Devices switch at the top (`equipment-tab-grinder`, `equipment-tab-device`) picks it, and the kind lives in the URL as `/equipment?kind=device`, so a save or a link lands on that kind. It opens on Grinders. The list is one grouped card. A row shows the name, then the brand underneath (with the type for a device), as web's separate Brand and Name columns do. The seeded grinder reads `Comandante C40` over `Comandante`. On iOS the two lines merge into one row label, so flows match rows by a name prefix such as `Flair 58.*`. After each save the flow waits for `equipment-form-save` to disappear, so the prefix cannot match the Name field instead.
 - The app-wide device types (`Espresso`, `Pour Over`, `Siphon` and the rest) come from the migrations, so every test database has them. The flow searches the Type sheet for `Espresso` and picks it; it adds no type.
 - Deleting gear also deletes its brews and can change which Coffees are on a Free Shelf. The flow deletes only the device it added.
 - Handles live in `apps/mobile/src/equipment/copy.ts`.

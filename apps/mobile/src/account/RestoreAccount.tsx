@@ -87,7 +87,7 @@ export function RestoreAccount({
         <Button
           testID={SIGN_OUT_TEST_ID}
           title={SIGN_OUT}
-          variant="outline"
+          variant="ghost"
           accessibilityState={{ disabled: restoring }}
           disabled={restoring}
           onPress={onSignOut}

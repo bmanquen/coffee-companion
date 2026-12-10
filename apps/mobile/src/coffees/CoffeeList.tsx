@@ -81,12 +81,13 @@ export function CoffeeList({
       ListHeaderComponent={
         <View style={styles.header}>
           <View style={styles.titleRow}>
-            <Text accessibilityRole="header" variant="heading">
+            <Text accessibilityRole="header" variant="title">
               {COFFEES_HEADING}
             </Text>
             <Button
               testID={ADD_COFFEE_TEST_ID}
               title={ADD_COFFEE}
+              icon={{ ios: 'plus', android: 'add' }}
               size="sm"
               onPress={onAdd}
             />

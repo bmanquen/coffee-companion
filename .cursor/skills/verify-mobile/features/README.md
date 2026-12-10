@@ -24,7 +24,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 ## Proof and skip reporting
 
 - Capture the user-visible tree after the render, not only a pass/fail.
-- RNTL proof includes a host-tree dump (`tree.txt`) that shows the `header` named `Coffee Companion`. A welcome tree must include `welcome-screen` and `welcome-heading`. A sign-in tree must include `sign-in-screen` and `sign-in-heading`. An espresso tree must include `shot-list` and the logged grind marker.
+- RNTL proof includes a host-tree dump (`tree.txt`). A welcome tree shows the `header` named `Brews` and must include `welcome-screen` and `welcome-heading`. A sign-in tree must include `sign-in-screen` and `sign-in-heading`. An espresso tree must include `shot-list` and the logged grind marker.
 - Maestro proof from `drive-device` includes screenshots under `artifacts/<runId>/<flow>/` plus `proof.json` with harness `maestro`. RNTL cannot take a device screenshot; Maestro does not write `tree.txt`.
 - Record the feature ID, harness (`rntl` or `maestro`), and entry point with every artifact.
 - Report an unreachable path with the attempted command and the unmet precondition.
@@ -43,7 +43,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
-- [Welcome screen](./welcome.md) is the signed-in home: the `Coffee Companion` heading and Espresso list. Shortcut: `helpers/control drive welcome`. Device: `helpers/control drive-device sign-in-and-out`.
+- [Welcome screen](./welcome.md) is the signed-in home: the `Brews` title and Espresso list. Shortcut: `helpers/control drive welcome`. Device: `helpers/control drive-device sign-in-and-out`.
 - [Sign-in screen](./sign-in.md) is the signed-out home: Google, Apple on iOS, sign-up, the error copy, and the hidden E2E handle. Shortcut: `helpers/control drive sign-in`. Device: `helpers/control drive-device sign-in-and-out`.
 - [Log an Espresso Shot](./espresso.md) is pick a Coffee, enter Shot settings, save, and see the Shot in the list. Shortcut: `helpers/control drive espresso`. Device: `helpers/control drive-device log-espresso` (opens `select-trigger-coffee` and chooses `select-option-00000000-0000-4000-8000-000000000001`).
 - [Log a Pour Over brew](./pourover.md) is the Brews tab's `Pour Over` method: the list, `Log Brew`, and carrying a Coffee's setup forward. Device: `maestro --device <device> test .cursor/skills/verify-mobile/flows/log-pour-over.yaml` as `e2e-user-with-data`, after adding a Pour Over device (see the feature file).

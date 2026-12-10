@@ -42,6 +42,7 @@ type GearCopy = {
   edit: string
   empty: string
   addTestId: string
+  tabTestId: string
 }
 
 export const GEAR: Record<GearKind, GearCopy> = {
@@ -53,6 +54,7 @@ export const GEAR: Record<GearKind, GearCopy> = {
     edit: 'Edit Grinder',
     empty: 'No grinders yet.',
     addTestId: 'add-grinder',
+    tabTestId: 'equipment-tab-grinder',
   },
   device: {
     resource: 'brewingDevices',
@@ -62,6 +64,7 @@ export const GEAR: Record<GearKind, GearCopy> = {
     edit: 'Edit Brewing Device',
     empty: 'No brewing devices yet.',
     addTestId: 'add-brewing-device',
+    tabTestId: 'equipment-tab-device',
   },
 }
 

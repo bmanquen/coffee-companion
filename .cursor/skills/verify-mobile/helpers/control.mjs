@@ -4495,10 +4495,10 @@ const DRIVES = {
   welcome: {
     test: 'src/welcome.test.tsx',
     identity: 'data',
-    fail: 'welcome screen drive failed — the RNTL render did not show Coffee Companion',
-    required: ['Coffee Companion', 'welcome-screen', 'sign-out'],
+    fail: 'welcome screen drive failed — the RNTL render did not show the Brews title',
+    required: ['Brews', 'welcome-screen', 'welcome-heading', 'sign-out'],
     observed: {
-      heading: 'Coffee Companion',
+      heading: 'Brews',
       testID: 'welcome-screen',
       headingTestID: 'welcome-heading',
       accessibilityLabel: 'Welcome',
@@ -4532,13 +4532,12 @@ const DRIVES = {
     identity: 'data',
     fail: 'espresso drive failed — the RNTL render did not log a shot and show it in the list',
     required: [
-      'Coffee Companion',
+      'welcome-screen',
       'shot-list',
       'Ethiopia Guji',
       'Grind verify-grind-7 · Dose 18g · Yield 36g · Ratio 1:2 · Time 30s',
     ],
     observed: {
-      heading: 'Coffee Companion',
       listTestID: 'shot-list',
       coffee: 'Ethiopia Guji',
       grind: 'verify-grind-7',
@@ -4560,7 +4559,7 @@ const DRIVES = {
     identity: 'data',
     fail: 'coffees drive failed — the RNTL render did not open a Coffee and list its Brews',
     required: [
-      'Coffee Companion',
+      'welcome-screen',
       'coffee-detail',
       'Sumatra Lintong',
       'Indonesia, Lintong, Wet-Hulled',

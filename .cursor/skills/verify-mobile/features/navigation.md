@@ -7,7 +7,7 @@ The signed-in app has a bottom tab bar with Brews, Coffees, and Account. Log Sho
 - `tabs`: the bottom tab bar switches between Brews, Coffees, and Account, each showing its label, with the selected tab highlighted.
 - `push`: a form or detail covers the tabs and the header, and Back returns to the tab it came from as it was left.
 - `save-lock`: while a Shot or Brew save is pending, the form keeps the user: Back and the iOS back-swipe do nothing, and Sign Out on Account stays disabled.
-- `deep-link`: `/coffees/<id>`, `/coffees/<id>/edit`, `/coffees/new`, `/log-shot`, `/log-brew/<method>`, `/account`, `/equipment`, `/equipment/<kind>/new`, and `/equipment/<kind>/<id>` open that screen over the tabs. A link to a Coffee the user does not own or an unknown method lands on that screen's tab; missing gear or an unknown kind lands on Equipment.
+- `deep-link`: `/coffees/<id>`, `/coffees/<id>/edit`, `/coffees/new`, `/log-shot`, `/log-brew/<method>`, `/account`, `/equipment`, `/equipment?kind=<kind>`, `/equipment/<kind>/new`, and `/equipment/<kind>/<id>` open that screen over the tabs. A link to a Coffee the user does not own or an unknown method lands on that screen's tab; missing gear or an unknown kind lands on Equipment.
 - `signed-out-link`: any link opened while signed out shows the sign-in screen.
 
 ## How to get to it (user POV)

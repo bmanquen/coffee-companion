@@ -1,6 +1,13 @@
 import { gearLimitSentence, planLimits } from '@coffee-companion/api/lib/plan'
 import { useQuery } from '@tanstack/react-query'
-import { ActivityIndicator, SectionList, StyleSheet, View } from 'react-native'
+import { SymbolView } from 'expo-symbols'
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
@@ -21,13 +28,12 @@ import type { BrewingDevice, EquipmentApi, GearKind, Grinder } from './types'
 
 export const EQUIPMENT_QUERY_KEY = 'equipment'
 const PLAN_QUERY_KEY = 'plan'
+const KINDS: Array<GearKind> = ['grinder', 'device']
 
 type GearRow =
   { kind: 'grinder'; gear: Grinder } | { kind: 'device'; gear: BrewingDevice }
 
 export type OpenGear = GearRow | { kind: GearKind; gear: null }
-
-type Section = { kind: GearKind; data: Array<GearRow> }
 
 function limitNote(plan: PlanId, kind: GearKind, owned: number) {
   const { resource } = GEAR[kind]
@@ -40,10 +46,14 @@ function limitNote(plan: PlanId, kind: GearKind, owned: number) {
 export function EquipmentList({
   api,
   userId,
+  kind,
+  onKindChange,
   onOpen,
 }: {
   api: EquipmentApi
   userId: string
+  kind: GearKind
+  onKindChange: (kind: GearKind) => void
   onOpen: (open: OpenGear) => void
 }) {
   const equipment = useQuery({
@@ -56,36 +66,46 @@ export function EquipmentList({
   })
   const retrying = equipment.isFetching
   const retryingPlan = plan.isFetching
-  const sections: Array<Section> = equipment.data
-    ? [
-        {
-          kind: 'grinder',
-          data: equipment.data.grinders.map((gear) => ({
-            kind: 'grinder',
-            gear,
-          })),
-        },
-        {
-          kind: 'device',
-          data: equipment.data.devices.map((gear) => ({
-            kind: 'device',
-            gear,
-          })),
-        },
-      ]
-    : []
+  const rows: Array<GearRow> = !equipment.data
+    ? []
+    : kind === 'grinder'
+      ? equipment.data.grinders.map((gear) => ({ kind: 'grinder', gear }))
+      : equipment.data.devices.map((gear) => ({ kind: 'device', gear }))
+  const copy = GEAR[kind]
+  const note = plan.data ? limitNote(plan.data, kind, rows.length) : null
 
   return (
-    <SectionList
+    <FlatList
       testID={EQUIPMENT_LIST_TEST_ID}
       accessibilityLabel={EQUIPMENT_TITLE}
       style={styles.list}
       contentContainerStyle={styles.content}
-      sections={sections}
+      data={rows}
       keyExtractor={(row) => row.gear.id}
-      stickySectionHeadersEnabled={false}
       ListHeaderComponent={
-        <>
+        <View style={styles.header}>
+          <View accessibilityRole="tablist" style={styles.segments}>
+            {KINDS.map((option) => {
+              const selected = option === kind
+              return (
+                <Pressable
+                  key={option}
+                  testID={GEAR[option].tabTestId}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  onPress={() => onKindChange(option)}
+                  style={[styles.segment, selected && styles.segmentSelected]}
+                >
+                  <Text
+                    variant="label"
+                    style={selected ? undefined : styles.segmentIdle}
+                  >
+                    {GEAR[option].heading}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
           {equipment.isError ? (
             <View style={styles.error}>
               <Text accessibilityRole="alert" variant="error">
@@ -117,7 +137,19 @@ export function EquipmentList({
               />
             </View>
           ) : null}
-        </>
+          {note ? <Text variant="muted">{note}</Text> : null}
+          {equipment.data && plan.data && !note ? (
+            <Button
+              testID={copy.addTestId}
+              title={copy.add}
+              icon={{ ios: 'plus', android: 'add' }}
+              onPress={() => onOpen({ kind, gear: null })}
+            />
+          ) : null}
+          {equipment.data && rows.length === 0 ? (
+            <Text variant="muted">{copy.empty}</Text>
+          ) : null}
+        </View>
       }
       ListEmptyComponent={
         equipment.isPending ? (
@@ -126,52 +158,39 @@ export function EquipmentList({
           </View>
         ) : undefined
       }
-      renderSectionHeader={({ section }) => {
-        const copy = GEAR[section.kind]
-        const note = plan.data
-          ? limitNote(plan.data, section.kind, section.data.length)
-          : null
+      renderItem={({ item, index }) => {
+        const last = index === rows.length - 1
         return (
           <View
             style={[
-              styles.sectionHeader,
-              section === sections[0] && styles.firstSectionHeader,
+              styles.group,
+              index === 0 && styles.groupFirst,
+              last && styles.groupLast,
             ]}
           >
-            <View style={styles.titleRow}>
-              <Text accessibilityRole="header" variant="heading">
-                {copy.heading}
-              </Text>
-              {!plan.data || note ? null : (
-                <Button
-                  testID={copy.addTestId}
-                  title={copy.add}
-                  size="sm"
-                  onPress={() => onOpen({ kind: section.kind, gear: null })}
-                />
-              )}
-            </View>
-            {note ? <Text variant="muted">{note}</Text> : null}
-            {section.data.length === 0 ? (
-              <Text variant="muted">{copy.empty}</Text>
-            ) : null}
+            <ListRow
+              testID={`${GEAR_ROW_TEST_ID_PREFIX}${item.gear.id}`}
+              accessibilityHint={GEAR[item.kind].edit}
+              onPress={() => onOpen(item)}
+              style={[styles.row, last && styles.rowLast]}
+            >
+              <View style={styles.rowText}>
+                <Text style={styles.name}>{item.gear.name}</Text>
+                <Text variant="muted">
+                  {item.kind === 'device'
+                    ? `${item.gear.brand} · ${item.gear.typeName}`
+                    : item.gear.brand}
+                </Text>
+              </View>
+              <SymbolView
+                name={{ ios: 'chevron.right', android: 'chevron_right' }}
+                tintColor={theme.colors.mutedForeground}
+                size={16}
+              />
+            </ListRow>
           </View>
         )
       }}
-      renderItem={({ item }) => (
-        <ListRow
-          testID={`${GEAR_ROW_TEST_ID_PREFIX}${item.gear.id}`}
-          accessibilityHint={GEAR[item.kind].edit}
-          onPress={() => onOpen(item)}
-        >
-          <Text
-            style={styles.name}
-          >{`${item.gear.brand} ${item.gear.name}`}</Text>
-          {item.kind === 'device' ? (
-            <Text variant="muted">{item.gear.typeName}</Text>
-          ) : null}
-        </ListRow>
-      )}
     />
   )
 }
@@ -182,22 +201,54 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space(4),
     paddingBottom: theme.space(8),
   },
-  sectionHeader: {
-    gap: theme.space(2),
-    paddingTop: theme.space(4),
-    paddingBottom: theme.space(1),
-  },
-  firstSectionHeader: { paddingTop: 0 },
-  titleRow: {
+  header: { gap: theme.space(3), paddingBottom: theme.space(3) },
+  segments: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: theme.space(3),
+    padding: theme.space(1),
+    gap: theme.space(1),
+    borderRadius: theme.radius.lg,
+    backgroundColor: theme.colors.muted,
   },
+  segment: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: theme.radius.md,
+  },
+  segmentSelected: {
+    backgroundColor: theme.colors.card,
+    boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.1)',
+  },
+  segmentIdle: { color: theme.colors.mutedForeground },
   error: {
     alignItems: 'center',
     gap: theme.space(2),
-    paddingBottom: theme.space(4),
   },
+  group: {
+    overflow: 'hidden',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.card,
+  },
+  groupFirst: {
+    borderTopWidth: 1,
+    borderTopLeftRadius: theme.radius.xl,
+    borderTopRightRadius: theme.radius.xl,
+  },
+  groupLast: {
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: theme.radius.xl,
+    borderBottomRightRadius: theme.radius.xl,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space(3),
+    paddingHorizontal: theme.space(4),
+  },
+  rowLast: { borderBottomWidth: 0 },
+  rowText: { flex: 1, gap: theme.space(1) },
   name: { fontWeight: '600' },
 })

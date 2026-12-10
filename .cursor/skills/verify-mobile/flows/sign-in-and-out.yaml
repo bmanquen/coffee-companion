@@ -75,7 +75,7 @@ appId: dev.offbyonelabs.coffeecompanion
     id: welcome-heading
 - copyTextFrom:
     id: welcome-heading
-- assertTrue: ${maestro.copiedText == "Coffee Companion"}
+- assertTrue: ${maestro.copiedText == "Brews"}
 - takeScreenshot: signed-in
 - tapOn: "Account"
 - extendedWaitUntil:

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { ACCOUNT_EQUIPMENT_TEST_ID } from '../account/copy'
 import { TRY_AGAIN } from '../espresso/copy'
@@ -27,6 +27,7 @@ import {
   LABEL_BRAND,
   LABEL_NAME,
   LABEL_TYPE,
+  LOADING_EQUIPMENT,
   SELECT_A_TYPE,
 } from './copy'
 import type { PlanId } from '@coffee-companion/api/lib/plan'
@@ -89,28 +90,86 @@ async function openEquipment(
   )
   await openTab('/account')
   await fireEvent.press(await screen.findByTestId(ACCOUNT_EQUIPMENT_TEST_ID))
-  await screen.findByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-linea`)
+  await screen.findByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`)
   return view
 }
+
+async function showDevices() {
+  await fireEvent.press(screen.getByTestId(GEAR.device.tabTestId))
+  await screen.findByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-linea`)
+}
+
+const selected = (kind: 'grinder' | 'device') =>
+  screen.getByTestId(GEAR[kind].tabTestId).props.accessibilityState?.selected
 
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByTestId(fieldTestId(label)), text)
 
 describe('Equipment', () => {
-  it("lists grinders and brewing devices, and says Free's limit in place of Add once it is reached", async () => {
+  it("shows one kind of gear at a time, and says Free's limit in place of Add once it is reached", async () => {
     const view = await openEquipment(fakeApi())
 
     expect(screen.getByTestId(EQUIPMENT_LIST_TEST_ID)).toBeTruthy()
-    expect(screen.getByText('Niche Zero')).toBeTruthy()
-    expect(screen.getByText('Hario V60 02')).toBeTruthy()
-    expect(screen.getByText('Pour Over')).toBeTruthy()
-    expect(screen.getByText('La Marzocco Linea Mini')).toBeTruthy()
+    expect(selected('grinder')).toBe(true)
+    expect(selected('device')).toBe(false)
+    expect(screen.getByText('Zero')).toBeTruthy()
+    expect(screen.getByText('Niche')).toBeTruthy()
+    expect(screen.queryByText('Niche Zero')).toBeNull()
+    expect(screen.queryByText('V60 02')).toBeNull()
     expect(
       await screen.findByText('Free holds 1 Grinder. Subscribe to add more.'),
     ).toBeTruthy()
     expect(screen.queryByTestId(GEAR.grinder.addTestId)).toBeNull()
+
+    await showDevices()
+
+    expect(selected('device')).toBe(true)
+    expect(screen.getByText('V60 02')).toBeTruthy()
+    expect(screen.getByText('Hario · Pour Over')).toBeTruthy()
+    expect(screen.getByText('Linea Mini')).toBeTruthy()
+    expect(screen.getByText('La Marzocco · Espresso')).toBeTruthy()
+    expect(screen.queryByText('Zero')).toBeNull()
+    expect(screen.queryByText(/holds/)).toBeNull()
     expect(screen.getByTestId(GEAR.device.addTestId)).toBeTruthy()
     writeHostTreeArtifacts(view)
+  })
+
+  it('offers no Add while equipment is still loading', async () => {
+    const api = fakeApi({ list: jest.fn(() => new Promise(() => {})) })
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        onSignOut={() => {}}
+        espresso={idleEspressoApi}
+        equipment={api}
+      />,
+      { initialUrl: '/equipment' },
+    )
+
+    expect(await screen.findByLabelText(LOADING_EQUIPMENT)).toBeTruthy()
+    await waitFor(() => expect(api.plan).toHaveBeenCalled())
+    await act(() => Promise.resolve())
+    expect(screen.queryByTestId(GEAR.grinder.addTestId)).toBeNull()
+  })
+
+  it('opens a link to brewing devices on that kind', async () => {
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        onSignOut={() => {}}
+        espresso={idleEspressoApi}
+        equipment={fakeApi()}
+      />,
+      { initialUrl: '/equipment?kind=device' },
+    )
+
+    expect(
+      await screen.findByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-v60`),
+    ).toBeTruthy()
+    expect(selected('device')).toBe(true)
+    expect(screen.queryByText('Zero')).toBeNull()
   })
 
   it('offers Add on a Plan without limits', async () => {
@@ -130,6 +189,7 @@ describe('Equipment', () => {
     const espressoLoads = jest.mocked(espresso.load).mock.calls.length
     const listReads = jest.mocked(api.list).mock.calls.length
 
+    await showDevices()
     await fireEvent.press(screen.getByTestId(GEAR.device.addTestId))
     expect(await screen.findByText(GEAR.device.add)).toBeTruthy()
     await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
@@ -158,6 +218,8 @@ describe('Equipment', () => {
     await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
 
     await screen.findByTestId(EQUIPMENT_LIST_TEST_ID)
+    expect(selected('device')).toBe(true)
+    expect(screen.getByText('V60 02')).toBeTruthy()
     expect(api.addDeviceType).toHaveBeenCalledWith('Siphon')
     expect(api.save).toHaveBeenCalledWith({
       kind: 'device',
@@ -207,6 +269,7 @@ describe('Equipment', () => {
     )
     const api = fakeApi({ save: jest.fn(() => Promise.reject(conflict)) })
     await openEquipment(api)
+    await showDevices()
 
     await fireEvent.press(
       screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-v60`),
@@ -231,6 +294,7 @@ describe('Equipment', () => {
     })
     const api = fakeApi({ save: jest.fn(() => Promise.reject(refusal)) })
     await openEquipment(api)
+    await showDevices()
 
     await fireEvent.press(
       screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-v60`),
@@ -341,11 +405,11 @@ describe('Equipment', () => {
 
     expect(await screen.findByText(ERROR_LOAD_PLAN)).toBeTruthy()
     expect(screen.queryByTestId(GEAR.grinder.addTestId)).toBeNull()
-    expect(screen.queryByTestId(GEAR.device.addTestId)).toBeNull()
 
     await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
 
     expect(await screen.findByTestId(GEAR.grinder.addTestId)).toBeTruthy()
+    await showDevices()
     expect(screen.getByTestId(GEAR.device.addTestId)).toBeTruthy()
     expect(screen.queryByText(ERROR_LOAD_PLAN)).toBeNull()
   })
@@ -355,6 +419,7 @@ describe('Equipment', () => {
       brewCount: jest.fn(() => Promise.reject(new Error('offline'))),
     })
     await openEquipment(api)
+    await showDevices()
 
     await fireEvent.press(
       screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}device-linea`),

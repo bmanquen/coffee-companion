@@ -299,6 +299,7 @@ export function CoffeeForm({
           ))}
           <Button
             title={ADD_ORIGIN}
+            icon={{ ios: 'plus', android: 'add' }}
             variant="outline"
             accessibilityState={{ disabled: busy }}
             disabled={busy}

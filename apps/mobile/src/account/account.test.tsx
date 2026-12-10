@@ -169,7 +169,7 @@ describe('Account tab', () => {
     await fireEvent.press(screen.getByTestId(ACCOUNT_EQUIPMENT_TEST_ID))
     expect(await screen.findByTestId(EQUIPMENT_LIST_TEST_ID)).toBeTruthy()
     expect(screen).toHavePathname('/equipment')
-    expect(await screen.findByText('Fellow Ode')).toBeTruthy()
+    expect(await screen.findByText('Ode')).toBeTruthy()
 
     await fireEvent.press(screen.getByRole('button', { name: BACK }))
     expect(await screen.findByTestId(ACCOUNT_SCREEN_TEST_ID)).toBeTruthy()

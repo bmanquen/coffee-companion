@@ -1,10 +1,10 @@
 # Welcome screen
 
-Opening the Coffee Companion mobile app while signed in shows the app name and the Espresso shot list. Sign Out is on the [Account](./account.md) tab. Signed-out users land on [Sign-in](./sign-in.md) instead. Logging a Shot is [Log an Espresso Shot](./espresso.md).
+Opening the Coffee Companion mobile app while signed in shows the Brews tab, titled `Brews`, and the Espresso shot list. Sign Out is on the [Account](./account.md) tab. Signed-out users land on [Sign-in](./sign-in.md) instead. Logging a Shot is [Log an Espresso Shot](./espresso.md).
 
 ## Sub-features
 
-- `welcome-name` shows the heading `Coffee Companion` on the welcome screen.
+- `welcome-name` shows the large title `Brews` on the welcome screen. No signed-in screen shows the app name.
 - `welcome-sign-out` offers `Sign Out` on the Account tab, which returns the user to the sign-in screen.
 - `welcome-shots` shows the Brews tab: a `Brew Method` select (`testID=select-trigger-brew-method`, default `Espresso`) above the Espresso list (`testID=shot-list`).
 
@@ -23,8 +23,8 @@ Preconditions:
 - `drive welcome` re-checks that Metro is answering before it renders. A state file alone is not enough.
 - Drive is React Native Testing Library in-process unless you also ran `launch-device`.
 
-- **Read the heading.** Run `helpers/control drive welcome`. The host tree contains a `header` whose name is `Coffee Companion`, on a view labelled `Welcome` with `testID=welcome-screen`. The heading node has `testID=welcome-heading`. After the drive opens Account, button `testID=sign-out` is present.
-- **Proof.** `drive welcome` writes `artifacts/<run>/welcome/tree.txt`, `tree.json`, and `proof.json`. `tree.txt` must show `Coffee Companion`.
+- **Read the heading.** Run `helpers/control drive welcome`. The host tree contains a `header` whose name is `Brews`, on a view labelled `Welcome` with `testID=welcome-screen`. The heading node has `testID=welcome-heading`. After the drive opens Account, button `testID=sign-out` is present.
+- **Proof.** `drive welcome` writes `artifacts/<run>/welcome/tree.txt`, `tree.json`, and `proof.json`. `tree.txt` must show `Brews` and `welcome-heading`.
 - **Device (where an AVD exists).** Run `helpers/control verify-device`. The flow keeps dismissing Expo Continue / Close overlays while waiting for `sign-in-screen` (until a 60s wall-clock deadline), then `extendedWaitUntil` `welcome-screen` after `e2e-sign-in`, then the Account tab and Sign Out, then relaunches without `clearState` and reopens the Metro deep link / dismisses those overlays if the Expo launcher or developer menu appears, and still requires Sign in. `verify-device` refuses this flow before Expo when `ownedPackage` is false; `drive-device` still refuses that case. Screenshots plus `proof.json` (`harness: maestro`) land under `artifacts/`.
 
 ## Gotchas
