@@ -1,3 +1,4 @@
+import { ESPRESSO_SHOT_Q_MAX } from '@coffee-companion/api/lib/espresso'
 import { coffeeOptionLabel } from '@coffee-companion/brew-display'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -7,12 +8,14 @@ import { ERROR_LOAD_COFFEES } from '../coffees/copy'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
 import { ErrorBanner, SelectField } from '../ui/fields'
+import { SearchField } from '../ui/search-field'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
   ALL_COFFEES,
   ALL_COFFEES_OPTION_ID,
   BREW_COFFEE_IDS_QUERY_KEY,
+  BREW_SEARCH_TEST_ID,
   CLEAR_FILTERS,
   CLEAR_FILTERS_TEST_ID,
   DIALED_IN_ONLY,
@@ -20,6 +23,7 @@ import {
   LABEL_FILTER_COFFEE,
   NO_MATCHING_BREWS,
   NO_MATCHING_BREWS_TEST_ID,
+  SEARCH_BREWS,
 } from './copy'
 import type { CoffeesApi } from '../coffees/types'
 import type { MobileBrewMethod } from '../method-brew/copy'
@@ -29,6 +33,8 @@ export function BrewFilterBar({
   method,
   filters,
   onChange,
+  search,
+  onSearch,
   coffeeIds,
   coffees,
   userId,
@@ -36,6 +42,8 @@ export function BrewFilterBar({
   method: MobileBrewMethod
   filters: BrewFilters
   onChange: (filters: BrewFilters) => void
+  search: string
+  onSearch: (search: string) => void
   coffeeIds: BrewCoffeeIdsApi
   coffees: CoffeesApi
   userId: string
@@ -62,6 +70,13 @@ export function BrewFilterBar({
 
   return (
     <View style={styles.filters}>
+      <SearchField
+        testID={BREW_SEARCH_TEST_ID}
+        label={SEARCH_BREWS}
+        value={search}
+        onChange={onSearch}
+        maxLength={ESPRESSO_SHOT_Q_MAX}
+      />
       {failed.length > 0 ? (
         <View style={styles.retry}>
           <ErrorBanner message={ERROR_LOAD_COFFEES} />

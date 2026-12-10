@@ -216,6 +216,27 @@ describe('ColdBrewBrewsSection', () => {
     expect(table.getByText('Colombia Huila')).toBeTruthy()
   })
 
+  it('does not match a missing time by the dash shown in its place', () => {
+    const { queryClient, trpc, Wrapper } = createTestProviders()
+    queryClient.setQueryData(trpc.coldBrewBrew.getAll.queryKey(), [
+      makeColdBrewBrew({
+        id: 'b1',
+        coffeeId: 'c1',
+        coffee: makeRecentCoffee({ id: 'c1', name: 'Ethiopia Guji' }),
+        steepTime: null,
+      }),
+    ])
+
+    render(<ColdBrewBrewsSection />, { wrapper: Wrapper })
+    fireEvent.change(screen.getByPlaceholderText('Filter brews...'), {
+      target: { value: '-' },
+    })
+
+    expect(
+      within(screen.getByRole('table')).queryByText('Ethiopia Guji'),
+    ).toBeNull()
+  })
+
   it('reflects each brew’s dialed-in state on the crosshair toggle', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
     queryClient.setQueryData(trpc.coldBrewBrew.getAll.queryKey(), [

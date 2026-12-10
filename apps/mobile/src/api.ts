@@ -1,5 +1,13 @@
-import { ESPRESSO_SHOT_PAGE_SIZE } from '@coffee-companion/api/lib/espresso'
-import { coffeeOptionLabel } from '@coffee-companion/brew-display'
+import {
+  ESPRESSO_SHOT_PAGE_SIZE,
+  ESPRESSO_SHOT_Q_MAX,
+} from '@coffee-companion/api/lib/espresso'
+import {
+  brewMatchesSearch,
+  coffeeOptionLabel,
+  formatBrewSeconds,
+  formatSteepMinutes,
+} from '@coffee-companion/brew-display'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
 import superjson from 'superjson'
 import { isAeropressDevice } from '@coffee-companion/api/lib/aeropress'
@@ -13,9 +21,11 @@ import { espressoDevicesFrom } from './espresso/devices'
 import type {
   MethodBrewApi,
   MethodBrewCatalog,
+  MethodBrewPage,
   MethodBrewPrefill,
   MethodBrewRow,
 } from './method-brew/types'
+import type { SearchableBrew } from '@coffee-companion/brew-display'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
@@ -112,11 +122,13 @@ export function createLiveEspressoApi(): EspressoApi {
       signal?: AbortSignal,
       filters?: BrewFilters,
     ): Promise<ShotPage> {
+      const q = searchOf(filters)
       const page = await client.espressoShot.getRecent.query(
         {
           limit: ESPRESSO_SHOT_PAGE_SIZE,
           ...(cursor ? { cursor } : {}),
           ...pageFilters(filters),
+          ...(q ? { q: q.slice(0, ESPRESSO_SHOT_Q_MAX) } : {}),
         },
         { signal },
       )
@@ -137,6 +149,10 @@ export function createLiveEspressoApi(): EspressoApi {
       await client.espressoShot.create.mutate(payload)
     },
   }
+}
+
+function searchOf(filters?: BrewFilters) {
+  return filters?.search.trim() ?? ''
 }
 
 function pageFilters(filters?: BrewFilters) {
@@ -192,6 +208,31 @@ const toMethodBrewRow = (
   isDialedIn: brew.isDialedIn,
 })
 
+type SearchedBrew = SearchableBrew &
+  Parameters<typeof toMethodBrewRow>[0] & {
+    coffeeId: string
+    isDialedIn: boolean
+  }
+
+function searchedPage<T extends SearchedBrew>(
+  brews: Array<T>,
+  filters: BrewFilters,
+  time: (brew: T) => number | null,
+  formatTime: (time: number) => string,
+): MethodBrewPage {
+  const search = searchOf(filters)
+  const items = brews.filter(
+    (brew) =>
+      (!filters.coffeeId || brew.coffeeId === filters.coffeeId) &&
+      (!filters.dialedInOnly || brew.isDialedIn) &&
+      brewMatchesSearch(search, brew, time(brew), formatTime),
+  )
+  return {
+    total: items.length,
+    items: items.map((brew) => toMethodBrewRow(brew, time(brew))),
+  }
+}
+
 async function methodBrewCatalog(
   client: Client,
   methodList: Promise<Array<{ id: string; name: string }>>,
@@ -238,6 +279,14 @@ export function createLivePourOverApi(): MethodBrewApi {
   const client = createClient()
   return {
     async list(offset, signal, filters) {
+      if (filters && searchOf(filters)) {
+        return searchedPage(
+          await client.pouroverBrew.getAll.query(undefined, { signal }),
+          filters,
+          (brew) => brew.brewTime,
+          formatBrewSeconds,
+        )
+      }
       const page = await client.pouroverBrew.getRecent.query(
         { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },
@@ -269,6 +318,14 @@ export function createLiveFrenchPressApi(): MethodBrewApi {
   const client = createClient()
   return {
     async list(offset, signal, filters) {
+      if (filters && searchOf(filters)) {
+        return searchedPage(
+          await client.frenchpressBrew.getAll.query(undefined, { signal }),
+          filters,
+          (brew) => brew.steepTime,
+          formatBrewSeconds,
+        )
+      }
       const page = await client.frenchpressBrew.getRecent.query(
         { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },
@@ -300,6 +357,14 @@ export function createLiveAeroPressApi(): MethodBrewApi {
   const client = createClient()
   return {
     async list(offset, signal, filters) {
+      if (filters && searchOf(filters)) {
+        return searchedPage(
+          await client.aeropressBrew.getAll.query(undefined, { signal }),
+          filters,
+          (brew) => brew.steepTime,
+          formatBrewSeconds,
+        )
+      }
       const page = await client.aeropressBrew.getRecent.query(
         { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },
@@ -337,6 +402,14 @@ export function createLiveColdBrewApi(): MethodBrewApi {
   const client = createClient()
   return {
     async list(offset, signal, filters) {
+      if (filters && searchOf(filters)) {
+        return searchedPage(
+          await client.coldBrewBrew.getAll.query(undefined, { signal }),
+          filters,
+          (brew) => brew.steepTime,
+          formatSteepMinutes,
+        )
+      }
       const page = await client.coldBrewBrew.getRecent.query(
         { limit: METHOD_BREW_PAGE_SIZE, offset, ...pageFilters(filters) },
         { signal },

@@ -60,6 +60,7 @@ export function MethodBrewList({
       accessibilityLabel={kind.name}
       style={styles.list}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
       data={rows}
       keyExtractor={(brew) => brew.id}
       ListHeaderComponent={

@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-table'
 import { Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { brewMatchesSearch } from '@coffee-companion/brew-display'
 import {
   brewEnvironmentExtra,
   brewLogRowClass,
@@ -35,8 +36,7 @@ import { Input } from '@/components/ui/input'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useTRPC } from '@/integrations/trpc/react'
-import { brewMatchesSearch } from '@/lib/search'
-import { formatBrewRatio, formatSteepMinutes } from '@/lib/brew'
+import { formatSteepMinutes } from '@/lib/brew'
 import type { ColdBrewBrewWithRelations } from '@/types'
 import type { CellContext, SortingState } from '@tanstack/react-table'
 import type { AppFeatures } from '@/components/data-table'
@@ -177,11 +177,7 @@ export function ColdBrewBrewsSection() {
       brews.filter(
         (b) =>
           (!coffeeId || b.coffeeId === coffeeId) &&
-          brewMatchesSearch(search, b, [
-            formatBrewRatio(b.dose, b.water),
-            b.steepTime,
-            formatSteepMinutes(b.steepTime),
-          ]),
+          brewMatchesSearch(search, b, b.steepTime, formatSteepMinutes),
       ),
     [brews, coffeeId, search],
   )

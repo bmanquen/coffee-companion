@@ -1,17 +1,12 @@
 import { coffeeMatchesSearch } from '@coffee-companion/brew-display'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native'
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
 import { ListRow } from '../ui/list-row'
+import { SearchField } from '../ui/search-field'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
@@ -93,18 +88,11 @@ export function CoffeeList({
             />
           </View>
           {coffees.data && coffees.data.length > 0 ? (
-            <TextInput
+            <SearchField
               testID={COFFEE_SEARCH_TEST_ID}
-              accessibilityLabel={SEARCH_COFFEES}
-              placeholder={SEARCH_COFFEES}
+              label={SEARCH_COFFEES}
               value={search}
-              onChangeText={onSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              returnKeyType="search"
-              placeholderTextColor={theme.colors.mutedForeground}
-              style={styles.search}
+              onChange={onSearch}
             />
           ) : null}
           {/* In the header, so a failed refresh shows beside Coffees already read. */}
@@ -165,17 +153,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  // Web's Input.
-  search: {
-    ...theme.fontSize.base,
-    color: theme.colors.foreground,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.input,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.space(3),
-    minHeight: 44,
   },
   error: { alignItems: 'center', gap: theme.space(2) },
   name: { fontWeight: '600' },

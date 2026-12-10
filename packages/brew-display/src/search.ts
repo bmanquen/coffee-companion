@@ -1,3 +1,5 @@
+import { formatBrewRatio } from './format-brew-ratio'
+
 // Free-text search: does any value contain the query, ignoring case? Search is
 // the same on every Plan. Sealed Brews arrive with their settings already
 // blanked, so a search can only match what the reader is allowed to see.
@@ -42,5 +44,37 @@ export function coffeeMatchesSearch(
       o.region?.name,
       o.process?.name,
     ]),
+  ])
+}
+
+export type SearchableBrew = {
+  coffee: { name: string }
+  method?: { name: string } | null
+  grindSetting: string | null
+  dose: string | null
+  water: string | null
+  notes: string | null
+  grinder: { name: string } | null
+  brewingDevice: { name: string } | null
+}
+
+export function brewMatchesSearch(
+  query: string,
+  brew: SearchableBrew,
+  time: number | null,
+  formatTime: (time: number) => string,
+): boolean {
+  return matchesSearch(query, [
+    brew.coffee.name,
+    brew.method?.name,
+    brew.grindSetting,
+    brew.dose,
+    brew.water,
+    formatBrewRatio(brew.dose, brew.water),
+    time,
+    time == null ? null : formatTime(time),
+    brew.notes,
+    brew.grinder?.name,
+    brew.brewingDevice?.name,
   ])
 }
