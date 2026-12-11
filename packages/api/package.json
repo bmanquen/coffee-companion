@@ -42,6 +42,8 @@
     "./lib/log": "./src/lib/log.ts",
     "./lib/health": "./src/lib/health.ts",
     "./lib/delete-account": "./src/lib/delete-account.ts",
+    "./lib/store-billing": "./src/lib/store-billing.ts",
+    "./lib/store-event": "./src/lib/store-event.ts",
     "./lib/account-restore-window": "./src/lib/account-restore-window.ts",
     "./test/database": "./test/database.ts"
   },

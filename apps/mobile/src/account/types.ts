@@ -3,6 +3,7 @@ import type {
   CurrentSubscription,
   EndedGrant,
   PlanId,
+  Store,
 } from '@coffee-companion/api/lib/plan'
 
 export type AccountPlan = {
@@ -12,8 +13,26 @@ export type AccountPlan = {
   endedGrant: EndedGrant | null
 }
 
+export type StorePackage = {
+  id: string
+  period: 'monthly' | 'annual'
+  price: string
+}
+
+export type StoreOffer =
+  | { kind: 'web' }
+  | { kind: 'inApp'; packages: Array<StorePackage> }
+  | { kind: 'unavailable' }
+
+export type WebPage = '/pricing' | '/account' | '/privacy'
+
 export type AccountApi = {
   plan: () => Promise<AccountPlan>
+  storeOffer: (userId: string) => Promise<StoreOffer>
+  buy: (packageId: string) => Promise<'bought' | 'cancelled'>
+  restorePurchases: () => Promise<void>
+  manageInStore: (store: Store) => Promise<void>
+  openWeb: (page: WebPage) => Promise<void>
   personDeleteConfigured: () => Promise<boolean>
   remove: () => Promise<void>
   restore: () => Promise<void>
@@ -29,6 +48,11 @@ export const idleAccountApi: AccountApi = {
       grant: null,
       endedGrant: null,
     }),
+  storeOffer: () => Promise.resolve({ kind: 'unavailable' }),
+  buy: offline,
+  restorePurchases: offline,
+  manageInStore: offline,
+  openWeb: offline,
   personDeleteConfigured: () => Promise.resolve(false),
   remove: offline,
   restore: offline,

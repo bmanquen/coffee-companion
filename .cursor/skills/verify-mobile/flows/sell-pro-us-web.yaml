@@ -1,0 +1,33 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible:
+      id: account-see-plans
+    timeout: 30000
+- assertVisible: "You don't have a subscription."
+- assertNotVisible: "Pro yearly.*"
+- assertNotVisible:
+    id: account-restore-purchases
+- takeScreenshot: sell-pro-us-see-plans
+- tapOn:
+    id: account-see-plans
+- extendedWaitUntil:
+    visible: "Keep your history"
+    timeout: 30000
+- takeScreenshot: sell-pro-us-pricing

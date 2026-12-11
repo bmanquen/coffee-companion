@@ -17,6 +17,7 @@ import {
   brewingDevices,
   grinders,
   planGrants,
+  storeSubscriptions,
   subscription,
 } from '../db/schema'
 import {
@@ -63,6 +64,25 @@ const liveGrantWhere = (userId: string) =>
     or(isNull(planGrants.expiresAt), gt(planGrants.expiresAt, sql`now()`)),
   )
 
+const liveStoreSubscriptionsOf = (userId: string) =>
+  db
+    .select({
+      planId: storeSubscriptions.planId,
+      store: storeSubscriptions.store,
+      expiresAt: storeSubscriptions.expiresAt,
+      willRenew: storeSubscriptions.willRenew,
+    })
+    .from(storeSubscriptions)
+    .where(
+      and(
+        eq(storeSubscriptions.userId, userId),
+        or(
+          isNull(storeSubscriptions.expiresAt),
+          gt(storeSubscriptions.expiresAt, sql`now()`),
+        ),
+      ),
+    )
+
 const liveGrantsOf = (userId: string) =>
   db
     .select({ planId: planGrants.planId, expiresAt: planGrants.expiresAt })
@@ -103,17 +123,26 @@ function paidGrant(
 // No role ever confers a Plan: a maintainer account has to be able to see
 // exactly what a Free user sees.
 export async function resolvePlan(userId: string): Promise<PlanId> {
-  const [grants, subscriptions] = await Promise.all([
+  const [grants, subscriptions, storeRows] = await Promise.all([
     liveGrantsOf(userId),
     paidSubscriptionsOf(userId),
+    liveStoreSubscriptionsOf(userId),
   ])
 
   return mostGenerous([
     ...grants.map((grant) => grant.planId),
+    ...storeRows.map((row) => row.planId),
     // A Plan we no longer recognise confers nothing rather than Free, which
     // would be the same thing said less honestly.
     ...subscriptions.flatMap((row) => planIdFrom(row.plan) ?? []),
   ])
+}
+
+export async function hasLiveStoreSubscription(
+  userId: string,
+): Promise<boolean> {
+  const rows = await liveStoreSubscriptionsOf(userId)
+  return rows.some((row) => row.planId !== 'free')
 }
 
 export async function currentGrant(
@@ -173,7 +202,15 @@ export async function currentSubscription(
     if (plan === undefined) continue
     const endsAt =
       row.cancelAt ?? (row.cancelAtPeriodEnd ? row.periodEnd : null)
-    return { plan, endsAt: endsAt ?? null }
+    return { plan, endsAt: endsAt ?? null, billedBy: 'stripe' }
+  }
+  for (const row of await liveStoreSubscriptionsOf(userId)) {
+    if (row.planId === 'free') continue
+    return {
+      plan: row.planId,
+      endsAt: row.willRenew ? null : row.expiresAt,
+      billedBy: row.store,
+    }
   }
   return null
 }

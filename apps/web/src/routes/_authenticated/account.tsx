@@ -8,7 +8,12 @@ import {
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { restoreDeadline } from '@coffee-companion/api/lib/account-restore-window'
-import { planName } from '@coffee-companion/api/lib/plan'
+import {
+  billedByLine,
+  planName,
+  storeDeleteLine,
+  storeSubscriptionsUrl,
+} from '@coffee-companion/api/lib/plan'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import {
@@ -182,21 +187,32 @@ export function AccountScreen({
     "Your Subscription is cancelled now, and any time you've already paid for will not be refunded."
 
   let subscriptionCopy: string
-  let subscriptionAction: 'manage' | 'plans' | null
+  let subscriptionAction:
+    | { kind: 'manage' }
+    | { kind: 'store'; url: string }
+    | { kind: 'plans' }
+    | null
   if (subscription) {
-    subscriptionCopy = subscription.endsAt
+    const line = subscription.endsAt
       ? `${planName[subscription.plan]} until ${day(subscription.endsAt)}`
       : `${planName[subscription.plan]}, renewing`
-    subscriptionAction = 'manage'
+    subscriptionCopy =
+      subscription.billedBy === 'stripe'
+        ? line
+        : `${line}. ${billedByLine(subscription.billedBy)}`
+    subscriptionAction =
+      subscription.billedBy === 'stripe'
+        ? { kind: 'manage' }
+        : { kind: 'store', url: storeSubscriptionsUrl[subscription.billedBy] }
   } else if (grantLines) {
     subscriptionCopy = grantLines.subscription
     subscriptionAction = null
   } else if (endedGrant) {
     subscriptionCopy = grantEndedCopy(endedGrant)
-    subscriptionAction = 'plans'
+    subscriptionAction = { kind: 'plans' }
   } else {
     subscriptionCopy = "You don't have a subscription."
-    subscriptionAction = 'plans'
+    subscriptionAction = { kind: 'plans' }
   }
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
@@ -263,9 +279,19 @@ export function AccountScreen({
         </CardHeader>
         {subscriptionAction ? (
           <CardContent>
-            {subscriptionAction === 'manage' ? (
+            {subscriptionAction.kind === 'manage' ? (
               <Button variant="outline" onClick={manage}>
                 Manage subscription
+              </Button>
+            ) : subscriptionAction.kind === 'store' ? (
+              <Button variant="outline" asChild>
+                <a
+                  href={subscriptionAction.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Manage subscription
+                </a>
               </Button>
             ) : (
               <Button variant="outline" asChild>
@@ -311,7 +337,13 @@ export function AccountScreen({
                 <DialogDescription>
                   Your account data is kept for 30 days, then deleted. You can
                   restore it during that time.
-                  {subscription ? ` ${cancelLine}` : null}
+                  {subscription
+                    ? ` ${
+                        subscription.billedBy === 'stripe'
+                          ? cancelLine
+                          : storeDeleteLine(subscription.billedBy)
+                      }`
+                    : null}
                   {grantLine ? ` ${grantLine}` : null}
                   {personDeleteConfigured
                     ? ' Your PostHog profile is deleted when those 30 days end.'

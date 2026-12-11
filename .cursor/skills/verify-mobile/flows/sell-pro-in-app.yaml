@@ -1,0 +1,54 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: "Pro yearly.*"
+    timeout: 30000
+- assertVisible: "Pro monthly.*"
+- assertVisible:
+    id: account-restore-purchases
+- assertNotVisible:
+    id: account-see-plans
+- takeScreenshot: sell-pro-offer
+- tapOn: "Pro yearly.*"
+- extendedWaitUntil:
+    visible: "Subscribe"
+    timeout: 30000
+- takeScreenshot: sell-pro-sheet
+- tapOn: "Subscribe"
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+- extendedWaitUntil:
+    visible: "Billed through the App Store\\."
+    timeout: 60000
+- assertVisible:
+    id: account-manage-subscription
+- assertNotVisible:
+    id: account-restore-purchases
+- takeScreenshot: sell-pro-subscribed
+- tapOn:
+    id: account-delete
+- extendedWaitUntil:
+    visible: ".*Deleting your account doesn't cancel your subscription with the App Store\\..*"
+    timeout: 15000
+- takeScreenshot: sell-pro-delete-warning
+- tapOn:
+    id: account-cancel-delete

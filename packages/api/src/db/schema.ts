@@ -541,6 +541,25 @@ export const planGrants = pgTable(
   (table) => [index('plan_grants_user_idx').on(table.userId)],
 )
 
+export const storeEnum = pgEnum('store', ['appStore', 'playStore'])
+
+export const storeSubscriptions = pgTable(
+  'store_subscriptions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .references(() => user.id, { onDelete: 'cascade' })
+      .notNull(),
+    store: storeEnum().notNull(),
+    productId: text('product_id').notNull(),
+    planId: planIdEnum('plan_id').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    willRenew: boolean('will_renew').notNull(),
+    ...timestamps,
+  },
+  (table) => [index('store_subscriptions_user_idx').on(table.userId)],
+)
+
 export const planInterests = pgTable(
   'plan_interests',
   {
