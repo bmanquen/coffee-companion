@@ -72,6 +72,7 @@ if (googleIosUrlScheme) {
 const config: ExpoConfig = {
   name: 'Coffee Companion',
   slug: 'coffee-companion',
+  owner: 'bmanquen',
   scheme: 'coffeecompanion',
   version: verifyStamp || APP_VERSION,
   orientation: 'portrait',
@@ -81,6 +82,9 @@ const config: ExpoConfig = {
     supportsTablet: true,
     bundleIdentifier: 'dev.offbyonelabs.coffeecompanion',
     usesAppleSignIn: true,
+    config: {
+      usesNonExemptEncryption: false,
+    },
   },
   android: {
     package: 'dev.offbyonelabs.coffeecompanion',
@@ -93,6 +97,9 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: false,
   },
   extra: {
+    eas: {
+      projectId: 'ad0611e0-b86a-4353-93b3-5c4068b8df3a',
+    },
     gitHead,
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000',
     googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
