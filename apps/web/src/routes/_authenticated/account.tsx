@@ -344,6 +344,9 @@ export function AccountScreen({
                           : storeDeleteLine(subscription.billedBy)
                       }`
                     : null}
+                  {subscription?.alsoBilledBy
+                    ? ` ${storeDeleteLine(subscription.alsoBilledBy)}`
+                    : null}
                   {grantLine ? ` ${grantLine}` : null}
                   {personDeleteConfigured
                     ? ' Your PostHog profile is deleted when those 30 days end.'

@@ -197,22 +197,28 @@ export async function isRenewalFailing(userId: string): Promise<boolean> {
 export async function currentSubscription(
   userId: string,
 ): Promise<CurrentSubscription | null> {
+  const storeRow = (await liveStoreSubscriptionsOf(userId)).find(
+    (row) => row.planId !== 'free',
+  )
   for (const row of await paidSubscriptionsOf(userId)) {
     const plan = planIdFrom(row.plan)
     if (plan === undefined) continue
     const endsAt =
       row.cancelAt ?? (row.cancelAtPeriodEnd ? row.periodEnd : null)
-    return { plan, endsAt: endsAt ?? null, billedBy: 'stripe' }
-  }
-  for (const row of await liveStoreSubscriptionsOf(userId)) {
-    if (row.planId === 'free') continue
     return {
-      plan: row.planId,
-      endsAt: row.willRenew ? null : row.expiresAt,
-      billedBy: row.store,
+      plan,
+      endsAt: endsAt ?? null,
+      billedBy: 'stripe',
+      alsoBilledBy: storeRow?.store ?? null,
     }
   }
-  return null
+  if (!storeRow) return null
+  return {
+    plan: storeRow.planId,
+    endsAt: storeRow.willRenew ? null : storeRow.expiresAt,
+    billedBy: storeRow.store,
+    alsoBilledBy: null,
+  }
 }
 
 // Refuses the next addition once the Plan's limit is met. Never applied to what

@@ -87,7 +87,12 @@ describe('AccountScreen', () => {
 
   it('offers a subscriber the chance to manage their Subscription', async () => {
     renderAccount({
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }))
@@ -105,7 +110,12 @@ describe('AccountScreen', () => {
       error: { message: 'Customer not found' },
     })
     renderAccount({
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }))
@@ -193,6 +203,7 @@ describe('AccountScreen', () => {
         plan: 'pro',
         endsAt: new Date('2026-10-14T09:30:00.000Z'),
         billedBy: 'stripe',
+        alsoBilledBy: null,
       },
     })
 
@@ -201,7 +212,12 @@ describe('AccountScreen', () => {
 
   it('does not speak of an ending while none is pending', () => {
     renderAccount({
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     expect(screen.queryByText(/until/)).toBeNull()
@@ -259,7 +275,12 @@ describe('AccountScreen', () => {
   it('keeps the Subscription cancel line for a subscriber', () => {
     renderAccount({
       plan: 'pro',
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
@@ -275,7 +296,12 @@ describe('AccountScreen', () => {
   it('sends an App Store subscriber to the App Store to manage it', () => {
     renderAccount({
       plan: 'pro',
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'appStore' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'appStore',
+        alsoBilledBy: null,
+      },
     })
 
     expect(screen.getByText(/Billed through the App Store\./)).toBeTruthy()
@@ -293,7 +319,12 @@ describe('AccountScreen', () => {
   it('warns an App Store subscriber that deleting does not cancel it', () => {
     renderAccount({
       plan: 'pro',
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'appStore' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'appStore',
+        alsoBilledBy: null,
+      },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
@@ -303,6 +334,26 @@ describe('AccountScreen', () => {
       "Deleting your account doesn't cancel your subscription with the App Store. Cancel it there so you aren't charged again.",
     )
     expect(dialog).not.toMatch(/Subscription is cancelled now/)
+  })
+
+  it('also warns about an App Store subscription that runs alongside Stripe', () => {
+    renderAccount({
+      plan: 'pro',
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: 'appStore',
+      },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+
+    const dialog = screen.getByRole('dialog').textContent
+    expect(dialog).toMatch(/will not be refunded/)
+    expect(dialog).toMatch(
+      "Deleting your account doesn't cancel your subscription with the App Store. Cancel it there so you aren't charged again.",
+    )
   })
 
   it('tells a Grant holder the Plan comes back on restore', () => {
@@ -368,7 +419,12 @@ describe('AccountScreen', () => {
   it('keeps the cancel line and adds the Grant line when both apply', () => {
     renderAccount({
       plan: 'pro',
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
       grant: { plan: 'pro', endsAt: null, afterThat: null },
     })
 

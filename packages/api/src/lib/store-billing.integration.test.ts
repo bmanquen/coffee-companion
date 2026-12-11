@@ -111,7 +111,12 @@ describe('syncStoreSubscriber', () => {
 
     expect(
       (await callerFor(USER_CANCELLED).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt: new Date(future), billedBy: 'appStore' })
+    ).toEqual({
+      plan: 'pro',
+      endsAt: new Date(future),
+      billedBy: 'appStore',
+      alsoBilledBy: null,
+    })
   })
 
   it('drops Pro once the entitlement has expired', async () => {

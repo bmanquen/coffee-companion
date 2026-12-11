@@ -307,7 +307,12 @@ describe('plan.current for a subscriber', () => {
 
     expect(
       (await callerFor(USER_MANAGING).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt: null, billedBy: 'stripe' })
+    ).toEqual({
+      plan: 'pro',
+      endsAt: null,
+      billedBy: 'stripe',
+      alsoBilledBy: null,
+    })
   })
 
   it('says when access ends once a cancellation is pending', async () => {
@@ -316,7 +321,7 @@ describe('plan.current for a subscriber', () => {
 
     expect(
       (await callerFor(USER_MANAGING).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt, billedBy: 'stripe' })
+    ).toEqual({ plan: 'pro', endsAt, billedBy: 'stripe', alsoBilledBy: null })
   })
 
   it('reads the end date when Stripe recorded it as a date', async () => {
@@ -326,7 +331,7 @@ describe('plan.current for a subscriber', () => {
 
     expect(
       (await callerFor(USER_MANAGING_DATED).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt, billedBy: 'stripe' })
+    ).toEqual({ plan: 'pro', endsAt, billedBy: 'stripe', alsoBilledBy: null })
   })
 
   it('offers nothing to manage once the Subscription has ended', async () => {
@@ -346,7 +351,12 @@ describe('plan.current for an App Store subscriber', () => {
 
     expect(await callerFor(USER_APP_STORE).plan.current()).toMatchObject({
       plan: 'pro',
-      subscription: { plan: 'pro', endsAt: null, billedBy: 'appStore' },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'appStore',
+        alsoBilledBy: null,
+      },
     })
   })
 
@@ -359,7 +369,7 @@ describe('plan.current for an App Store subscriber', () => {
 
     expect(
       (await callerFor(USER_APP_STORE_ENDING).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt, billedBy: 'appStore' })
+    ).toEqual({ plan: 'pro', endsAt, billedBy: 'appStore', alsoBilledBy: null })
   })
 
   it('confers nothing once the store says it expired', async () => {
@@ -380,7 +390,7 @@ describe('plan.current for an App Store subscriber', () => {
 
     expect(
       (await callerFor(USER_APP_STORE_AND_STRIPE).plan.current()).subscription,
-    ).toMatchObject({ billedBy: 'stripe' })
+    ).toMatchObject({ billedBy: 'stripe', alsoBilledBy: 'appStore' })
   })
 })
 

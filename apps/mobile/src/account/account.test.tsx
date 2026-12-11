@@ -100,7 +100,12 @@ describe('Account tab', () => {
       fakeAccount({
         ...FREE,
         plan: 'pro',
-        subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+        subscription: {
+          plan: 'pro',
+          endsAt: null,
+          billedBy: 'stripe',
+          alsoBilledBy: null,
+        },
       }),
     )
 
@@ -124,6 +129,7 @@ describe('Account tab', () => {
           plan: 'pro',
           endsAt: new Date('2027-03-01T12:00:00Z'),
           billedBy: 'stripe',
+          alsoBilledBy: null,
         },
       }),
     )
@@ -211,7 +217,12 @@ describe('Account tab', () => {
       {
         ...FREE,
         plan: 'pro',
-        subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+        subscription: {
+          plan: 'pro',
+          endsAt: null,
+          billedBy: 'stripe',
+          alsoBilledBy: null,
+        },
       },
       { personDeleteConfigured: jest.fn(() => Promise.resolve(true)) },
     )
@@ -435,13 +446,23 @@ const IN_APP: StoreOffer = {
 const PRO_IN_APP_STORE: AccountPlan = {
   ...FREE,
   plan: 'pro',
-  subscription: { plan: 'pro', endsAt: null, billedBy: 'appStore' },
+  subscription: {
+    plan: 'pro',
+    endsAt: null,
+    billedBy: 'appStore',
+    alsoBilledBy: null,
+  },
 }
 
 const PRO_ON_WEB: AccountPlan = {
   ...FREE,
   plan: 'pro',
-  subscription: { plan: 'pro', endsAt: null, billedBy: 'stripe' },
+  subscription: {
+    plan: 'pro',
+    endsAt: null,
+    billedBy: 'stripe',
+    alsoBilledBy: null,
+  },
 }
 
 const offering = (offer: StoreOffer) => ({
@@ -639,6 +660,28 @@ describe('Selling Pro on Account', () => {
     expect(
       await screen.findByText(
         "Your account data is kept for 30 days, then deleted. You can restore it during that time. Deleting your account doesn't cancel your subscription with the App Store. Cancel it there so you aren't charged again.",
+      ),
+    ).toBeTruthy()
+  })
+
+  it('also warns about an App Store subscription that runs alongside a web one', async () => {
+    await openAccount(
+      fakeAccount({
+        ...PRO_ON_WEB,
+        subscription: {
+          plan: 'pro',
+          endsAt: null,
+          billedBy: 'stripe',
+          alsoBilledBy: 'appStore',
+        },
+      }),
+    )
+
+    await fireEvent.press(await screen.findByTestId(ACCOUNT_DELETE_TEST_ID))
+
+    expect(
+      await screen.findByText(
+        /Subscription is cancelled now.*Deleting your account doesn't cancel your subscription with the App Store\. Cancel it there so you aren't charged again\./,
       ),
     ).toBeTruthy()
   })

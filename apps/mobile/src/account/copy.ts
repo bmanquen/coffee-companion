@@ -128,6 +128,9 @@ export function deleteConfirmation(
         ? CANCEL_LINE
         : storeDeleteLine(subscription.billedBy)
       : null,
+    subscription?.alsoBilledBy
+      ? storeDeleteLine(subscription.alsoBilledBy)
+      : null,
     grant ? grantRestoreLine(grant, restoreDeadline(now)) : null,
     personDeleteConfigured ? POSTHOG_LINE : null,
   ]

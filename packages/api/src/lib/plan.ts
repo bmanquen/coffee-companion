@@ -32,6 +32,7 @@ export type CurrentSubscription = {
   plan: PlanId
   endsAt: Date | null
   billedBy: BilledBy
+  alsoBilledBy: Store | null
 }
 
 // A Grant as the app shows it: the most generous live paid Grant, when that
