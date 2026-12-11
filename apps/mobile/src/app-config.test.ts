@@ -1,7 +1,13 @@
-import {
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { colors } from '@coffee-companion/design-tokens'
+
+import appConfig, {
   APP_VERSION,
   DEV_CLIENT_PLUGIN_CONFIG,
   GIT_SHORT_SHA_DIGITS,
+  SPLASH_SCREEN_PLUGIN_CONFIG,
   VERIFY_APK_VERSION_ENV,
   gitHeadShortSha,
   resolveApkVersion,
@@ -36,6 +42,32 @@ describe('resolveApkVersion', () => {
         throw new Error('not a git repository')
       }),
     ).toBe(APP_VERSION)
+  })
+})
+
+describe('splash screen', () => {
+  it('opens on the cream the first screen uses, so launch does not flash', () => {
+    expect(appConfig.plugins).toContainEqual([
+      'expo-splash-screen',
+      SPLASH_SCREEN_PLUGIN_CONFIG,
+    ])
+    expect(SPLASH_SCREEN_PLUGIN_CONFIG.backgroundColor).toBe(
+      colors.light.background,
+    )
+  })
+
+  it('points every icon and splash image at a committed asset', () => {
+    const images = [
+      appConfig.icon,
+      appConfig.android?.adaptiveIcon?.foregroundImage,
+      appConfig.android?.adaptiveIcon?.backgroundImage,
+      appConfig.android?.adaptiveIcon?.monochromeImage,
+      SPLASH_SCREEN_PLUGIN_CONFIG.image,
+    ]
+    for (const image of images) {
+      expect(image).toBeDefined()
+      expect(existsSync(join(__dirname, '..', `${image}`))).toBe(true)
+    }
   })
 })
 
