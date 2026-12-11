@@ -93,7 +93,7 @@ function scaled(scale: number, content: string) {
   return `<g transform="translate(512 512) scale(${scale}) translate(-512 -512)">${content}</g>`
 }
 
-export function mobileIconSvg(svg: string, variant: MobileIconVariant) {
+function mobileIconSvg(svg: string, variant: MobileIconVariant) {
   const gradient = svgPart(svg, /<defs>[\s\S]*?<\/defs>/, 'gradient')
   const square = svgPart(svg, /<rect [^>]*\/>/, 'tile').replace(
     / rx="[^"]*"/,
