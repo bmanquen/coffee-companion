@@ -5,8 +5,13 @@ import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 
-import { APP_ICON_EXPORTS, APP_ICON_SOURCE } from './app-icon-exports'
-import { exportAppIcon } from './export-app-icon'
+import {
+  APP_ICON_EXPORTS,
+  APP_ICON_SOURCE,
+  MOBILE_APP_ICON_DIR,
+  MOBILE_APP_ICON_EXPORTS,
+} from './app-icon-exports'
+import { exportAppIcon, exportMobileAppIcon } from './export-app-icon'
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -130,6 +135,115 @@ function expectRoundedCornersStay(bytes: Buffer, label: string) {
     `${label} center`,
   ).toBe(255)
 }
+
+function mobileExport(file: string) {
+  const target = MOBILE_APP_ICON_EXPORTS.find((exp) => exp.file === file)
+  expect(target, file).toBeDefined()
+  const png = decodePngRgba(
+    readFileSync(join(webRoot, MOBILE_APP_ICON_DIR, file)),
+  )
+  expect({ width: png.width, height: png.height }, file).toEqual({
+    width: target?.size,
+    height: target?.size,
+  })
+  return png
+}
+
+function everyPixel(
+  png: { width: number; height: number; pixels: Buffer },
+  check: (x: number, y: number, alpha: number) => boolean,
+) {
+  for (let y = 0; y < png.height; y++) {
+    for (let x = 0; x < png.width; x++) {
+      if (!check(x, y, png.pixels[(y * png.width + x) * 4 + 3])) {
+        return { x, y }
+      }
+    }
+  }
+  return null
+}
+
+function markReach(png: { width: number; height: number; pixels: Buffer }) {
+  const center = png.width / 2
+  let reach = 0
+  everyPixel(png, (x, y, alpha) => {
+    if (alpha > 0) {
+      reach = Math.max(reach, Math.hypot(x + 0.5 - center, y + 0.5 - center))
+    }
+    return true
+  })
+  return reach / center
+}
+
+function beanBody(png: { width: number; pixels: Buffer }) {
+  const unit = png.width / 1024
+  return pngRgbaAt(
+    png,
+    Math.round(png.width / 2 + 25 * unit),
+    Math.round(png.width / 2 + 55 * unit),
+  )
+}
+
+const terracotta = { r: 0xc4, g: 0x70, b: 0x3f, a: 255 }
+
+describe('mobile app icon exports', () => {
+  it('fills the whole iOS icon, since the App Store rejects transparency', () => {
+    const png = mobileExport('icon.png')
+    expect(everyPixel(png, (_x, _y, alpha) => alpha === 255)).toBeNull()
+    expect(pngRgbaAt(png, 0, 0).r).toBeGreaterThan(240)
+    expect(beanBody(png)).toEqual(terracotta)
+  })
+
+  it('keeps the Android foreground mark inside the 66dp safe zone', () => {
+    const png = mobileExport('android-icon-foreground.png')
+    const reach = markReach(png)
+    expect(reach).toBeLessThanOrEqual(66 / 108)
+    expect(reach).toBeGreaterThan(0.85 * (66 / 108))
+    expect(pngRgbaAt(png, 0, 0).a).toBe(0)
+    expect(beanBody(png)).toEqual(terracotta)
+  })
+
+  it('puts the cream gradient alone behind the Android foreground', () => {
+    const png = mobileExport('android-icon-background.png')
+    expect(everyPixel(png, (_x, _y, alpha) => alpha === 255)).toBeNull()
+    const middle = pngRgbaAt(png, png.width / 2, png.width / 2)
+    expect(middle.r).toBeGreaterThan(220)
+    expect(middle.g).toBeGreaterThan(220)
+  })
+
+  it('cuts the bean crease out of the Android themed icon', () => {
+    const png = mobileExport('android-icon-monochrome.png')
+    expect(markReach(png)).toBeLessThanOrEqual(66 / 108)
+    expect(beanBody(png).a).toBe(255)
+    expect(pngRgbaAt(png, png.width / 2, png.width / 2).a).toBe(0)
+  })
+
+  it('keeps the splash mark inside the circle Android 12 shows', () => {
+    const png = mobileExport('splash-icon.png')
+    const reach = markReach(png)
+    expect(reach).toBeLessThanOrEqual(192 / 288)
+    expect(reach).toBeGreaterThan(0.85 * (192 / 288))
+    expect(pngRgbaAt(png, 0, 0).a).toBe(0)
+    expect(beanBody(png)).toEqual(terracotta)
+  })
+
+  it('matches a fresh export from the locked web icon', () => {
+    const dest = mkdtempSync(join(tmpdir(), 'mobile-icon-'))
+    try {
+      exportMobileAppIcon(dest)
+      for (const exp of MOBILE_APP_ICON_EXPORTS) {
+        expect(
+          readFileSync(join(dest, exp.file)).equals(
+            readFileSync(join(webRoot, MOBILE_APP_ICON_DIR, exp.file)),
+          ),
+          exp.file,
+        ).toBe(true)
+      }
+    } finally {
+      rmSync(dest, { recursive: true, force: true })
+    }
+  })
+})
 
 describe('app icon exports', () => {
   it('uses the locked cream tile and rust bean as the source', () => {

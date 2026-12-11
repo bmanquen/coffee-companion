@@ -46,7 +46,15 @@ export const DEV_CLIENT_PLUGIN_CONFIG = {
   skipOnboarding: true,
 }
 
+export const SPLASH_SCREEN_PLUGIN_CONFIG = {
+  image: './assets/splash-icon.png',
+  imageWidth: 288,
+  resizeMode: 'contain',
+  backgroundColor: '#faf6f1',
+}
+
 const plugins: NonNullable<ExpoConfig['plugins']> = [
+  ['expo-splash-screen', SPLASH_SCREEN_PLUGIN_CONFIG],
   'expo-secure-store',
   'expo-apple-authentication',
   ['expo-dev-client', DEV_CLIENT_PLUGIN_CONFIG],
@@ -67,8 +75,6 @@ const config: ExpoConfig = {
   scheme: 'coffeecompanion',
   version: verifyStamp || APP_VERSION,
   orientation: 'portrait',
-  // Template Expo icons. Adaptive background is neutral white — same as the
-  // welcome screen. Replace artwork before any store build; do not invent brand.
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   ios: {
@@ -79,7 +85,7 @@ const config: ExpoConfig = {
   android: {
     package: 'dev.offbyonelabs.coffeecompanion',
     adaptiveIcon: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#faf6f1',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',

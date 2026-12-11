@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url'
 
 import { Resvg } from '@resvg/resvg-js'
 
-import { APP_ICON_EXPORTS, APP_ICON_SOURCE } from './app-icon-exports'
+import {
+  APP_ICON_EXPORTS,
+  APP_ICON_SOURCE,
+  MOBILE_APP_ICON_DIR,
+  MOBILE_APP_ICON_EXPORTS,
+} from './app-icon-exports'
+import type { MobileIconVariant } from './app-icon-exports'
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -74,7 +80,70 @@ export function exportAppIcon(
   }
 }
 
+const ADAPTIVE_MARK_SCALE = 0.75
+const SPLASH_MARK_SCALE = 0.8
+
+function svgPart(svg: string, pattern: RegExp, part: string) {
+  const match = svg.match(pattern)
+  if (!match) throw new Error(`${APP_ICON_SOURCE} has no ${part}`)
+  return match[0]
+}
+
+function scaled(scale: number, content: string) {
+  return `<g transform="translate(512 512) scale(${scale}) translate(-512 -512)">${content}</g>`
+}
+
+export function mobileIconSvg(svg: string, variant: MobileIconVariant) {
+  const gradient = svgPart(svg, /<defs>[\s\S]*?<\/defs>/, 'gradient')
+  const square = svgPart(svg, /<rect [^>]*\/>/, 'tile').replace(
+    / rx="[^"]*"/,
+    '',
+  )
+  const mark = svgPart(svg, /<g [\s\S]*<\/g>/, 'mark')
+
+  const body = (() => {
+    switch (variant) {
+      case 'ios-icon':
+        return gradient + square + mark
+      case 'adaptive-background':
+        return gradient + square
+      case 'adaptive-foreground':
+        return scaled(ADAPTIVE_MARK_SCALE, mark)
+      case 'adaptive-monochrome': {
+        const alphaOnly = mark
+          .replaceAll('#2D4A3E', '#FFFFFF')
+          .replaceAll('#C4703F', '#FFFFFF')
+          .replaceAll('#FAF6F1', '#000000')
+        return `<mask id="monochrome">${scaled(ADAPTIVE_MARK_SCALE, alphaOnly)}</mask><rect width="1024" height="1024" fill="#000000" mask="url(#monochrome)"/>`
+      }
+      case 'splash':
+        return scaled(SPLASH_MARK_SCALE, mark)
+      default: {
+        const unknown: never = variant
+        throw new Error(`unknown mobile icon variant ${unknown}`)
+      }
+    }
+  })()
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">${body}</svg>`
+}
+
+export function exportMobileAppIcon(
+  destDir = join(webRoot, MOBILE_APP_ICON_DIR),
+) {
+  const svg = readFileSync(join(webRoot, APP_ICON_SOURCE), 'utf8')
+  mkdirSync(destDir, { recursive: true })
+
+  for (const exp of MOBILE_APP_ICON_EXPORTS) {
+    writeFileSync(
+      join(destDir, exp.file),
+      rasterPng(Buffer.from(mobileIconSvg(svg, exp.variant)), exp.size),
+    )
+  }
+}
+
 const invokedDirectly = process.argv[1]?.includes('export-app-icon')
 if (invokedDirectly) {
   exportAppIcon()
+  exportMobileAppIcon()
 }

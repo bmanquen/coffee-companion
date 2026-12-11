@@ -14,3 +14,36 @@ export const APP_ICON_EXPORTS: Array<
   { file: 'logo1024.png', size: 1024, format: 'png' },
   { file: 'favicon.ico', sizes: [16, 24, 32, 64], format: 'ico' },
 ]
+
+export const MOBILE_APP_ICON_DIR = '../mobile/assets'
+
+export type MobileIconVariant =
+  | 'ios-icon'
+  | 'adaptive-foreground'
+  | 'adaptive-background'
+  | 'adaptive-monochrome'
+  | 'splash'
+
+export const MOBILE_APP_ICON_EXPORTS: Array<{
+  file: string
+  size: number
+  variant: MobileIconVariant
+}> = [
+  { file: 'icon.png', size: 1024, variant: 'ios-icon' },
+  {
+    file: 'android-icon-foreground.png',
+    size: 432,
+    variant: 'adaptive-foreground',
+  },
+  {
+    file: 'android-icon-background.png',
+    size: 432,
+    variant: 'adaptive-background',
+  },
+  {
+    file: 'android-icon-monochrome.png',
+    size: 432,
+    variant: 'adaptive-monochrome',
+  },
+  { file: 'splash-icon.png', size: 1152, variant: 'splash' },
+]
