@@ -41,6 +41,8 @@ export const TERMS_OF_USE = 'Terms of Use'
 export const PRIVACY_POLICY = 'Privacy Policy'
 export const APPLE_TERMS_URL =
   'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
+export const PURCHASE_PENDING =
+  'Your purchase went through. It can take a few minutes to show here.'
 export const ERROR_BUY = "We couldn't finish your purchase. Try again."
 export const ERROR_RESTORE_PURCHASES =
   "We couldn't restore your purchases. Try again."

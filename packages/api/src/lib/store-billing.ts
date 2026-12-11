@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db'
 import { storeSubscriptions, user } from '../db/schema'
@@ -19,6 +19,7 @@ const subscriberSchema = z.object({
       z.string(),
       z.object({
         expires_date: z.string().nullable(),
+        grace_period_expires_date: z.string().nullable().optional(),
         product_identifier: z.string(),
       }),
     ),
@@ -48,12 +49,23 @@ export async function readRevenueCatSubscriber(
         authorization: `Bearer ${process.env.REVENUECAT_SECRET_API_KEY ?? ''}`,
         'x-is-sandbox': 'true',
       },
+      signal: AbortSignal.timeout(10_000),
     },
   )
   if (!response.ok) {
     throw new Error(`RevenueCat answered ${response.status}`)
   }
   return response.json()
+}
+
+function accessEndsAt(
+  expires: string | null,
+  grace: string | null | undefined,
+): Date | null {
+  if (!expires) return null
+  const paidUntil = new Date(expires)
+  const graceUntil = grace ? new Date(grace) : null
+  return graceUntil && graceUntil > paidUntil ? graceUntil : paidUntil
 }
 
 function storeRows(userId: string, body: unknown) {
@@ -71,9 +83,10 @@ function storeRows(userId: string, body: unknown) {
           store,
           productId: granted.product_identifier,
           planId,
-          expiresAt: granted.expires_date
-            ? new Date(granted.expires_date)
-            : null,
+          expiresAt: accessEndsAt(
+            granted.expires_date,
+            granted.grace_period_expires_date,
+          ),
           willRenew: !bought.unsubscribe_detected_at,
         },
       ]
@@ -86,7 +99,7 @@ export async function syncStoreSubscriber(
   read: ReadSubscriber = readRevenueCatSubscriber,
 ): Promise<void> {
   const named = [
-    event.app_user_id,
+    ...(event.app_user_id ? [event.app_user_id] : []),
     ...(event.transferred_from ?? []),
     ...(event.transferred_to ?? []),
   ]
@@ -96,8 +109,11 @@ export async function syncStoreSubscriber(
     .where(inArray(user.id, [...new Set(named)]))
 
   for (const { id } of known) {
-    const rows = storeRows(id, await read(id))
     await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`store:${id}`}, 0))`,
+      )
+      const rows = storeRows(id, await read(id))
       await tx
         .delete(storeSubscriptions)
         .where(eq(storeSubscriptions.userId, id))

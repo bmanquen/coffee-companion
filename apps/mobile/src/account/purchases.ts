@@ -91,10 +91,12 @@ export async function storeOffer(userId: string): Promise<StoreOffer> {
 }
 
 export async function buyPackage(
+  userId: string,
   packageId: string,
 ): Promise<'bought' | 'cancelled'> {
   const storePackage = offered.get(packageId)
   if (!storePackage) throw new Error(`No store package ${packageId}`)
+  if (!(await signIn(userId))) throw new Error('RevenueCat is not configured')
   try {
     await Purchases.purchasePackage(storePackage)
     return 'bought'
@@ -104,6 +106,7 @@ export async function buyPackage(
   }
 }
 
-export async function restoreStorePurchases(): Promise<void> {
+export async function restoreStorePurchases(userId: string): Promise<void> {
+  if (!(await signIn(userId))) throw new Error('RevenueCat is not configured')
   await Purchases.restorePurchases()
 }

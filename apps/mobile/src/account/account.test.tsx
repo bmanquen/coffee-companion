@@ -29,6 +29,7 @@ import {
   ERROR_RESTORE_ACCOUNT,
   MANAGE_ON_WEB,
   PRIVACY_POLICY,
+  PURCHASE_PENDING,
   RENEWAL_TERMS,
   RESTORE_SCREEN_TEST_ID,
   RESTORE_TEST_ID,
@@ -36,7 +37,7 @@ import {
 } from './copy'
 import { AccountScreen } from './AccountScreen'
 import type { EquipmentApi } from '../equipment/types'
-import type { AccountApi, AccountPlan, StoreOffer } from './types'
+import type { AccountApi, AccountPlan, BuyResult, StoreOffer } from './types'
 
 const FREE: AccountPlan = {
   plan: 'free',
@@ -54,7 +55,7 @@ function fakeAccount(
     storeOffer: jest.fn(() =>
       Promise.resolve<StoreOffer>({ kind: 'unavailable' }),
     ),
-    buy: jest.fn(() => Promise.resolve<'bought' | 'cancelled'>('bought')),
+    buy: jest.fn(() => Promise.resolve<BuyResult>('bought')),
     restorePurchases: jest.fn(() => Promise.resolve()),
     manageInStore: jest.fn(() => Promise.resolve()),
     openWeb: jest.fn(() => Promise.resolve()),
@@ -478,7 +479,7 @@ describe('Selling Pro on Account', () => {
 
     await fireEvent.press(screen.getByTestId(accountBuyTestId('$rc_annual')))
 
-    expect(account.buy).toHaveBeenCalledWith('$rc_annual')
+    expect(account.buy).toHaveBeenCalledWith('user-ada', '$rc_annual')
     expect(
       await screen.findByText('Billed through the App Store.'),
     ).toBeTruthy()
@@ -500,7 +501,7 @@ describe('Selling Pro on Account', () => {
   it('says nothing went wrong when the buyer backs out', async () => {
     const account = fakeAccount(FREE, {
       ...offering(IN_APP),
-      buy: jest.fn(() => Promise.resolve<'bought' | 'cancelled'>('cancelled')),
+      buy: jest.fn(() => Promise.resolve<BuyResult>('cancelled')),
     })
     await openAccount(account)
 
@@ -511,6 +512,25 @@ describe('Selling Pro on Account', () => {
     await waitFor(() => expect(account.buy).toHaveBeenCalledTimes(1))
     expect(screen.queryByText(ERROR_BUY)).toBeNull()
     expect(screen.getByTestId(accountBuyTestId('$rc_monthly'))).toBeTruthy()
+  })
+
+  it('says the purchase went through when the Plan has not caught up yet', async () => {
+    const plan = jest.fn<Promise<AccountPlan>, []>(() => Promise.resolve(FREE))
+    const account = fakeAccount(FREE, {
+      ...offering(IN_APP),
+      plan,
+      buy: jest.fn(() => Promise.resolve<BuyResult>('pending')),
+    })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(accountBuyTestId('$rc_monthly')),
+    )
+
+    expect(await screen.findByText(PURCHASE_PENDING)).toBeTruthy()
+    expect(screen.queryByText(ERROR_BUY)).toBeNull()
+    expect(account.buy).toHaveBeenCalledWith('user-ada', '$rc_monthly')
+    await waitFor(() => expect(plan.mock.calls.length).toBeGreaterThan(1))
   })
 
   it('shows an error and keeps the offer when a purchase fails', async () => {
@@ -540,7 +560,25 @@ describe('Selling Pro on Account', () => {
       await screen.findByTestId(ACCOUNT_RESTORE_PURCHASES_TEST_ID),
     )
 
-    expect(account.restorePurchases).toHaveBeenCalledTimes(1)
+    expect(account.restorePurchases).toHaveBeenCalledWith('user-ada')
+    expect(
+      await screen.findByText('Billed through the App Store.'),
+    ).toBeTruthy()
+  })
+
+  it('lets a US store account restore an App Store purchase it already has', async () => {
+    const plan = jest
+      .fn<Promise<AccountPlan>, []>()
+      .mockResolvedValueOnce(FREE)
+      .mockResolvedValue(PRO_IN_APP_STORE)
+    const account = fakeAccount(FREE, { ...offering({ kind: 'web' }), plan })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(ACCOUNT_RESTORE_PURCHASES_TEST_ID),
+    )
+
+    expect(account.restorePurchases).toHaveBeenCalledWith('user-ada')
     expect(
       await screen.findByText('Billed through the App Store.'),
     ).toBeTruthy()

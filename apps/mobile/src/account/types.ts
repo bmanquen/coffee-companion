@@ -24,13 +24,15 @@ export type StoreOffer =
   | { kind: 'inApp'; packages: Array<StorePackage> }
   | { kind: 'unavailable' }
 
+export type BuyResult = 'bought' | 'cancelled' | 'pending'
+
 export type WebPage = '/pricing' | '/account' | '/privacy'
 
 export type AccountApi = {
   plan: () => Promise<AccountPlan>
   storeOffer: (userId: string) => Promise<StoreOffer>
-  buy: (packageId: string) => Promise<'bought' | 'cancelled'>
-  restorePurchases: () => Promise<void>
+  buy: (userId: string, packageId: string) => Promise<BuyResult>
+  restorePurchases: (userId: string) => Promise<void>
   manageInStore: (store: Store) => Promise<void>
   openWeb: (page: WebPage) => Promise<void>
   personDeleteConfigured: () => Promise<boolean>

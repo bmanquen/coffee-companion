@@ -47,7 +47,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: account-delete
 - extendedWaitUntil:
-    visible: ".*Deleting your account doesn't cancel your subscription with the App Store\\..*"
+    visible: "Your account data is kept for 30 days, then deleted\\. You can restore it during that time\\. Deleting your account doesn't cancel your subscription with the App Store\\. Cancel it there so you aren't charged again\\..*"
     timeout: 15000
 - takeScreenshot: sell-pro-delete-warning
 - tapOn:

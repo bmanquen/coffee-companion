@@ -16,6 +16,7 @@ import {
   MANAGE_ON_WEB,
   MANAGE_SUBSCRIPTION,
   PRIVACY_POLICY,
+  PURCHASE_PENDING,
   RENEWAL_TERMS,
   RESTORE_PURCHASES,
   RESTORING_PURCHASES,
@@ -44,13 +45,13 @@ export function SubscriptionActions({
     queryFn: () => api.storeOffer(userId),
   })
   const buy = useMutation({
-    mutationFn: (packageId: string) => api.buy(packageId),
+    mutationFn: (packageId: string) => api.buy(userId, packageId),
     onSuccess: (result) => {
-      if (result === 'bought') onPlanChanged()
+      if (result !== 'cancelled') onPlanChanged()
     },
   })
   const restore = useMutation({
-    mutationFn: () => api.restorePurchases(),
+    mutationFn: () => api.restorePurchases(userId),
     onSuccess: onPlanChanged,
   })
 
@@ -79,6 +80,7 @@ export function SubscriptionActions({
       busy={buy.isPending || restore.isPending}
       buying={buy.isPending}
       restoring={restore.isPending}
+      pending={buy.data === 'pending'}
       error={
         buy.isError
           ? ERROR_BUY
@@ -117,6 +119,7 @@ function Offer({
   busy,
   buying,
   restoring,
+  pending,
   error,
   onSeePlans,
   onBuy,
@@ -127,6 +130,7 @@ function Offer({
   busy: boolean
   buying: boolean
   restoring: boolean
+  pending: boolean
   error: string | null
   onSeePlans: () => void
   onBuy: (packageId: string) => void
@@ -138,13 +142,21 @@ function Offer({
       return null
     case 'web':
       return (
-        <Button
-          testID={ACCOUNT_SEE_PLANS_TEST_ID}
-          title={SEE_PLANS}
-          variant="outline"
-          style={styles.start}
-          onPress={onSeePlans}
-        />
+        <View style={styles.offer}>
+          <Button
+            testID={ACCOUNT_SEE_PLANS_TEST_ID}
+            title={SEE_PLANS}
+            variant="outline"
+            style={styles.start}
+            onPress={onSeePlans}
+          />
+          {error ? <ErrorBanner message={error} /> : null}
+          <RestoreButton
+            busy={busy}
+            restoring={restoring}
+            onRestore={onRestore}
+          />
+        </View>
       )
     case 'inApp':
       return (
@@ -159,6 +171,7 @@ function Offer({
               onPress={() => onBuy(storePackage.id)}
             />
           ))}
+          {pending ? <Text>{PURCHASE_PENDING}</Text> : null}
           {error ? <ErrorBanner message={error} /> : null}
           <Text variant="muted">{RENEWAL_TERMS}</Text>
           <View style={styles.links}>
@@ -175,14 +188,10 @@ function Offer({
               onPress={onOpenPrivacy}
             />
           </View>
-          <Button
-            testID={ACCOUNT_RESTORE_PURCHASES_TEST_ID}
-            title={restoring ? RESTORING_PURCHASES : RESTORE_PURCHASES}
-            variant="ghost"
-            style={styles.start}
-            accessibilityState={{ disabled: busy, busy: restoring }}
-            disabled={busy}
-            onPress={onRestore}
+          <RestoreButton
+            busy={busy}
+            restoring={restoring}
+            onRestore={onRestore}
           />
         </View>
       )
@@ -191,6 +200,28 @@ function Offer({
       return unreachable
     }
   }
+}
+
+function RestoreButton({
+  busy,
+  restoring,
+  onRestore,
+}: {
+  busy: boolean
+  restoring: boolean
+  onRestore: () => void
+}) {
+  return (
+    <Button
+      testID={ACCOUNT_RESTORE_PURCHASES_TEST_ID}
+      title={restoring ? RESTORING_PURCHASES : RESTORE_PURCHASES}
+      variant="ghost"
+      style={styles.start}
+      accessibilityState={{ disabled: busy, busy: restoring }}
+      disabled={busy}
+      onPress={onRestore}
+    />
+  )
 }
 
 const styles = StyleSheet.create({

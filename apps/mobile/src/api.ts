@@ -687,13 +687,18 @@ export function createLiveAccountApi(): AccountApi {
       return { plan, subscription, grant, endedGrant }
     },
     storeOffer,
-    async buy(packageId) {
-      const result = await buyPackage(packageId)
-      if (result === 'bought') await client.plan.syncStore.mutate()
-      return result
+    async buy(userId, packageId) {
+      const result = await buyPackage(userId, packageId)
+      if (result === 'cancelled') return result
+      try {
+        await client.plan.syncStore.mutate()
+        return result
+      } catch {
+        return 'pending'
+      }
     },
-    async restorePurchases() {
-      await restoreStorePurchases()
+    async restorePurchases(userId) {
+      await restoreStorePurchases(userId)
       await client.plan.syncStore.mutate()
     },
     async manageInStore(store) {

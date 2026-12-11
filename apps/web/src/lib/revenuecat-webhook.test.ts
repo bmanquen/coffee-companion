@@ -76,7 +76,6 @@ describe('revenueCatWebhookResponse', () => {
     const transfer = {
       event: {
         type: 'TRANSFER',
-        app_user_id: 'user-2',
         transferred_from: ['user-1'],
         transferred_to: ['user-2'],
       },
@@ -86,7 +85,6 @@ describe('revenueCatWebhookResponse', () => {
 
     expect(response.status).toBe(200)
     expect(sync).toHaveBeenCalledWith({
-      app_user_id: 'user-2',
       transferred_from: ['user-1'],
       transferred_to: ['user-2'],
     })

@@ -21,8 +21,9 @@ appId: dev.offbyonelabs.coffeecompanion
       id: account-see-plans
     timeout: 30000
 - assertVisible: "You don't have a subscription."
+- assertVisible: "See plans"
 - assertNotVisible: "Pro yearly.*"
-- assertNotVisible:
+- assertVisible:
     id: account-restore-purchases
 - takeScreenshot: sell-pro-us-see-plans
 - tapOn:
