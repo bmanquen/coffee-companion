@@ -1,6 +1,6 @@
 # Account
 
-A signed-in user opens the Account tab and sees their name, email, Plan, and Subscription, as on web `/account`. Account holds Equipment and Sign Out, and starts the 30-day recoverable delete Apple requires inside the app. Signing back in to an account waiting to be deleted shows only the restore screen until the user restores it or signs out. There is no upgrade or manage button yet: those come with store purchases (#181, #182).
+A signed-in user opens the Account tab and sees their name, email, Plan, and Subscription, as on web `/account`. Account holds Equipment and Sign Out, and starts the 30-day recoverable delete Apple requires inside the app. Signing back in to an account waiting to be deleted shows only the restore screen until the user restores it or signs out. On iOS, Subscription also sells Pro: a US store account gets `See plans`, which opens web pricing, and every other storefront buys Pro monthly or yearly through Apple in-app purchase via RevenueCat (#181). Android store purchases come with #182.
 
 ## Sub-features
 
@@ -9,6 +9,10 @@ A signed-in user opens the Account tab and sees their name, email, Plan, and Sub
 - `account-equipment` opens [Equipment](./equipment.md) over the tabs.
 - `account-sign-out` is `Sign Out` (`sign-out`), disabled while a Shot, Brew, or delete is saving.
 - `account-delete` opens a confirmation with web's wording (`account-confirm-delete`, `account-cancel-delete`). A Subscription adds that it is cancelled now; a Grant adds when it comes back on restore. Delete signs the user out. A refusal, such as a Subscription that could not be cancelled, shows the server's reason and keeps the account.
+- `account-see-plans` is `See plans`, shown to a user without a Subscription on a US store account, above `Restore purchases`. It opens web `/pricing`. Without a RevenueCat key (Android until #182), a storefront, or an offer, Subscription shows neither `See plans` nor buy rows.
+- `account-buy-<package>` rows read `Pro monthly · <price>` and `Pro yearly · <price>`, with the renewal terms, Terms of Use and Privacy Policy below, and `Restore purchases` (`account-restore-purchases`). A cancelled store sheet changes nothing. After a buy or restore the app calls `plan.syncStore`, so the line turns to `Pro, renewing` with `Billed through the App Store.`
+- `account-manage-subscription` is `Manage subscription`: Apple's subscriptions page for an App Store Subscription, web `/account` for a web Subscription on a US store account. Outside the US a web Subscription shows `This Subscription is billed on the web, so you manage it there.` with no link.
+- An App Store Subscription changes the delete confirmation: deleting doesn't cancel it with the App Store.
 - `account-restore` is the restore screen (`restore-account-screen`): the deadline (`Restore your account before <date> to keep it. …`), that the Subscription stays cancelled, `Restore account` (`restore-account`), and Sign Out.
 
 ## How to get to it (user POV)
@@ -27,6 +31,19 @@ Preconditions:
 - **iOS Simulator.** Follow `SKILL.md` "Drive the iOS Simulator" with `<persona>` set to `e2e-user-delete` and `<flow>` set to `account`.
 - **Android emulator.** As in [coffees.md](./coffees.md), with Metro started as `e2e-user-delete`: `maestro --device emulator-5554 test .cursor/skills/verify-mobile/flows/account.yaml`.
 - The flow reads `You don't have a subscription.`, deletes the account, signs back in to the restore screen, and restores it, so it leaves the database as it started. Screenshots `account`, `account-delete-confirm`, `account-deleted`, `account-restore` and `account-restored` are the proof.
+
+## Driving store purchases (iOS)
+
+`flows/sell-pro-in-app.yaml` buys Pro yearly on a non-US storefront and reads the App Store billing line and delete warning. `flows/sell-pro-us-web.yaml` checks that a US store account gets `See plans` and web pricing instead. Both sign in as `e2e-user-free`.
+
+Preconditions, on top of "Drive the iOS Simulator" steps 1 to 4:
+
+- The API runs with `REVENUECAT_SECRET_API_KEY` (the project's V1 secret key), and Metro with `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (the `appl_` public key). Without the public key Subscription offers nothing to buy; without the secret key `syncStore` does nothing and the line stays `You don't have a subscription.`
+- The StoreKit test certificate from this Mac's Xcode is uploaded to RevenueCat (Apps → iOS app → In-app purchase key configuration → StoreKit test certificate). Each new Mac has its own certificate. Without it RevenueCat rejects the receipt and the buy fails.
+- Copy `storekit/Pro.storekit` to `apps/mobile/ios/Pro.storekit`, add it to the Xcode project, and choose it under Edit Scheme → Run → Options → StoreKit Configuration. Its storefront is GBR; switch it to USA (Editor → Default Storefront) for `sell-pro-us-web`.
+- Build and launch from Xcode (Product → Run), not with `xcodebuild` and `simctl install`: StoreKit testing only applies to a run Xcode starts. On a Mac satellite, AppleScript on Xcode's run destination hangs, so pick the simulator in the toolbar and trigger Product → Run through System Events. A rerun over a running copy asks `Replace "CoffeeCompanion"?` in a sheet; click `Replace` (`button "Replace" of sheet 1 of window 1`). A fresh install opens on the Expo dev launcher; open the dev-client URL as in step 5. Sign out before rerunning a flow, since a relaunch, and even an uninstall, keeps the session in the keychain, and bring the app to the front first if a flow left Safari there. Then hide the dev-menu gear as in step 5 and run the flow with `maestro --device $UDID test`.
+
+Reset between runs: delete the transactions in Xcode (Debug → StoreKit → Manage Transactions) and the row with `DELETE FROM store_subscriptions WHERE user_id = 'e2e-user-free'`, or reseed (the e2e seed recreates the user, which cascades). Screenshots `sell-pro-offer`, `sell-pro-sheet`, `sell-pro-subscribed`, `sell-pro-delete-warning`, `sell-pro-us-see-plans` and `sell-pro-us-pricing` are the proof.
 
 ## Gotchas
 

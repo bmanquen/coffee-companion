@@ -4,9 +4,36 @@
 
 export type PlanId = 'free' | 'pro' | 'proPlus'
 
-// A paid Subscription as the app shows it: which Plan it buys, and when access
-// ends if a cancellation is pending.
-export type CurrentSubscription = { plan: PlanId; endsAt: Date | null }
+export type Store = 'appStore' | 'playStore'
+
+export type BilledBy = 'stripe' | Store
+
+const storeName: Record<Store, string> = {
+  appStore: 'the App Store',
+  playStore: 'Google Play',
+}
+
+export const storeSubscriptionsUrl: Record<Store, string> = {
+  appStore: 'https://apps.apple.com/account/subscriptions',
+  playStore: 'https://play.google.com/store/account/subscriptions',
+}
+
+export function billedByLine(store: Store): string {
+  return `Billed through ${storeName[store]}.`
+}
+
+export function storeDeleteLine(store: Store): string {
+  return `Deleting your account doesn't cancel your subscription with ${storeName[store]}. Cancel it there so you aren't charged again.`
+}
+
+// A paid Subscription as the app shows it: which Plan it buys, when access
+// ends if a cancellation is pending, and who takes the payment.
+export type CurrentSubscription = {
+  plan: PlanId
+  endsAt: Date | null
+  billedBy: BilledBy
+  alsoBilledBy: Store | null
+}
 
 // A Grant as the app shows it: the most generous live paid Grant, when that
 // ends if it expires, and the Plan that continues after that date when a

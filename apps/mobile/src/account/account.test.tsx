@@ -18,17 +18,26 @@ import {
   ACCOUNT_CONFIRM_DELETE_TEST_ID,
   ACCOUNT_DELETE_TEST_ID,
   ACCOUNT_EQUIPMENT_TEST_ID,
+  ACCOUNT_MANAGE_TEST_ID,
   ACCOUNT_PLAN_TEST_ID,
+  ACCOUNT_RESTORE_PURCHASES_TEST_ID,
   ACCOUNT_SCREEN_TEST_ID,
+  ACCOUNT_SEE_PLANS_TEST_ID,
   CANCEL,
+  ERROR_BUY,
   ERROR_LOAD_ACCOUNT,
   ERROR_RESTORE_ACCOUNT,
+  MANAGE_ON_WEB,
+  PRIVACY_POLICY,
+  PURCHASE_PENDING,
+  RENEWAL_TERMS,
   RESTORE_SCREEN_TEST_ID,
   RESTORE_TEST_ID,
+  accountBuyTestId,
 } from './copy'
 import { AccountScreen } from './AccountScreen'
 import type { EquipmentApi } from '../equipment/types'
-import type { AccountApi, AccountPlan } from './types'
+import type { AccountApi, AccountPlan, BuyResult, StoreOffer } from './types'
 
 const FREE: AccountPlan = {
   plan: 'free',
@@ -43,6 +52,13 @@ function fakeAccount(
 ) {
   const api: AccountApi = {
     plan: jest.fn(() => Promise.resolve(plan)),
+    storeOffer: jest.fn(() =>
+      Promise.resolve<StoreOffer>({ kind: 'unavailable' }),
+    ),
+    buy: jest.fn(() => Promise.resolve<BuyResult>('bought')),
+    restorePurchases: jest.fn(() => Promise.resolve()),
+    manageInStore: jest.fn(() => Promise.resolve()),
+    openWeb: jest.fn(() => Promise.resolve()),
     personDeleteConfigured: jest.fn(() => Promise.resolve(false)),
     remove: jest.fn(() => Promise.resolve()),
     restore: jest.fn(() => Promise.resolve()),
@@ -84,7 +100,12 @@ describe('Account tab', () => {
       fakeAccount({
         ...FREE,
         plan: 'pro',
-        subscription: { plan: 'pro', endsAt: null },
+        subscription: {
+          plan: 'pro',
+          endsAt: null,
+          billedBy: 'stripe',
+          alsoBilledBy: null,
+        },
       }),
     )
 
@@ -104,7 +125,12 @@ describe('Account tab', () => {
       fakeAccount({
         ...FREE,
         plan: 'pro',
-        subscription: { plan: 'pro', endsAt: new Date('2027-03-01T12:00:00Z') },
+        subscription: {
+          plan: 'pro',
+          endsAt: new Date('2027-03-01T12:00:00Z'),
+          billedBy: 'stripe',
+          alsoBilledBy: null,
+        },
       }),
     )
 
@@ -188,7 +214,16 @@ describe('Account tab', () => {
   it('confirms a delete with what it cancels, then deletes and signs out', async () => {
     const onSignOut = jest.fn()
     const account = fakeAccount(
-      { ...FREE, plan: 'pro', subscription: { plan: 'pro', endsAt: null } },
+      {
+        ...FREE,
+        plan: 'pro',
+        subscription: {
+          plan: 'pro',
+          endsAt: null,
+          billedBy: 'stripe',
+          alsoBilledBy: null,
+        },
+      },
       { personDeleteConfigured: jest.fn(() => Promise.resolve(true)) },
     )
     await openAccount(account, { onSignOut })
@@ -397,5 +432,257 @@ describe('Restore account', () => {
 
     expect(screen.getByTestId(RESTORE_SCREEN_TEST_ID)).toBeTruthy()
     expect(screen.queryByTestId(ACCOUNT_SCREEN_TEST_ID)).toBeNull()
+  })
+})
+
+const IN_APP: StoreOffer = {
+  kind: 'inApp',
+  packages: [
+    { id: '$rc_monthly', period: 'monthly', price: '€5,49' },
+    { id: '$rc_annual', period: 'annual', price: '€49,99' },
+  ],
+}
+
+const PRO_IN_APP_STORE: AccountPlan = {
+  ...FREE,
+  plan: 'pro',
+  subscription: {
+    plan: 'pro',
+    endsAt: null,
+    billedBy: 'appStore',
+    alsoBilledBy: null,
+  },
+}
+
+const PRO_ON_WEB: AccountPlan = {
+  ...FREE,
+  plan: 'pro',
+  subscription: {
+    plan: 'pro',
+    endsAt: null,
+    billedBy: 'stripe',
+    alsoBilledBy: null,
+  },
+}
+
+const offering = (offer: StoreOffer) => ({
+  storeOffer: jest.fn(() => Promise.resolve(offer)),
+})
+
+describe('Selling Pro on Account', () => {
+  it('sends a US store account to the web to see plans', async () => {
+    const account = fakeAccount(FREE, offering({ kind: 'web' }))
+    await openAccount(account)
+
+    await fireEvent.press(await screen.findByTestId(ACCOUNT_SEE_PLANS_TEST_ID))
+
+    expect(account.storeOffer).toHaveBeenCalledWith('user-ada')
+    expect(account.openWeb).toHaveBeenCalledWith('/pricing')
+    expect(screen.queryByText(/Pro monthly/)).toBeNull()
+  })
+
+  it('sells Pro in the app everywhere else, at the store price, then shows it', async () => {
+    const plan = jest
+      .fn<Promise<AccountPlan>, []>()
+      .mockResolvedValueOnce(FREE)
+      .mockResolvedValue(PRO_IN_APP_STORE)
+    const account = fakeAccount(FREE, { ...offering(IN_APP), plan })
+    await openAccount(account)
+
+    expect(
+      await screen.findByTestId(accountBuyTestId('$rc_monthly')),
+    ).toHaveTextContent('Pro monthly · €5,49')
+    expect(
+      screen.getByTestId(accountBuyTestId('$rc_annual')),
+    ).toHaveTextContent('Pro yearly · €49,99')
+    expect(screen.getByText(RENEWAL_TERMS)).toBeTruthy()
+    expect(screen.queryByTestId(ACCOUNT_SEE_PLANS_TEST_ID)).toBeNull()
+
+    await fireEvent.press(screen.getByTestId(accountBuyTestId('$rc_annual')))
+
+    expect(account.buy).toHaveBeenCalledWith('user-ada', '$rc_annual')
+    expect(
+      await screen.findByText('Billed through the App Store.'),
+    ).toBeTruthy()
+    expect(screen.getByTestId(ACCOUNT_PLAN_TEST_ID)).toHaveTextContent(
+      'Plan Pro',
+    )
+    expect(screen.queryByTestId(accountBuyTestId('$rc_annual'))).toBeNull()
+  })
+
+  it('opens the privacy policy from the purchase terms', async () => {
+    const account = fakeAccount(FREE, offering(IN_APP))
+    await openAccount(account)
+
+    await fireEvent.press(await screen.findByText(PRIVACY_POLICY))
+
+    expect(account.openWeb).toHaveBeenCalledWith('/privacy')
+  })
+
+  it('says nothing went wrong when the buyer backs out', async () => {
+    const account = fakeAccount(FREE, {
+      ...offering(IN_APP),
+      buy: jest.fn(() => Promise.resolve<BuyResult>('cancelled')),
+    })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(accountBuyTestId('$rc_monthly')),
+    )
+
+    await waitFor(() => expect(account.buy).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(ERROR_BUY)).toBeNull()
+    expect(screen.getByTestId(accountBuyTestId('$rc_monthly'))).toBeTruthy()
+  })
+
+  it('says the purchase went through when the Plan has not caught up yet', async () => {
+    const plan = jest.fn<Promise<AccountPlan>, []>(() => Promise.resolve(FREE))
+    const account = fakeAccount(FREE, {
+      ...offering(IN_APP),
+      plan,
+      buy: jest.fn(() => Promise.resolve<BuyResult>('pending')),
+    })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(accountBuyTestId('$rc_monthly')),
+    )
+
+    expect(await screen.findByText(PURCHASE_PENDING)).toBeTruthy()
+    expect(screen.queryByText(ERROR_BUY)).toBeNull()
+    expect(account.buy).toHaveBeenCalledWith('user-ada', '$rc_monthly')
+    await waitFor(() => expect(plan.mock.calls.length).toBeGreaterThan(1))
+  })
+
+  it('shows an error and keeps the offer when a purchase fails', async () => {
+    const account = fakeAccount(FREE, {
+      ...offering(IN_APP),
+      buy: jest.fn(() => Promise.reject(new Error('Store unreachable'))),
+    })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(accountBuyTestId('$rc_monthly')),
+    )
+
+    expect(await screen.findByText(ERROR_BUY)).toBeTruthy()
+    expect(screen.getByTestId(accountBuyTestId('$rc_monthly'))).toBeTruthy()
+  })
+
+  it('restores earlier purchases and reads the Plan again', async () => {
+    const plan = jest
+      .fn<Promise<AccountPlan>, []>()
+      .mockResolvedValueOnce(FREE)
+      .mockResolvedValue(PRO_IN_APP_STORE)
+    const account = fakeAccount(FREE, { ...offering(IN_APP), plan })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(ACCOUNT_RESTORE_PURCHASES_TEST_ID),
+    )
+
+    expect(account.restorePurchases).toHaveBeenCalledWith('user-ada')
+    expect(
+      await screen.findByText('Billed through the App Store.'),
+    ).toBeTruthy()
+  })
+
+  it('lets a US store account restore an App Store purchase it already has', async () => {
+    const plan = jest
+      .fn<Promise<AccountPlan>, []>()
+      .mockResolvedValueOnce(FREE)
+      .mockResolvedValue(PRO_IN_APP_STORE)
+    const account = fakeAccount(FREE, { ...offering({ kind: 'web' }), plan })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(ACCOUNT_RESTORE_PURCHASES_TEST_ID),
+    )
+
+    expect(account.restorePurchases).toHaveBeenCalledWith('user-ada')
+    expect(
+      await screen.findByText('Billed through the App Store.'),
+    ).toBeTruthy()
+  })
+
+  it('manages an App Store subscription in the App Store', async () => {
+    const account = fakeAccount(PRO_IN_APP_STORE, offering({ kind: 'web' }))
+    await openAccount(account)
+
+    expect(
+      await screen.findByText('Billed through the App Store.'),
+    ).toBeTruthy()
+    await fireEvent.press(screen.getByTestId(ACCOUNT_MANAGE_TEST_ID))
+
+    expect(account.manageInStore).toHaveBeenCalledWith('appStore')
+    expect(account.openWeb).not.toHaveBeenCalled()
+  })
+
+  it('links a US store account to the web to manage a web Subscription', async () => {
+    const account = fakeAccount(PRO_ON_WEB, offering({ kind: 'web' }))
+    await openAccount(account)
+
+    await fireEvent.press(await screen.findByTestId(ACCOUNT_MANAGE_TEST_ID))
+
+    expect(account.openWeb).toHaveBeenCalledWith('/account')
+  })
+
+  it('names the web without linking to it outside the US', async () => {
+    const account = fakeAccount(PRO_ON_WEB, offering(IN_APP))
+    await openAccount(account)
+
+    expect(await screen.findByText(MANAGE_ON_WEB)).toBeTruthy()
+    expect(screen.queryByTestId(ACCOUNT_MANAGE_TEST_ID)).toBeNull()
+    expect(screen.queryByTestId(accountBuyTestId('$rc_monthly'))).toBeNull()
+  })
+
+  it('offers nothing to buy on a Grant', async () => {
+    const account = fakeAccount(
+      {
+        ...FREE,
+        plan: 'pro',
+        grant: { plan: 'pro', endsAt: null, afterThat: null },
+      },
+      offering(IN_APP),
+    )
+    await openAccount(account)
+
+    expect(await screen.findByText(/This plan was added/)).toBeTruthy()
+    expect(screen.queryByTestId(accountBuyTestId('$rc_monthly'))).toBeNull()
+    expect(screen.queryByTestId(ACCOUNT_SEE_PLANS_TEST_ID)).toBeNull()
+  })
+
+  it('warns that deleting the account leaves the App Store subscription running', async () => {
+    await openAccount(fakeAccount(PRO_IN_APP_STORE))
+
+    await fireEvent.press(await screen.findByTestId(ACCOUNT_DELETE_TEST_ID))
+
+    expect(
+      await screen.findByText(
+        "Your account data is kept for 30 days, then deleted. You can restore it during that time. Deleting your account doesn't cancel your subscription with the App Store. Cancel it there so you aren't charged again.",
+      ),
+    ).toBeTruthy()
+  })
+
+  it('also warns about an App Store subscription that runs alongside a web one', async () => {
+    await openAccount(
+      fakeAccount({
+        ...PRO_ON_WEB,
+        subscription: {
+          plan: 'pro',
+          endsAt: null,
+          billedBy: 'stripe',
+          alsoBilledBy: 'appStore',
+        },
+      }),
+    )
+
+    await fireEvent.press(await screen.findByTestId(ACCOUNT_DELETE_TEST_ID))
+
+    expect(
+      await screen.findByText(
+        /Subscription is cancelled now.*Deleting your account doesn't cancel your subscription with the App Store\. Cancel it there so you aren't charged again\./,
+      ),
+    ).toBeTruthy()
   })
 })

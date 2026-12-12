@@ -5,6 +5,7 @@ import { REQUEST_ID_HEADER, setLogSink } from '../src/lib/log'
 import {
   brewingDeviceTypes,
   planGrants,
+  storeSubscriptions,
   subscription,
   user,
 } from '../src/db/schema'
@@ -106,6 +107,24 @@ export const subscribePlan = async (
     plan: planId.toLowerCase(),
     referenceId: userId,
     status,
+  })
+}
+
+export const subscribeInStore = async (
+  userId: string,
+  {
+    planId = 'pro',
+    expiresAt,
+    willRenew = true,
+  }: { planId?: PlanId; expiresAt: Date | null; willRenew?: boolean },
+) => {
+  await db.insert(storeSubscriptions).values({
+    userId,
+    store: 'appStore',
+    productId: 'pro_monthly',
+    planId,
+    expiresAt,
+    willRenew,
   })
 }
 

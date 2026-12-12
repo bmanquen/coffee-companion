@@ -35,6 +35,7 @@ import {
   deleteConfirmation,
   subscriptionLine,
 } from './copy'
+import { SubscriptionActions } from './SubscriptionActions'
 import type { AccountApi } from './types'
 
 const ACCOUNT_PLAN_QUERY_KEY = 'account-plan'
@@ -111,7 +112,15 @@ export function AccountScreen({
           {SUBSCRIPTION}
         </Text>
         {plan.data ? (
-          <Text variant="muted">{subscriptionLine(plan.data)}</Text>
+          <>
+            <Text variant="muted">{subscriptionLine(plan.data)}</Text>
+            <SubscriptionActions
+              api={api}
+              userId={userId}
+              plan={plan.data}
+              onPlanChanged={() => void plan.refetch()}
+            />
+          </>
         ) : plan.isError ? (
           <View style={styles.retry}>
             <ErrorBanner message={ERROR_LOAD_ACCOUNT} />

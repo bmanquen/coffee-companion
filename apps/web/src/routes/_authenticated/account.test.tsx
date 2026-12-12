@@ -75,7 +75,10 @@ describe('AccountScreen', () => {
   })
 
   it('shows who is signed in and the Plan they hold', () => {
-    renderAccount({ plan: 'pro', grant: { plan: 'pro', endsAt: null, afterThat: null } })
+    renderAccount({
+      plan: 'pro',
+      grant: { plan: 'pro', endsAt: null, afterThat: null },
+    })
 
     expect(screen.getByText('Ada Lovelace')).toBeTruthy()
     expect(screen.getByText('ada@example.com')).toBeTruthy()
@@ -84,7 +87,12 @@ describe('AccountScreen', () => {
 
   it('offers a subscriber the chance to manage their Subscription', async () => {
     renderAccount({
-      subscription: { plan: 'pro', endsAt: null },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }))
@@ -102,7 +110,12 @@ describe('AccountScreen', () => {
       error: { message: 'Customer not found' },
     })
     renderAccount({
-      subscription: { plan: 'pro', endsAt: null },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }))
@@ -123,7 +136,10 @@ describe('AccountScreen', () => {
   })
 
   it('says a Grant with no end date was added, with nothing to manage', () => {
-    renderAccount({ plan: 'pro', grant: { plan: 'pro', endsAt: null, afterThat: null } })
+    renderAccount({
+      plan: 'pro',
+      grant: { plan: 'pro', endsAt: null, afterThat: null },
+    })
 
     expect(
       screen.getByText(
@@ -186,6 +202,8 @@ describe('AccountScreen', () => {
       subscription: {
         plan: 'pro',
         endsAt: new Date('2026-10-14T09:30:00.000Z'),
+        billedBy: 'stripe',
+        alsoBilledBy: null,
       },
     })
 
@@ -194,7 +212,12 @@ describe('AccountScreen', () => {
 
   it('does not speak of an ending while none is pending', () => {
     renderAccount({
-      subscription: { plan: 'pro', endsAt: null },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     expect(screen.queryByText(/until/)).toBeNull()
@@ -252,7 +275,12 @@ describe('AccountScreen', () => {
   it('keeps the Subscription cancel line for a subscriber', () => {
     renderAccount({
       plan: 'pro',
-      subscription: { plan: 'pro', endsAt: null },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
@@ -262,6 +290,69 @@ describe('AccountScreen', () => {
     )
     expect(screen.getByRole('dialog').textContent).toMatch(
       /will not be refunded/,
+    )
+  })
+
+  it('sends an App Store subscriber to the App Store to manage it', () => {
+    renderAccount({
+      plan: 'pro',
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'appStore',
+        alsoBilledBy: null,
+      },
+    })
+
+    expect(screen.getByText(/Billed through the App Store\./)).toBeTruthy()
+    expect(
+      screen
+        .getByRole('link', { name: 'Manage subscription' })
+        .getAttribute('href'),
+    ).toBe('https://apps.apple.com/account/subscriptions')
+    expect(
+      screen.queryByRole('button', { name: 'Manage subscription' }),
+    ).toBeNull()
+    expect(mocks.billingPortal).not.toHaveBeenCalled()
+  })
+
+  it('warns an App Store subscriber that deleting does not cancel it', () => {
+    renderAccount({
+      plan: 'pro',
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'appStore',
+        alsoBilledBy: null,
+      },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+
+    const dialog = screen.getByRole('dialog').textContent
+    expect(dialog).toMatch(
+      "Deleting your account doesn't cancel your subscription with the App Store. Cancel it there so you aren't charged again.",
+    )
+    expect(dialog).not.toMatch(/Subscription is cancelled now/)
+  })
+
+  it('also warns about an App Store subscription that runs alongside Stripe', () => {
+    renderAccount({
+      plan: 'pro',
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: 'appStore',
+      },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+
+    const dialog = screen.getByRole('dialog').textContent
+    expect(dialog).toMatch(/will not be refunded/)
+    expect(dialog).toMatch(
+      "Deleting your account doesn't cancel your subscription with the App Store. Cancel it there so you aren't charged again.",
     )
   })
 
@@ -276,9 +367,7 @@ describe('AccountScreen', () => {
         /Export a copy first\. Your account data is kept for 30 days, then deleted\./,
       ),
     ).toBeTruthy()
-    expect(
-      screen.queryByText(/If you restore your account before/),
-    ).toBeNull()
+    expect(screen.queryByText(/If you restore your account before/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
 
@@ -299,9 +388,7 @@ describe('AccountScreen', () => {
     expect(
       screen.getByText(/You're on Pro\+ until November 1(st)?, 2026\./),
     ).toBeTruthy()
-    expect(
-      screen.queryByText(/If you restore your account before/),
-    ).toBeNull()
+    expect(screen.queryByText(/If you restore your account before/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
 
@@ -332,7 +419,12 @@ describe('AccountScreen', () => {
   it('keeps the cancel line and adds the Grant line when both apply', () => {
     renderAccount({
       plan: 'pro',
-      subscription: { plan: 'pro', endsAt: null },
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'stripe',
+        alsoBilledBy: null,
+      },
       grant: { plan: 'pro', endsAt: null, afterThat: null },
     })
 

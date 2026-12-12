@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   anonCaller,
   callerFor,
@@ -7,6 +7,7 @@ import {
   scheduleCancellationOn,
   seedUsers,
   setSubscriptionStatus,
+  subscribeInStore,
   subscribePlan,
   subscribeRetiredPlan,
 } from '../../test/trpc'
@@ -35,6 +36,11 @@ const USER_GRANTS_OPEN_AND_DATED = 'plan-user-grants-open-and-dated'
 const USER_GRANTS_STACKED = 'plan-user-grants-stacked'
 const USER_GRANTS_EXPIRED_AND_LIVE = 'plan-user-grants-expired-and-live'
 const USER_GRANTS_TWO_ENDED = 'plan-user-grants-two-ended'
+const USER_APP_STORE = 'plan-user-app-store'
+const USER_APP_STORE_ENDING = 'plan-user-app-store-ending'
+const USER_APP_STORE_LAPSED = 'plan-user-app-store-lapsed'
+const USER_APP_STORE_AND_STRIPE = 'plan-user-app-store-and-stripe'
+const USER_SYNCING = 'plan-user-syncing'
 
 seedUsers([
   USER_FREE,
@@ -57,6 +63,11 @@ seedUsers([
   USER_GRANTS_STACKED,
   USER_GRANTS_EXPIRED_AND_LIVE,
   USER_GRANTS_TWO_ENDED,
+  USER_APP_STORE,
+  USER_APP_STORE_ENDING,
+  USER_APP_STORE_LAPSED,
+  USER_APP_STORE_AND_STRIPE,
+  USER_SYNCING,
 ])
 
 describe('plan.current', () => {
@@ -151,16 +162,16 @@ describe('plan.current', () => {
     })
     await grantPlan(USER_GRANTS_EXPIRED_AND_LIVE, 'pro')
 
-    expect(await callerFor(USER_GRANTS_EXPIRED_AND_LIVE).plan.current()).toEqual(
-      {
-        plan: 'pro',
-        limits: { grinders: null, brewingDevices: null },
-        renewalFailing: false,
-        subscription: null,
-        grant: { plan: 'pro', endsAt: null, afterThat: null },
-        endedGrant: null,
-      },
-    )
+    expect(
+      await callerFor(USER_GRANTS_EXPIRED_AND_LIVE).plan.current(),
+    ).toEqual({
+      plan: 'pro',
+      limits: { grinders: null, brewingDevices: null },
+      renewalFailing: false,
+      subscription: null,
+      grant: { plan: 'pro', endsAt: null, afterThat: null },
+      endedGrant: null,
+    })
   })
 
   it('reports the latest ended Grant when every Grant has expired', async () => {
@@ -296,7 +307,12 @@ describe('plan.current for a subscriber', () => {
 
     expect(
       (await callerFor(USER_MANAGING).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt: null })
+    ).toEqual({
+      plan: 'pro',
+      endsAt: null,
+      billedBy: 'stripe',
+      alsoBilledBy: null,
+    })
   })
 
   it('says when access ends once a cancellation is pending', async () => {
@@ -305,7 +321,7 @@ describe('plan.current for a subscriber', () => {
 
     expect(
       (await callerFor(USER_MANAGING).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt })
+    ).toEqual({ plan: 'pro', endsAt, billedBy: 'stripe', alsoBilledBy: null })
   })
 
   it('reads the end date when Stripe recorded it as a date', async () => {
@@ -315,7 +331,7 @@ describe('plan.current for a subscriber', () => {
 
     expect(
       (await callerFor(USER_MANAGING_DATED).plan.current()).subscription,
-    ).toEqual({ plan: 'pro', endsAt })
+    ).toEqual({ plan: 'pro', endsAt, billedBy: 'stripe', alsoBilledBy: null })
   })
 
   it('offers nothing to manage once the Subscription has ended', async () => {
@@ -324,5 +340,115 @@ describe('plan.current for a subscriber', () => {
     expect(
       (await callerFor(USER_MANAGING_CANCELED).plan.current()).subscription,
     ).toBeNull()
+  })
+})
+
+describe('plan.current for an App Store subscriber', () => {
+  it('confers the Plan and reports the App Store as billing it', async () => {
+    await subscribeInStore(USER_APP_STORE, {
+      expiresAt: new Date(Date.now() + 86_400_000),
+    })
+
+    expect(await callerFor(USER_APP_STORE).plan.current()).toMatchObject({
+      plan: 'pro',
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'appStore',
+        alsoBilledBy: null,
+      },
+    })
+  })
+
+  it('says when access ends once auto-renew is off', async () => {
+    const endsAt = new Date(Date.now() + 86_400_000)
+    await subscribeInStore(USER_APP_STORE_ENDING, {
+      expiresAt: endsAt,
+      willRenew: false,
+    })
+
+    expect(
+      (await callerFor(USER_APP_STORE_ENDING).plan.current()).subscription,
+    ).toEqual({ plan: 'pro', endsAt, billedBy: 'appStore', alsoBilledBy: null })
+  })
+
+  it('confers nothing once the store says it expired', async () => {
+    await subscribeInStore(USER_APP_STORE_LAPSED, {
+      expiresAt: new Date(Date.now() - 60_000),
+    })
+
+    expect(await callerFor(USER_APP_STORE_LAPSED).plan.current()).toMatchObject(
+      { plan: 'free', subscription: null },
+    )
+  })
+
+  it('reports Stripe when the web Subscription is also live', async () => {
+    await subscribeInStore(USER_APP_STORE_AND_STRIPE, {
+      expiresAt: new Date(Date.now() + 86_400_000),
+    })
+    await subscribePlan(USER_APP_STORE_AND_STRIPE, 'pro')
+
+    expect(
+      (await callerFor(USER_APP_STORE_AND_STRIPE).plan.current()).subscription,
+    ).toMatchObject({ billedBy: 'stripe', alsoBilledBy: 'appStore' })
+  })
+})
+
+describe('plan.syncStore', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('reads only the caller from RevenueCat and confers what it bought', async () => {
+    vi.stubEnv('REVENUECAT_SECRET_API_KEY', 'sk_fixture')
+    const fetch = vi.fn((_url: string, _init?: RequestInit) =>
+      Promise.resolve(
+        Response.json({
+          subscriber: {
+            entitlements: {
+              pro: {
+                expires_date: '2099-01-01T00:00:00Z',
+                product_identifier: 'pro_yearly',
+              },
+            },
+            subscriptions: {
+              pro_yearly: { store: 'app_store', unsubscribe_detected_at: null },
+            },
+          },
+        }),
+      ),
+    )
+    vi.stubGlobal('fetch', fetch)
+
+    await callerFor(USER_SYNCING).plan.syncStore()
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch.mock.calls[0][0]).toBe(
+      `https://api.revenuecat.com/v1/subscribers/${USER_SYNCING}`,
+    )
+    expect(
+      new Headers(fetch.mock.calls[0][1]?.headers).get('x-is-sandbox'),
+    ).toBe('true')
+    expect(await callerFor(USER_SYNCING).plan.current()).toMatchObject({
+      plan: 'pro',
+      subscription: { billedBy: 'appStore' },
+    })
+  })
+
+  it('does nothing when RevenueCat is not configured', async () => {
+    vi.stubEnv('REVENUECAT_SECRET_API_KEY', '')
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+
+    await callerFor(USER_SYNCING).plan.syncStore()
+
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('refuses a signed-out caller', async () => {
+    await expect(anonCaller.plan.syncStore()).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    })
   })
 })

@@ -16,6 +16,7 @@ import {
   restoreReleasedEmailHoldIfSignInFailed,
 } from './account-email-hold'
 import { accountOptions } from './account-linking'
+import { hasLiveStoreSubscription } from './allowance'
 import { appleNativeSignIn } from './apple-native-plugin'
 import { trustedAuthOrigins } from './auth-origins'
 import {
@@ -81,7 +82,15 @@ export const auth = betterAuth({
       const found = await getSessionFromCtx<{
         stripeCustomerId?: string | null
       }>(ctx)
-      const customerId = found?.user.stripeCustomerId
+      if (!found) return
+      if (await hasLiveStoreSubscription(found.user.id)) {
+        throw new APIError('BAD_REQUEST', {
+          code: 'ALREADY_SUBSCRIBED',
+          message:
+            'You already subscribe through the App Store or Google Play. Change it there.',
+        })
+      }
+      const customerId = found.user.stripeCustomerId
       if (!customerId || !(await hasLiveSubscription(customerId))) return
       throw new APIError('BAD_REQUEST', {
         code: 'ALREADY_SUBSCRIBED',

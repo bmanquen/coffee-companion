@@ -9,15 +9,22 @@ import {
   formatSteepMinutes,
 } from '@coffee-companion/brew-display'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
+import { Linking } from 'react-native'
 import superjson from 'superjson'
 import { isAeropressDevice } from '@coffee-companion/api/lib/aeropress'
 import { isColdBrewDevice } from '@coffee-companion/api/lib/cold-brew'
 import { isFrenchPressDevice } from '@coffee-companion/api/lib/frenchpress'
 import { isPourOverDevice } from '@coffee-companion/api/lib/pourover'
+import { storeSubscriptionsUrl } from '@coffee-companion/api/lib/plan'
 import { getSessionCookie } from './auth/auth-client'
 import { SELECT_BREW_ENVIRONMENT_ERROR } from './method-brew/copy'
 import { apiBaseUrl } from './auth/config'
 import { espressoDevicesFrom } from './espresso/devices'
+import {
+  buyPackage,
+  restoreStorePurchases,
+  storeOffer,
+} from './account/purchases'
 import type {
   MethodBrewApi,
   MethodBrewCatalog,
@@ -678,6 +685,27 @@ export function createLiveAccountApi(): AccountApi {
       const { plan, subscription, grant, endedGrant } =
         await client.plan.current.query()
       return { plan, subscription, grant, endedGrant }
+    },
+    storeOffer,
+    async buy(userId, packageId) {
+      const result = await buyPackage(userId, packageId)
+      if (result === 'cancelled') return result
+      try {
+        await client.plan.syncStore.mutate()
+        return result
+      } catch {
+        return 'pending'
+      }
+    },
+    async restorePurchases(userId) {
+      await restoreStorePurchases(userId)
+      await client.plan.syncStore.mutate()
+    },
+    async manageInStore(store) {
+      await Linking.openURL(storeSubscriptionsUrl[store])
+    },
+    async openWeb(page) {
+      await Linking.openURL(`${apiBaseUrl()}${page}`)
     },
     async personDeleteConfigured() {
       const response = await fetchWithTimeout(

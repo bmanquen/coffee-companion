@@ -1,7 +1,7 @@
 import { restoreDeadline } from '@coffee-companion/api/lib/account-restore-window'
-import { planName } from '@coffee-companion/api/lib/plan'
+import { planName, storeDeleteLine } from '@coffee-companion/api/lib/plan'
 import type { CurrentGrant, EndedGrant } from '@coffee-companion/api/lib/plan'
-import type { AccountPlan } from './types'
+import type { AccountPlan, StorePackage } from './types'
 
 export const TAB_ACCOUNT = 'Account'
 export const TAB_ACCOUNT_TEST_ID = 'tab-account'
@@ -11,6 +11,11 @@ export const ACCOUNT_PLAN_TEST_ID = 'account-plan'
 export const ACCOUNT_DELETE_TEST_ID = 'account-delete'
 export const ACCOUNT_CONFIRM_DELETE_TEST_ID = 'account-confirm-delete'
 export const ACCOUNT_CANCEL_DELETE_TEST_ID = 'account-cancel-delete'
+export const ACCOUNT_SEE_PLANS_TEST_ID = 'account-see-plans'
+export const ACCOUNT_MANAGE_TEST_ID = 'account-manage-subscription'
+export const ACCOUNT_RESTORE_PURCHASES_TEST_ID = 'account-restore-purchases'
+export const accountBuyTestId = (packageId: string) =>
+  `account-buy-${packageId}`
 export const RESTORE_SCREEN_TEST_ID = 'restore-account-screen'
 export const RESTORE_TEST_ID = 'restore-account'
 
@@ -23,6 +28,24 @@ export const DELETING_ACCOUNT = 'Deleting…'
 export const CANCEL = 'Cancel'
 export const DELETE_ACCOUNT_LINE =
   'Your account data is kept for 30 days, then deleted.'
+export const SEE_PLANS = 'See plans'
+export const MANAGE_SUBSCRIPTION = 'Manage subscription'
+export const RESTORE_PURCHASES = 'Restore purchases'
+export const RESTORING_PURCHASES = 'Restoring…'
+export const BUYING = 'Subscribing…'
+export const MANAGE_ON_WEB =
+  'This Subscription is billed on the web, so you manage it there.'
+export const RENEWAL_TERMS =
+  'Pro renews automatically at the same price until you cancel it in your App Store subscriptions, at least a day before the period ends.'
+export const TERMS_OF_USE = 'Terms of Use'
+export const PRIVACY_POLICY = 'Privacy Policy'
+export const APPLE_TERMS_URL =
+  'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
+export const PURCHASE_PENDING =
+  'Your purchase went through. It can take a few minutes to show here.'
+export const ERROR_BUY = "We couldn't finish your purchase. Try again."
+export const ERROR_RESTORE_PURCHASES =
+  "We couldn't restore your purchases. Try again."
 export const RESTORE_ACCOUNT = 'Restore account'
 export const RESTORING_ACCOUNT = 'Restoring…'
 export const RESTORE_HEADING = 'Your account is waiting to be restored'
@@ -38,6 +61,10 @@ export const ERROR_RESTORE_ACCOUNT =
 
 const CANCEL_LINE =
   "Your Subscription is cancelled now, and any time you've already paid for will not be refunded."
+export function buyLabel({ period, price }: StorePackage) {
+  return `${period === 'monthly' ? 'Pro monthly' : 'Pro yearly'} · ${price}`
+}
+
 const POSTHOG_LINE = 'Your PostHog profile is deleted when those 30 days end.'
 const NO_BILLING =
   "This plan was added to your account, so there's no billing to manage."
@@ -96,7 +123,14 @@ export function deleteConfirmation(
 ) {
   return [
     `${DELETE_ACCOUNT_LINE} You can restore it during that time.`,
-    subscription ? CANCEL_LINE : null,
+    subscription
+      ? subscription.billedBy === 'stripe'
+        ? CANCEL_LINE
+        : storeDeleteLine(subscription.billedBy)
+      : null,
+    subscription?.alsoBilledBy
+      ? storeDeleteLine(subscription.alsoBilledBy)
+      : null,
     grant ? grantRestoreLine(grant, restoreDeadline(now)) : null,
     personDeleteConfigured ? POSTHOG_LINE : null,
   ]

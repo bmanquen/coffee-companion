@@ -1,5 +1,6 @@
 import { planLimits } from '../lib/plan'
 import { planPrices } from '../lib/billing'
+import { revenueCatConfigured, syncStoreSubscriber } from '../lib/store-billing'
 import {
   currentGrant,
   currentSubscription,
@@ -27,6 +28,11 @@ export const planRouter = createTRPCRouter({
       grant,
       endedGrant: grant ? null : ended,
     }
+  }),
+
+  syncStore: authedProcedure.mutation(async ({ ctx }) => {
+    if (!revenueCatConfigured()) return
+    await syncStoreSubscriber({ app_user_id: ctx.session.user.id })
   }),
 
   // Public: the pricing page advertises these before anyone signs in.

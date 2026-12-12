@@ -18,7 +18,7 @@ function bearerToken(request: Request): string | undefined {
   return match ? match[1].trim() : undefined
 }
 
-function secretsEqual(provided: string, expected: string): boolean {
+export function secretsEqual(provided: string, expected: string): boolean {
   const a = Buffer.from(provided)
   const b = Buffer.from(expected)
   return a.length === b.length && timingSafeEqual(a, b)
