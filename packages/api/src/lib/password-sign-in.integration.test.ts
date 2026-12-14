@@ -7,11 +7,24 @@ import {
   it,
   vi,
 } from 'vitest'
-import { UnsecuredJWT } from 'jose'
+import {
+  SignJWT,
+  UnsecuredJWT,
+  exportJWK,
+  exportPKCS8,
+  generateKeyPair,
+} from 'jose'
 import { inArray } from 'drizzle-orm'
 import { db } from '../db'
 import { user } from '../db/schema'
+import {
+  APPLE_ISSUER,
+  appleAccountOf,
+  appleLocalJwks,
+  signInWithAppleNative,
+} from './apple'
 import { auth } from './auth'
+import type { AppleNativeConfig } from './apple'
 
 type Sent = { to: string; subject: string; text: string; replyTo?: string }
 
@@ -101,6 +114,53 @@ async function signInGoogle(email: string) {
   } finally {
     google.options = saved
   }
+}
+
+async function signInAppleWithClientEmail(email: string) {
+  const pair = await generateKeyPair('ES256', { extractable: true })
+  const jwk = await exportJWK(pair.publicKey)
+  jwk.kid = 'PWKEY1'
+  jwk.alg = 'ES256'
+  jwk.use = 'sig'
+  const config: AppleNativeConfig = {
+    bundleId: 'dev.offbyonelabs.coffeecompanion',
+    teamId: 'TEAMPW0001',
+    keyId: 'PWKEY1',
+    privateKey: await exportPKCS8(pair.privateKey),
+  }
+  const subject = `apple.${globalThis.crypto.randomUUID()}`
+  const identityToken = await new SignJWT({})
+    .setProtectedHeader({ alg: 'ES256', kid: 'PWKEY1' })
+    .setIssuer(APPLE_ISSUER)
+    .setAudience(config.bundleId)
+    .setSubject(subject)
+    .setIssuedAt()
+    .setExpirationTime('5m')
+    .sign(pair.privateKey)
+  const signedIn = await signInWithAppleNative(
+    { identityToken, authorizationCode: 'auth-apple', email },
+    config,
+    {
+      verifyKey: appleLocalJwks([jwk]),
+      fetch: async () =>
+        Response.json({
+          refresh_token: 'rt',
+          access_token: 'at',
+          id_token: identityToken,
+        }),
+    },
+  )
+  return signedIn.user.id
+}
+
+async function resetPasswordFor(email: string, newPassword: string) {
+  send.mockClear()
+  await post('/request-password-reset', {
+    email,
+    redirectTo: '/reset-password',
+  })
+  const token = linkIn(firstMailTo(email).text).pathname.split('/').at(-1)
+  return post('/reset-password', { token, newPassword })
 }
 
 async function signUp(email: string) {
@@ -237,5 +297,41 @@ describe('email and password sign-in', () => {
     ).getUserInfo({ idToken: googleIdToken(email) })
 
     expect(await usersAt(email)).toEqual([])
+  })
+
+  it('gives the mailbox owner a fresh account instead of the Apple identity that only claimed the address', async () => {
+    const email = address('apple-claimed')
+    const appleHolder = await signInAppleWithClientEmail(email)
+
+    expect((await resetPasswordFor(email, password)).status).toBe(200)
+    const signedIn = await post('/sign-in/email', { email, password })
+
+    expect(signedIn.status).toBe(200)
+    const body: unknown = await signedIn.json()
+    const ownerId =
+      body &&
+      typeof body === 'object' &&
+      'user' in body &&
+      body.user &&
+      typeof body.user === 'object' &&
+      'id' in body.user
+        ? body.user.id
+        : undefined
+    expect(ownerId).toEqual(expect.any(String))
+    expect(ownerId).not.toBe(appleHolder)
+    expect(await appleAccountOf(String(ownerId))).toBeUndefined()
+    const holder = await db.query.user.findFirst({ where: { id: appleHolder } })
+    expect(holder?.email).not.toBe(email)
+    emails.push(holder?.email ?? '')
+  })
+
+  it('sends no verification email for an address held only by an unverified Apple sign-in', async () => {
+    const email = address('apple-verify')
+    await signInAppleWithClientEmail(email)
+    send.mockClear()
+
+    await post('/send-verification-email', { email })
+
+    expect(mailTo(email)).toEqual([])
   })
 })

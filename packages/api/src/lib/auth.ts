@@ -12,8 +12,10 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db'
 import * as schema from '../db/auth-schema'
 import {
+  hasPasswordSignIn,
   releaseUnverifiedEmailFromVerifiedSocial,
   releaseUnverifiedPasswordSignUp,
+  releaseUnverifiedSocialHolder,
   rememberReleasedEmailHold,
   restoreReleasedEmailHoldIfSignInFailed,
 } from './account-email-hold'
@@ -36,6 +38,13 @@ import {
 const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
 
 export const PASSWORD_SIGN_UP_CLOSED = 'PASSWORD_SIGN_UP_CLOSED'
+
+function resetTokenFrom(source: unknown) {
+  if (!source || typeof source !== 'object' || !('token' in source)) return
+  return typeof source.token === 'string' && source.token
+    ? source.token
+    : undefined
+}
 
 async function markEmailVerified(userId: string) {
   await db
@@ -87,8 +96,10 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: ({ user, url }) =>
-      sendEmailVerification({ to: user.email, url }),
+    sendVerificationEmail: async ({ user, url }) => {
+      if (!(await hasPasswordSignIn(user.id))) return
+      await sendEmailVerification({ to: user.email, url })
+    },
   },
   socialProviders: {
     google: {
@@ -114,6 +125,31 @@ export const auth = betterAuth({
           code: PASSWORD_SIGN_UP_CLOSED,
           message: 'Creating an account with a password is not open yet.',
         })
+      }
+      if (ctx.path === '/reset-password') {
+        const token = resetTokenFrom(ctx.body) ?? resetTokenFrom(ctx.query)
+        if (!token) return
+        const identifier = `reset-password:${token}`
+        const adapter = ctx.context.internalAdapter
+        const pending = await adapter.findVerificationValue(identifier)
+        if (!pending || pending.expiresAt < new Date()) return
+        const released = await releaseUnverifiedSocialHolder(pending.value)
+        if (!released) return
+        const owner = await adapter.createUser(
+          {
+            email: released.email,
+            name: released.email.split('@')[0] ?? released.email,
+            emailVerified: false,
+          },
+          { method: 'email-password' },
+        )
+        if (!(await adapter.consumeVerificationValue(identifier))) return
+        await adapter.createVerificationValue({
+          identifier,
+          value: owner.id,
+          expiresAt: pending.expiresAt,
+        })
+        return
       }
       if (ctx.path === '/sign-in/social') {
         // Release only after the provider verifies the id token. An

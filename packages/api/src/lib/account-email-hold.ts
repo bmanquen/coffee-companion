@@ -117,6 +117,39 @@ export async function releaseUnverifiedPasswordSignUp(
     )
 }
 
+function hasProviderOtherThanPassword(userId: string) {
+  return sql`exists (select 1 from ${account} where ${account.userId} = ${userId} and ${account.providerId} <> ${CREDENTIAL_PROVIDER_ID})`
+}
+
+export async function releaseUnverifiedSocialHolder(
+  userId: string,
+): Promise<ReleasedEmailHold | null> {
+  const holder = await db.query.user.findFirst({ where: { id: userId } })
+  if (!holder || holder.emailVerified) return null
+  if (emailIsUnverifiedHolderAddress(holder.email)) return null
+  const moved = await db
+    .update(user)
+    .set({ email: unverifiedEmailPlaceholder(holder.email, userId) })
+    .where(
+      and(
+        eq(user.id, userId),
+        eq(user.email, holder.email),
+        eq(user.emailVerified, false),
+        hasProviderOtherThanPassword(userId),
+      ),
+    )
+    .returning({ id: user.id })
+  return moved[0] ? { email: holder.email, userId } : null
+}
+
+export async function hasPasswordSignIn(userId: string) {
+  const found = await db.query.account.findFirst({
+    where: { userId, providerId: CREDENTIAL_PROVIDER_ID },
+    columns: { id: true },
+  })
+  return Boolean(found)
+}
+
 export async function takeUnverifiedEmailHold(
   email: string,
   store: EmailHoldStore = db,
