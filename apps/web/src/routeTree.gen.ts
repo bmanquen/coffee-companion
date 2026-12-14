@@ -18,6 +18,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as MarketingPricingRouteImport } from './routes/_marketing/pricing'
 import { Route as MarketingPrivacyRouteImport } from './routes/_marketing/privacy'
+import { Route as MarketingSupportRouteImport } from './routes/_marketing/support'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiPersonDeleteConfiguredRouteImport } from './routes/api.person-delete-configured'
 import { Route as ApiPurgeDeletedAccountsRouteImport } from './routes/api.purge-deleted-accounts'
@@ -85,6 +86,11 @@ const MarketingPricingRoute = MarketingPricingRouteImport.update({
 const MarketingPrivacyRoute = MarketingPrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingSupportRoute = MarketingSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => MarketingRoute,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -239,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
+  '/support': typeof MarketingSupportRoute
   '/api/health': typeof ApiHealthRoute
   '/api/person-delete-configured': typeof ApiPersonDeleteConfiguredRoute
   '/api/purge-deleted-accounts': typeof ApiPurgeDeletedAccountsRoute
@@ -273,6 +280,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
+  '/support': typeof MarketingSupportRoute
   '/api/health': typeof ApiHealthRoute
   '/api/person-delete-configured': typeof ApiPersonDeleteConfiguredRoute
   '/api/purge-deleted-accounts': typeof ApiPurgeDeletedAccountsRoute
@@ -309,6 +317,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_marketing/pricing': typeof MarketingPricingRoute
   '/_marketing/privacy': typeof MarketingPrivacyRoute
+  '/_marketing/support': typeof MarketingSupportRoute
   '/api/health': typeof ApiHealthRoute
   '/api/person-delete-configured': typeof ApiPersonDeleteConfiguredRoute
   '/api/purge-deleted-accounts': typeof ApiPurgeDeletedAccountsRoute
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/pricing'
     | '/privacy'
+    | '/support'
     | '/api/health'
     | '/api/person-delete-configured'
     | '/api/purge-deleted-accounts'
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/pricing'
     | '/privacy'
+    | '/support'
     | '/api/health'
     | '/api/person-delete-configured'
     | '/api/purge-deleted-accounts'
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_marketing/pricing'
     | '/_marketing/privacy'
+    | '/_marketing/support'
     | '/api/health'
     | '/api/person-delete-configured'
     | '/api/purge-deleted-accounts'
@@ -519,6 +531,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof MarketingPrivacyRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/support': {
+      id: '/_marketing/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof MarketingSupportRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/api/health': {
@@ -759,12 +778,14 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 interface MarketingRouteChildren {
   MarketingPricingRoute: typeof MarketingPricingRoute
   MarketingPrivacyRoute: typeof MarketingPrivacyRoute
+  MarketingSupportRoute: typeof MarketingSupportRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
 }
 
 const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingPricingRoute: MarketingPricingRoute,
   MarketingPrivacyRoute: MarketingPrivacyRoute,
+  MarketingSupportRoute: MarketingSupportRoute,
   MarketingIndexRoute: MarketingIndexRoute,
 }
 

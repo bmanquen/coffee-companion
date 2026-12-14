@@ -39,5 +39,8 @@ describe('MarketingFooter', () => {
     expect(
       nav.getByRole('link', { name: 'Privacy' }).getAttribute('href'),
     ).toBe('/privacy')
+    expect(
+      nav.getByRole('link', { name: 'Support' }).getAttribute('href'),
+    ).toBe('/support')
   })
 })

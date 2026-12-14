@@ -15,6 +15,9 @@ export function MarketingFooter() {
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
           </Link>
+          <Link to="/support" className="hover:text-foreground">
+            Support
+          </Link>
         </nav>
       </div>
     </footer>
