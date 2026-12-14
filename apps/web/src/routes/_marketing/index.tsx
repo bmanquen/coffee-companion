@@ -36,9 +36,12 @@ export const Route = createFileRoute('/_marketing/')({
 })
 
 function MarketingHomeRoute() {
+  const navigate = Route.useNavigate()
   return (
     <MarketingHome
-      onSignIn={() => authClient.signIn.social({ provider: 'google' })}
+      onSignIn={() =>
+        void navigate({ to: '/sign-in', search: { mode: 'sign-up' } })
+      }
     />
   )
 }

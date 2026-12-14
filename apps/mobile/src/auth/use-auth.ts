@@ -6,12 +6,15 @@ import {
   refetchClientSession,
 } from './auth-client'
 import {
+  ERROR_INVALID_EMAIL,
+  ERROR_PASSWORD_TOO_SHORT,
   ERROR_PLAY_SERVICES,
   ERROR_SIGN_IN_CONFLICT_BODY,
   ERROR_SIGN_IN_CONFLICT_TITLE,
   ERROR_SIGN_IN_FAILED,
   ERROR_SIGN_IN_UNAVAILABLE,
   ERROR_SIGN_OUT_FAILED,
+  ERROR_WRONG_PASSWORD,
 } from './copy'
 import {
   PlayServicesMissing,
@@ -57,8 +60,18 @@ export type Auth = {
   signInGoogle: () => Promise<void>
   signInApple: () => Promise<void>
   signInE2E: () => Promise<void>
+  signInEmail: (email: string, password: string) => Promise<void>
+  signUpEmail: (name: string, email: string, password: string) => Promise<void>
+  emailSentTo: string | null
+  clearEmailSent: () => void
   signOut: () => Promise<void>
   refreshSession: () => Promise<void>
+}
+
+const emailErrors: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: ERROR_WRONG_PASSWORD,
+  PASSWORD_TOO_SHORT: ERROR_PASSWORD_TOO_SHORT,
+  INVALID_EMAIL: ERROR_INVALID_EMAIL,
 }
 
 export function useAuth(): Auth {
@@ -70,7 +83,25 @@ export function useAuth(): Auth {
   const [mode, setMode] = useState<AuthMode>('sign-in')
   const [error, setError] = useState<AuthError | null>(null)
   const [busy, setBusy] = useState(false)
+  const [emailSentTo, setEmailSentTo] = useState<string | null>(null)
   const inFlight = useRef(false)
+
+  const emailFailure = (
+    failed: { code?: string; message?: string } | null,
+    email: string,
+  ) => {
+    if (!failed) return
+    if (failed.code === 'EMAIL_NOT_VERIFIED') {
+      setEmailSentTo(email)
+      return
+    }
+    const known = failed.code ? emailErrors[failed.code] : undefined
+    if (known) {
+      setError({ title: known })
+      return
+    }
+    throw new Error(failed.message ?? failed.code ?? 'email sign-in failed')
+  }
 
   const run = async (action: () => Promise<void>) => {
     if (inFlight.current) return
@@ -141,6 +172,29 @@ export function useAuth(): Auth {
           throw failed
         }
       }),
+    signInEmail: (email, password) =>
+      run(async () => {
+        const trimmed = email.trim()
+        const { error: failed } = await authClient.signIn.email({
+          email: trimmed,
+          password,
+        })
+        emailFailure(failed, trimmed)
+      }),
+    signUpEmail: (name, email, password) =>
+      run(async () => {
+        const trimmed = email.trim()
+        const { error: failed } = await authClient.signUp.email({
+          name: name.trim(),
+          email: trimmed,
+          password,
+          callbackURL: '/dashboard',
+        })
+        emailFailure(failed, trimmed)
+        if (!failed) setEmailSentTo(trimmed)
+      }),
+    emailSentTo,
+    clearEmailSent: () => setEmailSentTo(null),
     signOut: async () => {
       if (inFlight.current) return
       inFlight.current = true

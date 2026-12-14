@@ -5,7 +5,7 @@ The dashboard is the signed-in home: one method picker and that method's brew fe
 ## Sub-features
 
 - `dashboard-open` renders at `/dashboard` and is where `/` sends a signed-in visitor. The espresso feed shows a Ratio column. When more espresso Shots are available on the server, `Next page` on the feed's last local page fetches them; the dashboard has no `Load more` button.
-- `dashboard-chrome` shows the signed-in shell (Open menu, Account menu) and not `Sign in with Google`.
+- `dashboard-chrome` shows the signed-in shell (Open menu, Account menu) and not `Sign in`.
 - `dashboard-picker` lists every method alphabetically and switches the feed.
 - `dashboard-deeplink` honours `?method=` on load and keeps it across reload and back.
 - `dashboard-log` points Log Shot / Log Brew at the selected method's new-brew route.
@@ -25,7 +25,7 @@ Preconditions:
 - Identity is `data`.
 - `helpers/control doctor` reports the expected URL and `coffee_companion_test`.
 
-- **Open dashboard.** Run `helpers/control browser as data` and `helpers/control browser goto --path /dashboard`. The heading is `Dashboard`. Button `Sign in with Google` has count `0`.
+- **Open dashboard.** Run `helpers/control browser as data` and `helpers/control browser goto --path /dashboard`. The heading is `Dashboard`. Button `Sign in` (exact) has count `0`.
 - **Redirect from root.** Run `helpers/control browser goto --path /`. The URL ends with `/dashboard` and the heading is still `Dashboard`.
 - **Chrome.** `button[aria-label="Account menu"]` is attached. Run `helpers/control browser click --role button --name "Open menu"`. Link `Home` (exact) has `href` `/dashboard`. Links `Coffee`, `Brews`, and `Equipment` are visible.
 - **List methods.** Run `helpers/control browser goto --path /dashboard?method=espresso`. Click the picker trigger `Espresso` (exact). Options read AeroPress, Cold Brew, Espresso, French Press, Pour Over, in that order.

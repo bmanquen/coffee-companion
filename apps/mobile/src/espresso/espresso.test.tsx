@@ -107,6 +107,10 @@ const signedIn: Auth = {
   signInGoogle: async () => {},
   signInApple: async () => {},
   signInE2E: async () => {},
+  signInEmail: async () => {},
+  signUpEmail: async () => {},
+  emailSentTo: null,
+  clearEmailSent: () => {},
   signOut: async () => {},
   refreshSession: async () => {},
 }

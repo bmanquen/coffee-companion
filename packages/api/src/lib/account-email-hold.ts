@@ -2,7 +2,7 @@ import { APIError, isAPIError } from 'better-auth/api'
 import { supportsIdTokenSignIn, verifyProviderIdToken } from 'better-auth/oauth2'
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../db'
-import { user } from '../db/schema'
+import { account, user } from '../db/schema'
 import {
   EMAIL_ALREADY_ASSOCIATED,
   EMAIL_ALREADY_ASSOCIATED_CODE,
@@ -15,13 +15,14 @@ import {
   unverifiedEmailHoldPrefixPattern,
   unverifiedEmailPlaceholder,
 } from './account-email'
+import { CREDENTIAL_PROVIDER_ID } from './account-linking'
 import type { EmailHold } from './account-email'
 
 // A client-supplied Apple email can occupy an address nobody has verified.
 // Moving that hold to a unique placeholder lets a later verified claimant
 // (Google, or Apple with a verified token email) take the address instead of
 // being refused — without joining the two users.
-type EmailHoldStore = Pick<typeof db, 'query' | 'update'>
+type EmailHoldStore = Pick<typeof db, 'query' | 'update' | 'delete'>
 
 type VerifyIdTokenArgs = Parameters<typeof verifyProviderIdToken>
 
@@ -100,11 +101,28 @@ function refuseUnverifiedHolderAddress() {
   })
 }
 
+export async function releaseUnverifiedPasswordSignUp(
+  email: string,
+  store: Pick<typeof db, 'delete'> = db,
+) {
+  await store
+    .delete(user)
+    .where(
+      and(
+        eq(user.email, email),
+        eq(user.emailVerified, false),
+        sql`exists (select 1 from ${account} where ${account.userId} = ${user.id} and ${account.providerId} = ${CREDENTIAL_PROVIDER_ID})`,
+        sql`not exists (select 1 from ${account} where ${account.userId} = ${user.id} and ${account.providerId} <> ${CREDENTIAL_PROVIDER_ID})`,
+      ),
+    )
+}
+
 export async function takeUnverifiedEmailHold(
   email: string,
   store: EmailHoldStore = db,
 ): Promise<ReleasedEmailHold | null> {
   if (emailIsUnverifiedHolderAddress(email)) return null
+  await releaseUnverifiedPasswordSignUp(email, store)
   const occupant = await store.query.user.findFirst({ where: { email } })
   if (!occupant) return null
   if (occupant.emailVerified) return null

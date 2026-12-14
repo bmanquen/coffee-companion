@@ -16,7 +16,7 @@ const authState = vi.hoisted(
   (): { session: { user: { id: string } } | null } => ({ session: null }),
 )
 const mocks = vi.hoisted(() => ({
-  signInSocial: vi.fn(),
+  signIn: vi.fn(),
   upgrade: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
@@ -28,7 +28,6 @@ vi.mock('@/lib/analytics', () => ({ track: mocks.track }))
 vi.mock('@/lib/auth-client', () => ({
   authClient: {
     useSession: () => ({ data: authState.session }),
-    signIn: { social: mocks.signInSocial },
     subscription: { upgrade: mocks.upgrade },
   },
 }))
@@ -663,7 +662,7 @@ describe('PricingPage', () => {
 describe('PricingScreen', () => {
   beforeEach(() => {
     authState.session = null
-    mocks.signInSocial.mockClear()
+    mocks.signIn.mockClear()
     mocks.upgrade.mockReset()
     mocks.upgrade.mockResolvedValue({ data: {}, error: null })
   })
@@ -707,6 +706,7 @@ describe('PricingScreen', () => {
     )
     return render(
       <PricingScreen
+        onSignIn={mocks.signIn}
         pendingInterest={pendingInterest}
         pendingCheckout={pendingCheckout}
       />,
@@ -739,7 +739,7 @@ describe('PricingScreen', () => {
       expect(String(registerCall(fetchSpy)?.[1]?.body ?? '')).toContain(
         'proPlus',
       )
-      expect(mocks.signInSocial).not.toHaveBeenCalled()
+      expect(mocks.signIn).not.toHaveBeenCalled()
       await waitFor(() =>
         expect(mocks.track).toHaveBeenCalledWith('interest_registered', {
           plan: 'proPlus',
@@ -760,11 +760,7 @@ describe('PricingScreen', () => {
       )
 
       await waitFor(() =>
-        expect(mocks.signInSocial).toHaveBeenCalledWith({
-          provider: 'google',
-          callbackURL: '/pricing?interest=proPlus',
-          errorCallbackURL: '/pricing',
-        }),
+        expect(mocks.signIn).toHaveBeenCalledWith('/pricing?interest=proPlus'),
       )
       expect(fetchSpy).not.toHaveBeenCalled()
       expect(mocks.toastSuccess).not.toHaveBeenCalled()
@@ -851,7 +847,7 @@ describe('PricingScreen', () => {
         expect.objectContaining({ plan: 'pro', annual: true }),
       ),
     )
-    expect(mocks.signInSocial).not.toHaveBeenCalled()
+    expect(mocks.signIn).not.toHaveBeenCalled()
     expect(mocks.track).toHaveBeenCalledWith('checkout_started', {
       plan: 'pro',
       period: 'annual',
@@ -878,7 +874,7 @@ describe('PricingScreen', () => {
     renderScreen()
     subscribeToPro()
 
-    await waitFor(() => expect(mocks.signInSocial).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.signIn).toHaveBeenCalled())
     expect(mocks.upgrade).not.toHaveBeenCalled()
     expect(mocks.track).toHaveBeenCalledWith('sign_in_started', {
       from: 'pricing',
@@ -899,11 +895,9 @@ describe('PricingScreen', () => {
     subscribeToPro()
 
     await waitFor(() =>
-      expect(mocks.signInSocial).toHaveBeenCalledWith({
-        provider: 'google',
-        callbackURL: '/pricing?checkout=pro&period=monthly',
-        errorCallbackURL: '/pricing',
-      }),
+      expect(mocks.signIn).toHaveBeenCalledWith(
+        '/pricing?checkout=pro&period=monthly',
+      ),
     )
   })
 
@@ -935,7 +929,7 @@ describe('PricingScreen', () => {
       ).toBeTruthy(),
     )
     expect(mocks.upgrade).not.toHaveBeenCalled()
-    expect(mocks.signInSocial).not.toHaveBeenCalled()
+    expect(mocks.signIn).not.toHaveBeenCalled()
   })
 
   // A Plan that is not on sale has no price to charge. Only the press of a
@@ -1081,12 +1075,7 @@ describe('PricingScreen', () => {
 
     // Signing in is the whole of Free, so there is nothing to come back for —
     // but an abandoned sign-in still lands here rather than on an error page.
-    await waitFor(() =>
-      expect(mocks.signInSocial).toHaveBeenCalledWith({
-        provider: 'google',
-        errorCallbackURL: '/pricing',
-      }),
-    )
+    await waitFor(() => expect(mocks.signIn).toHaveBeenCalledWith(undefined))
     expect(mocks.upgrade).not.toHaveBeenCalled()
   })
 
@@ -1103,7 +1092,7 @@ describe('PricingScreen', () => {
         expect(planCard('Pro+').getByRole('button')).toBeTruthy(),
       )
       expect(fetchSpy).not.toHaveBeenCalled()
-      expect(mocks.signInSocial).not.toHaveBeenCalled()
+      expect(mocks.signIn).not.toHaveBeenCalled()
     } finally {
       fetchSpy.mockRestore()
     }

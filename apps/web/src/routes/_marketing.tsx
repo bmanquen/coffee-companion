@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router'
+import { Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { MarketingFooter } from '@/components/marketing/marketing-footer'
 import { MarketingHeader } from '@/components/marketing/marketing-header'
 import { authClient } from '@/lib/auth-client'
@@ -13,8 +13,9 @@ export const Route = createFileRoute('/_marketing')({
 function MarketingLayout() {
   const { data: session } = authClient.useSession()
 
+  const navigate = useNavigate()
   const handleSignIn = () => {
-    authClient.signIn.social({ provider: 'google' })
+    void navigate({ to: '/sign-in' })
   }
 
   return (

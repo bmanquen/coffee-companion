@@ -678,6 +678,10 @@ export function createLiveBrewCoffeeIds(): BrewCoffeeIdsApi {
   }
 }
 
+export async function passwordSignUpOpen() {
+  return createClient().account.passwordSignUpOpen.query()
+}
+
 export function createLiveAccountApi(): AccountApi {
   const client = createClient()
   return {

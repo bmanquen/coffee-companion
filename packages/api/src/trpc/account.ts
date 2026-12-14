@@ -7,7 +7,13 @@ import {
   deleteAccount,
   restoreAccount,
 } from '../lib/delete-account'
-import { authedProcedure, createTRPCRouter, pendingProcedure } from './init'
+import { accountEmailsConfigured } from '../lib/email'
+import {
+  authedProcedure,
+  createTRPCRouter,
+  pendingProcedure,
+  publicProcedure,
+} from './init'
 
 // Creates accept any coffeeId/grinderId; only include nested rows this user owns.
 const brewWith = (userId: string) =>
@@ -44,6 +50,7 @@ function accountOf(row: {
 }
 
 export const accountRouter = createTRPCRouter({
+  passwordSignUpOpen: publicProcedure.query(() => accountEmailsConfigured()),
   // Stored rows, not the Sealed reading view — GDPR Art. 15/20, ADR-0004.
   export: authedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id

@@ -85,7 +85,7 @@ export const recipients: Array<Recipient> = [
     name: 'Google',
     slug: 'google',
     purpose:
-      'Signs you in on the web, iOS, and Android. Coffee Companion has no password of its own.',
+      'Signs you in on the web, iOS, and Android, when you choose it instead of an email and password.',
     receives: [
       'The fact that you are signing in to Coffee Companion, at the moment you press the button.',
     ],
@@ -102,7 +102,7 @@ export const recipients: Array<Recipient> = [
     name: 'Apple',
     slug: 'apple',
     purpose:
-      'Signs you in on iPhone. Coffee Companion has no password of its own, so Apple is the other way to prove who you are.',
+      'Signs you in on iPhone, when you choose it instead of Google or an email and password.',
     receives: [
       'The fact that you are signing in to Coffee Companion, at the moment you press the button.',
       'A name and an email the first time you allow them. Later presses do not send them again, and the email may be a Hide My Email relay that Apple forwards.',
@@ -138,11 +138,15 @@ export const recipients: Array<Recipient> = [
     name: 'Resend',
     slug: 'resend',
     purpose:
-      'Delivers the one email we send, confirming you registered interest in a plan.',
-    receives: ['The address we send to, and the first name we greet you by.'],
+      'Delivers the emails we send: a link to verify your address or set a password, a note when someone tries to create a second account with your address, and a confirmation when you register interest in a plan.',
+    receives: [
+      'The address we send to, and the first name we greet you by.',
+      'A single-use link, when the email is there to verify your address or set a password.',
+    ],
     neverReceives: [
       'Any coffee, brew, roaster, tasting note, or piece of equipment.',
-      'Anything at all unless you register interest. No other email is sent from the app.',
+      'Your password. The link lets you set one, and the password itself never leaves our server.',
+      'Marketing. Every email answers something you, or someone using your address, just did.',
     ],
     retention:
       'Resend keeps the sending record and its content under its own policy, not under a setting of ours.',
@@ -175,4 +179,4 @@ export function appleRegionText(): string {
 
 // Frozen Apple section copy. An intentional edit updates this string.
 export const APPROVED_APPLE_REGION_TEXT =
-  "Apple Signs you in on iPhone. Coffee Companion has no password of its own, so Apple is the other way to prove who you are. What it receives The fact that you are signing in to Coffee Companion, at the moment you press the button. A name and an email the first time you allow them. Later presses do not send them again, and the email may be a Hide My Email relay that Apple forwards. What it never receives Anything you keep in the app. Sign-in is the whole of the exchange, and it runs on Apple, not here. Any further contact after sign-in. We do not read your mail, your contacts, or your calendar. How long it is kept Apple keeps its own record of the sign-in under its policy. We keep your name and the address it returned — including a Hide My Email relay — and Apple’s refresh token for as long as the account exists, and for 30 days after you delete it so you can restore it. Why we are allowed to send it Performing the contract you asked us for. Without this the feature you pressed cannot happen at all. Apple's privacy policy"
+  "Apple Signs you in on iPhone, when you choose it instead of Google or an email and password. What it receives The fact that you are signing in to Coffee Companion, at the moment you press the button. A name and an email the first time you allow them. Later presses do not send them again, and the email may be a Hide My Email relay that Apple forwards. What it never receives Anything you keep in the app. Sign-in is the whole of the exchange, and it runs on Apple, not here. Any further contact after sign-in. We do not read your mail, your contacts, or your calendar. How long it is kept Apple keeps its own record of the sign-in under its policy. We keep your name and the address it returned — including a Hide My Email relay — and Apple’s refresh token for as long as the account exists, and for 30 days after you delete it so you can restore it. Why we are allowed to send it Performing the contract you asked us for. Without this the feature you pressed cannot happen at all. Apple's privacy policy"

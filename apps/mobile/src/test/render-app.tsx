@@ -66,6 +66,10 @@ export function signedInAuth({
     signInGoogle: async () => {},
     signInApple: async () => {},
     signInE2E: async () => {},
+    signInEmail: async () => {},
+    signUpEmail: async () => {},
+    emailSentTo: null,
+    clearEmailSent: () => {},
     signOut: () => {
       onSignOut()
       return Promise.resolve()

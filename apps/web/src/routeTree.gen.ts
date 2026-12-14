@@ -16,8 +16,11 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
+import { Route as MarketingForgotPasswordRouteImport } from './routes/_marketing/forgot-password'
 import { Route as MarketingPricingRouteImport } from './routes/_marketing/pricing'
 import { Route as MarketingPrivacyRouteImport } from './routes/_marketing/privacy'
+import { Route as MarketingResetPasswordRouteImport } from './routes/_marketing/reset-password'
+import { Route as MarketingSignInRouteImport } from './routes/_marketing/sign-in'
 import { Route as MarketingSupportRouteImport } from './routes/_marketing/support'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiPersonDeleteConfiguredRouteImport } from './routes/api.person-delete-configured'
@@ -78,6 +81,11 @@ const MarketingIndexRoute = MarketingIndexRouteImport.update({
   path: '/',
   getParentRoute: () => MarketingRoute,
 } as any)
+const MarketingForgotPasswordRoute = MarketingForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => MarketingRoute,
+} as any)
 const MarketingPricingRoute = MarketingPricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -86,6 +94,16 @@ const MarketingPricingRoute = MarketingPricingRouteImport.update({
 const MarketingPrivacyRoute = MarketingPrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingResetPasswordRoute = MarketingResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingSignInRoute = MarketingSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => MarketingRoute,
 } as any)
 const MarketingSupportRoute = MarketingSupportRouteImport.update({
@@ -243,8 +261,11 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/forgot-password': typeof MarketingForgotPasswordRoute
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
+  '/reset-password': typeof MarketingResetPasswordRoute
+  '/sign-in': typeof MarketingSignInRoute
   '/support': typeof MarketingSupportRoute
   '/api/health': typeof ApiHealthRoute
   '/api/person-delete-configured': typeof ApiPersonDeleteConfiguredRoute
@@ -278,8 +299,11 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/forgot-password': typeof MarketingForgotPasswordRoute
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
+  '/reset-password': typeof MarketingResetPasswordRoute
+  '/sign-in': typeof MarketingSignInRoute
   '/support': typeof MarketingSupportRoute
   '/api/health': typeof ApiHealthRoute
   '/api/person-delete-configured': typeof ApiPersonDeleteConfiguredRoute
@@ -315,8 +339,11 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_marketing/forgot-password': typeof MarketingForgotPasswordRoute
   '/_marketing/pricing': typeof MarketingPricingRoute
   '/_marketing/privacy': typeof MarketingPrivacyRoute
+  '/_marketing/reset-password': typeof MarketingResetPasswordRoute
+  '/_marketing/sign-in': typeof MarketingSignInRoute
   '/_marketing/support': typeof MarketingSupportRoute
   '/api/health': typeof ApiHealthRoute
   '/api/person-delete-configured': typeof ApiPersonDeleteConfiguredRoute
@@ -353,8 +380,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/account'
     | '/dashboard'
+    | '/forgot-password'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
+    | '/sign-in'
     | '/support'
     | '/api/health'
     | '/api/person-delete-configured'
@@ -388,8 +418,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/account'
     | '/dashboard'
+    | '/forgot-password'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
+    | '/sign-in'
     | '/support'
     | '/api/health'
     | '/api/person-delete-configured'
@@ -424,8 +457,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_authenticated/account'
     | '/_authenticated/dashboard'
+    | '/_marketing/forgot-password'
     | '/_marketing/pricing'
     | '/_marketing/privacy'
+    | '/_marketing/reset-password'
+    | '/_marketing/sign-in'
     | '/_marketing/support'
     | '/api/health'
     | '/api/person-delete-configured'
@@ -519,6 +555,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingIndexRouteImport
       parentRoute: typeof MarketingRoute
     }
+    '/_marketing/forgot-password': {
+      id: '/_marketing/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof MarketingForgotPasswordRouteImport
+      parentRoute: typeof MarketingRoute
+    }
     '/_marketing/pricing': {
       id: '/_marketing/pricing'
       path: '/pricing'
@@ -531,6 +574,20 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof MarketingPrivacyRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/reset-password': {
+      id: '/_marketing/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof MarketingResetPasswordRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/sign-in': {
+      id: '/_marketing/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof MarketingSignInRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/support': {
@@ -776,15 +833,21 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 interface MarketingRouteChildren {
+  MarketingForgotPasswordRoute: typeof MarketingForgotPasswordRoute
   MarketingPricingRoute: typeof MarketingPricingRoute
   MarketingPrivacyRoute: typeof MarketingPrivacyRoute
+  MarketingResetPasswordRoute: typeof MarketingResetPasswordRoute
+  MarketingSignInRoute: typeof MarketingSignInRoute
   MarketingSupportRoute: typeof MarketingSupportRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
 }
 
 const MarketingRouteChildren: MarketingRouteChildren = {
+  MarketingForgotPasswordRoute: MarketingForgotPasswordRoute,
   MarketingPricingRoute: MarketingPricingRoute,
   MarketingPrivacyRoute: MarketingPrivacyRoute,
+  MarketingResetPasswordRoute: MarketingResetPasswordRoute,
+  MarketingSignInRoute: MarketingSignInRoute,
   MarketingSupportRoute: MarketingSupportRoute,
   MarketingIndexRoute: MarketingIndexRoute,
 }

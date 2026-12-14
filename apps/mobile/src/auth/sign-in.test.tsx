@@ -48,6 +48,10 @@ function signedOut(overrides: Partial<Auth> = {}): Auth {
     signInGoogle: async () => {},
     signInApple: async () => {},
     signInE2E: async () => {},
+    signInEmail: async () => {},
+    signUpEmail: async () => {},
+    emailSentTo: null,
+    clearEmailSent: () => {},
     signOut: async () => {},
     refreshSession: async () => {},
     ...overrides,
@@ -251,5 +255,72 @@ describe('sign-in screen', () => {
     )
     expect(onGoogle).toHaveBeenCalledTimes(1)
     expect(onApple).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers email sign-in with a forgot-password link, and email sign-up only once it is open', async () => {
+    const onEmailSignIn = jest.fn()
+    const onForgotPassword = jest.fn()
+    const view = await render(
+      <SignInScreen
+        mode="sign-in"
+        error={null}
+        busy={false}
+        showApple={false}
+        onGoogle={() => {}}
+        onApple={() => {}}
+        onToggleMode={() => {}}
+        onEmailSignIn={onEmailSignIn}
+        onForgotPassword={onForgotPassword}
+      />,
+    )
+
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@example.com')
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'pw-12345678')
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in with email' }))
+    expect(onEmailSignIn).toHaveBeenCalledWith('ada@example.com', 'pw-12345678')
+    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }))
+    expect(onForgotPassword).toHaveBeenCalledTimes(1)
+
+    const signUp = (signUpOpen: boolean) => (
+      <SignInScreen
+        mode="sign-up"
+        error={null}
+        busy={false}
+        showApple={false}
+        onGoogle={() => {}}
+        onApple={() => {}}
+        onToggleMode={() => {}}
+        signUpOpen={signUpOpen}
+      />
+    )
+    await view.rerender(signUp(false))
+    expect(screen.queryByLabelText('Email')).toBeNull()
+    await view.rerender(signUp(true))
+    expect(screen.getByLabelText('Name')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign up with email' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Forgot password?' })).toBeNull()
+  })
+
+  it('replaces the form with a check-email message', async () => {
+    const onBack = jest.fn()
+    await render(
+      <SignInScreen
+        mode="sign-up"
+        error={null}
+        busy={false}
+        showApple={false}
+        onGoogle={() => {}}
+        onApple={() => {}}
+        onToggleMode={() => {}}
+        emailSentTo="ada@example.com"
+        onBackFromEmail={onBack}
+      />,
+    )
+
+    expect(screen.getByRole('header', { name: 'Check your email' })).toBeTruthy()
+    expect(screen.getByText(/ada@example\.com/)).toBeTruthy()
+    expect(screen.queryByLabelText('Password')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to sign in' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
   })
 })

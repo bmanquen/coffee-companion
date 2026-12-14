@@ -8,13 +8,21 @@ import {
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { stripe } from '@better-auth/stripe'
 import { expo } from '@better-auth/expo'
+import { eq } from 'drizzle-orm'
 import { db } from '../db'
 import * as schema from '../db/auth-schema'
 import {
   releaseUnverifiedEmailFromVerifiedSocial,
+  releaseUnverifiedPasswordSignUp,
   rememberReleasedEmailHold,
   restoreReleasedEmailHoldIfSignInFailed,
 } from './account-email-hold'
+import {
+  accountEmailsConfigured,
+  sendAccountAlreadyExists,
+  sendEmailVerification,
+  sendPasswordReset,
+} from './email'
 import { accountOptions } from './account-linking'
 import { hasLiveStoreSubscription } from './allowance'
 import { appleNativeSignIn } from './apple-native-plugin'
@@ -26,6 +34,15 @@ import {
 } from './billing'
 
 const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
+
+export const PASSWORD_SIGN_UP_CLOSED = 'PASSWORD_SIGN_UP_CLOSED'
+
+async function markEmailVerified(userId: string) {
+  await db
+    .update(schema.user)
+    .set({ emailVerified: true })
+    .where(eq(schema.user.id, userId))
+}
 
 const googleClientIds = [
   process.env.GOOGLE_CLIENT_ID,
@@ -52,8 +69,35 @@ export const auth = betterAuth({
       },
     },
   },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: ({ user, url }) =>
+      sendPasswordReset({ to: user.email, url }),
+    onPasswordReset: ({ user }) => markEmailVerified(user.id),
+    onExistingUserSignUp: ({ user }) =>
+      sendAccountAlreadyExists({
+        to: user.email,
+        signInUrl: `${baseURL}/sign-in`,
+        forgotPasswordUrl: `${baseURL}/forgot-password`,
+      }),
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: ({ user, url }) =>
+      sendEmailVerification({ to: user.email, url }),
+  },
   socialProviders: {
     google: {
+      mapProfileToUser: async (profile) => {
+        if (profile.email_verified) {
+          await releaseUnverifiedPasswordSignUp(profile.email.toLowerCase())
+        }
+        return {}
+      },
       clientId:
         googleClientIds.length <= 1
           ? (googleClientIds.at(0) ?? process.env.GOOGLE_CLIENT_ID ?? '')
@@ -65,6 +109,12 @@ export const auth = betterAuth({
     // A user holds one Subscription at a time. Changing it is the billing
     // portal's job; Checkout only ever sells the first one.
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/sign-up/email' && !accountEmailsConfigured()) {
+        throw new APIError('FORBIDDEN', {
+          code: PASSWORD_SIGN_UP_CLOSED,
+          message: 'Creating an account with a password is not open yet.',
+        })
+      }
       if (ctx.path === '/sign-in/social') {
         // Release only after the provider verifies the id token. An
         // unverified decode would let a forged JWT steal an unused address.

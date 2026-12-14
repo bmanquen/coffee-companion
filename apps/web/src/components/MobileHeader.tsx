@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { authClient } from '@/lib/auth-client'
 import { SIGN_OUT_FAILED, useSignOut } from '@/hooks/use-sign-out'
@@ -12,8 +12,9 @@ export default function MobileHeader() {
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
 
+  const navigate = useNavigate()
   const handleSignIn = () => {
-    authClient.signIn.social({ provider: 'google' })
+    void navigate({ to: '/sign-in' })
   }
 
   const initial = session?.user.name.charAt(0).toUpperCase() ?? '?'

@@ -12,6 +12,7 @@ import {
 import { apiErrorMessage } from '../api-error'
 import { Text } from './text'
 import { theme } from './theme'
+import type { TextInputProps } from 'react-native'
 
 const { colors, fontSize, radius, space } = theme
 
@@ -84,14 +85,20 @@ export function Field({
   keyboardType = 'default',
   multiline = false,
   disabled = false,
+  secureTextEntry = false,
+  autoComplete,
+  autoCapitalize,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   error?: string
-  keyboardType?: 'default' | 'decimal-pad' | 'number-pad'
+  keyboardType?: 'default' | 'decimal-pad' | 'number-pad' | 'email-address'
   multiline?: boolean
   disabled?: boolean
+  secureTextEntry?: boolean
+  autoComplete?: TextInputProps['autoComplete']
+  autoCapitalize?: TextInputProps['autoCapitalize']
 }) {
   return (
     <View style={styles.field}>
@@ -107,6 +114,9 @@ export function Field({
         onChangeText={disabled ? undefined : onChange}
         keyboardType={keyboardType}
         multiline={multiline}
+        secureTextEntry={secureTextEntry}
+        autoComplete={autoComplete}
+        autoCapitalize={autoCapitalize}
         placeholderTextColor={colors.mutedForeground}
         style={[
           styles.input,

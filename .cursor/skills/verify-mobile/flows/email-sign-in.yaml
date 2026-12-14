@@ -1,0 +1,97 @@
+appId: dev.offbyonelabs.coffeecompanion
+# Signs in with an email and password, against an API with password sign-up
+# open (RESEND_API_KEY and RESEND_FROM set). Needs two password accounts made
+# through sign-up: device-verified@example.com, verified through its emailed
+# link, and device-unverified@example.com, never verified. Both use the
+# password device-password-1. Starts on sign-in-screen.
+# The keyboard is dismissed by tapping the heading, not hideKeyboard, which
+# fails on some iOS simulators.
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- takeScreenshot: email-sign-in
+- tapOn:
+    id: field-email
+- inputText: "device-unverified@example.com"
+- tapOn:
+    id: field-password
+- inputText: "device-password-1"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: sign-in-email-submit
+- extendedWaitUntil:
+    visible:
+      id: sign-in-check-email
+    timeout: 30000
+- assertVisible: "Check your email"
+- takeScreenshot: email-unverified-check-email
+- tapOn: "Back to sign in"
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 30000
+- tapOn:
+    id: field-email
+- inputText: "device-verified@example.com"
+- tapOn:
+    id: field-password
+- inputText: "not-the-password"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: sign-in-email-submit
+- extendedWaitUntil:
+    visible: "That email and password don't match."
+    timeout: 30000
+- takeScreenshot: email-wrong-password
+- tapOn:
+    id: field-password
+- eraseText: 30
+- inputText: "device-password-1"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: sign-in-email-submit
+- runFlow:
+    label: Decline saving the password on iOS
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- runFlow:
+    label: Decline saving the password on iOS after the screen changed
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
+- copyTextFrom:
+    id: welcome-heading
+- assertTrue: ${maestro.copiedText == "Brews"}
+- takeScreenshot: email-signed-in
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: "device-verified@example.com"
+    timeout: 30000
+- takeScreenshot: email-account
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: sign-in-toggle
+- extendedWaitUntil:
+    visible:
+      id: field-name
+    timeout: 10000
+- assertVisible:
+    id: sign-in-email-submit
+- takeScreenshot: email-sign-up-open

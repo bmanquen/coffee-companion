@@ -113,6 +113,7 @@ describe('takeUnverifiedEmailHold', () => {
           },
         },
         update: db.update.bind(db),
+        delete: db.delete.bind(db),
       } as NonNullable<Parameters<typeof takeUnverifiedEmailHold>[1]>
 
       expect(await takeUnverifiedEmailHold(email, store)).toBeNull()

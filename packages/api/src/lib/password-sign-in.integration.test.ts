@@ -1,0 +1,241 @@
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
+import { UnsecuredJWT } from 'jose'
+import { inArray } from 'drizzle-orm'
+import { db } from '../db'
+import { user } from '../db/schema'
+import { auth } from './auth'
+
+type Sent = { to: string; subject: string; text: string; replyTo?: string }
+
+const send = vi.hoisted(() =>
+  vi.fn<(message: Sent) => Promise<{ data: { id: string }; error: null }>>(
+    async () => ({ data: { id: 'sent' }, error: null }),
+  ),
+)
+vi.mock('resend', () => ({
+  Resend: class {
+    emails = { send }
+  },
+}))
+
+const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
+const password = 'correct horse battery staple'
+const emails: Array<string> = []
+
+function address(label: string) {
+  const email = `${label}.${globalThis.crypto.randomUUID()}@example.com`
+  emails.push(email)
+  return email
+}
+
+function post(path: string, body: unknown) {
+  return auth.handler(
+    new Request(`${baseURL}/api/auth${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: baseURL },
+      body: JSON.stringify(body),
+    }),
+  )
+}
+
+function mailTo(to: string) {
+  return send.mock.calls
+    .map(([message]) => message)
+    .filter((message) => message.to === to)
+}
+
+function firstMailTo(to: string) {
+  const first = mailTo(to).at(0)
+  if (!first) throw new Error(`no email to ${to}`)
+  return first
+}
+
+function linkIn(text: string) {
+  const found = text.match(/https?:\/\/\S+/)
+  if (!found) throw new Error(`no link in: ${text}`)
+  return new URL(found[0])
+}
+
+async function usersAt(email: string) {
+  return db.query.user.findMany({ where: { email } })
+}
+
+async function googleProvider() {
+  const context = await auth.$context
+  const providers: Array<{
+    id: string
+    options?: { verifyIdToken?: (token: string) => Promise<boolean> }
+    getUserInfo: (token: { idToken: string }) => Promise<unknown>
+  }> = context.socialProviders
+  const google = providers.find((item) => item.id === 'google')
+  if (!google) throw new Error('google is not configured')
+  return google
+}
+
+function googleIdToken(email: string) {
+  return new UnsecuredJWT({
+    email,
+    email_verified: true,
+    name: 'Google User',
+    sub: globalThis.crypto.randomUUID(),
+  }).encode()
+}
+
+async function signInGoogle(email: string) {
+  const google = await googleProvider()
+  const saved = google.options
+  google.options = { ...saved, verifyIdToken: async () => true }
+  try {
+    return await post('/sign-in/social', {
+      provider: 'google',
+      idToken: { token: googleIdToken(email) },
+    })
+  } finally {
+    google.options = saved
+  }
+}
+
+async function signUp(email: string) {
+  return post('/sign-up/email', { email, password, name: 'Ada' })
+}
+
+describe('email and password sign-in', () => {
+  const original = { ...process.env }
+
+  beforeEach(() => {
+    process.env.RESEND_API_KEY = 'test-key'
+    process.env.RESEND_FROM = 'Coffee Companion <no-reply@coffeecompanion.app>'
+  })
+
+  afterEach(() => {
+    process.env = { ...original }
+    send.mockClear()
+  })
+
+  afterAll(async () => {
+    await db.delete(user).where(inArray(user.email, emails))
+    await db.$client.end()
+  })
+
+  it('refuses sign-up while no sender is configured', async () => {
+    delete process.env.RESEND_API_KEY
+    const email = address('closed')
+
+    const response = await signUp(email)
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      code: 'PASSWORD_SIGN_UP_CLOSED',
+    })
+    expect(await usersAt(email)).toEqual([])
+  })
+
+  it('refuses sign-in until the emailed link is opened, then signs in', async () => {
+    const email = address('verify')
+
+    expect((await signUp(email)).status).toBe(200)
+    const verification = firstMailTo(email)
+    expect(verification.subject).toMatch(/Verify your email/)
+    expect(verification.replyTo).toBe('support@offbyonelabs.dev')
+
+    const early = await post('/sign-in/email', { email, password })
+    expect(early.status).toBe(403)
+    expect(await early.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' })
+
+    const verified = await auth.handler(new Request(linkIn(verification.text)))
+    expect(verified.status).toBeLessThan(400)
+
+    const signedIn = await post('/sign-in/email', { email, password })
+    expect(signedIn.status).toBe(200)
+    expect(await signedIn.json()).toMatchObject({ user: { email } })
+  })
+
+  it('keeps one account when a Google user signs up with a password, and tells them by email', async () => {
+    const email = address('google-first')
+    await signInGoogle(email)
+    const [google] = await usersAt(email)
+
+    const response = await signUp(email)
+
+    expect(response.status).toBe(200)
+    expect(await usersAt(email)).toEqual([google])
+    expect(mailTo(email).map((message) => message.subject)).toEqual([
+      'You already have a Coffee Companion account',
+    ])
+  })
+
+  it('adds a password to a Google account through the reset email', async () => {
+    const email = address('add-password')
+    await signInGoogle(email)
+    const [google] = await usersAt(email)
+
+    expect(
+      (
+        await post('/request-password-reset', {
+          email,
+          redirectTo: '/reset-password',
+        })
+      ).status,
+    ).toBe(200)
+    const token = linkIn(firstMailTo(email).text).pathname.split('/').at(-1)
+    expect(
+      (await post('/reset-password', { token, newPassword: password })).status,
+    ).toBe(200)
+
+    const signedIn = await post('/sign-in/email', { email, password })
+    expect(signedIn.status).toBe(200)
+    expect(await signedIn.json()).toMatchObject({ user: { id: google.id } })
+  })
+
+  it('verifies the address of an unverified sign-up whose owner resets the password', async () => {
+    const email = address('reset-verifies')
+    await signUp(email)
+    send.mockClear()
+
+    await post('/request-password-reset', {
+      email,
+      redirectTo: '/reset-password',
+    })
+    const token = linkIn(firstMailTo(email).text).pathname.split('/').at(-1)
+    await post('/reset-password', { token, newPassword: `${password}!` })
+
+    const signedIn = await post('/sign-in/email', {
+      email,
+      password: `${password}!`,
+    })
+    expect(signedIn.status).toBe(200)
+  })
+
+  it('lets a verified Google sign-in take an address held by an unverified password sign-up', async () => {
+    const email = address('squatted')
+    await signUp(email)
+    const [squatter] = await usersAt(email)
+
+    const result = await signInGoogle(email)
+
+    expect(result.status).toBe(200)
+    const owners = await usersAt(email)
+    expect(owners).toHaveLength(1)
+    expect(owners[0].id).not.toBe(squatter.id)
+    expect(owners[0].emailVerified).toBe(true)
+  })
+  it('releases an unverified password sign-up when Google returns a verified profile on the web redirect', async () => {
+    const email = address('squatted-web')
+    await signUp(email)
+    expect(await usersAt(email)).toHaveLength(1)
+
+    await (
+      await googleProvider()
+    ).getUserInfo({ idToken: googleIdToken(email) })
+
+    expect(await usersAt(email)).toEqual([])
+  })
+})

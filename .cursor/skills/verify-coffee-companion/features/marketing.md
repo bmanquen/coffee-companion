@@ -9,6 +9,8 @@ The public site pitches Coffee Companion and sells Plans. A signed-out visitor s
 - `marketing-plans` renders Free, Pro, and Pro+ with the period toggle.
 - `marketing-faq` opens the sealing answer.
 - `marketing-checkout-return` keeps a pre-signin Subscribe press on the period it was pressed on, without buying anything.
+- `marketing-sign-in` is `/sign-in`: Continue with Google plus an email and password form, a `Forgot password?` link, and `New here? Create an account` only while password sign-up is open. The header's `Sign in` and every signed-out call to action open it; Pricing carries the press back through `?redirect=`.
+- `marketing-password-reset` is `/forgot-password`, which sends a set-password link, and `/reset-password?token=…`, which sets the password and signs every device out.
 
 ## How to get to it (user POV)
 
@@ -16,6 +18,7 @@ The public site pitches Coffee Companion and sells Plans. A signed-out visitor s
 - Choose `Pricing` in the header navigation named `Marketing`.
 - Open `/pricing` directly.
 - Open `/pricing?checkout=pro&period=monthly` after pressing Subscribe before signing in.
+- Press `Sign in` in the header, or open `/sign-in`, `/sign-in?mode=sign-up`, or `/forgot-password`.
 
 ## Driving it with control
 
