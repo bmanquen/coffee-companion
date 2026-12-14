@@ -50,6 +50,7 @@ describe('SignInScreen', () => {
     expect(
       screen.queryByRole('button', { name: /Create an account/ }),
     ).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Forgot password?' })).toBeNull()
   })
 
   it('creates an account and asks the person to check their email', async () => {
@@ -110,6 +111,10 @@ describe('signInFromSearch', () => {
     ['/\\evil.example/', undefined],
     ['/\t/evil.example/', undefined],
     ['/\n/evil.example/', undefined],
+    ['/.//evil.example/', undefined],
+    ['/a/..//evil.example/', undefined],
+    ['/%2e//evil.example/', undefined],
+    ['/./\\evil.example/', undefined],
     ['pricing', undefined],
   ])('keeps only same-site redirects (%s)', (redirect, kept) => {
     expect(signInFromSearch({ redirect }).redirect).toBe(kept)

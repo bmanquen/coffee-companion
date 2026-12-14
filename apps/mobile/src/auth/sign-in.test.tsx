@@ -269,16 +269,24 @@ describe('sign-in screen', () => {
         onGoogle={() => {}}
         onApple={() => {}}
         onToggleMode={() => {}}
+        signUpOpen
         onEmailSignIn={onEmailSignIn}
         onForgotPassword={onForgotPassword}
       />,
     )
 
-    await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@example.com')
+    await fireEvent.changeText(
+      screen.getByLabelText('Email'),
+      'ada@example.com',
+    )
     await fireEvent.changeText(screen.getByLabelText('Password'), 'pw-12345678')
-    await fireEvent.press(screen.getByRole('button', { name: 'Sign in with email' }))
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Sign in with email' }),
+    )
     expect(onEmailSignIn).toHaveBeenCalledWith('ada@example.com', 'pw-12345678')
-    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }))
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Forgot password?' }),
+    )
     expect(onForgotPassword).toHaveBeenCalledTimes(1)
 
     const signUp = (signUpOpen: boolean) => (
@@ -295,10 +303,17 @@ describe('sign-in screen', () => {
     )
     await view.rerender(signUp(false))
     expect(screen.queryByLabelText('Email')).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Forgot password?' }),
+    ).toBeNull()
     await view.rerender(signUp(true))
     expect(screen.getByLabelText('Name')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Sign up with email' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Forgot password?' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Sign up with email' }),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Forgot password?' }),
+    ).toBeNull()
   })
 
   it('replaces the form with a check-email message', async () => {
@@ -317,10 +332,14 @@ describe('sign-in screen', () => {
       />,
     )
 
-    expect(screen.getByRole('header', { name: 'Check your email' })).toBeTruthy()
+    expect(
+      screen.getByRole('header', { name: 'Check your email' }),
+    ).toBeTruthy()
     expect(screen.getByText(/ada@example\.com/)).toBeTruthy()
     expect(screen.queryByLabelText('Password')).toBeNull()
-    await fireEvent.press(screen.getByRole('button', { name: 'Back to sign in' }))
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Back to sign in' }),
+    )
     expect(onBack).toHaveBeenCalledTimes(1)
   })
 })

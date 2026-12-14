@@ -13,7 +13,7 @@ export function sameSitePath(value: unknown): string | undefined {
   } catch {
     return undefined
   }
-  if (url.origin !== SITE) return undefined
+  if (url.origin !== SITE || url.pathname.startsWith('//')) return undefined
   return `${url.pathname}${url.search}${url.hash}`
 }
 

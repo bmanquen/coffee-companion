@@ -40,5 +40,10 @@ export const CHECK_EMAIL_BODY = (email: string) =>
   `We sent a link to ${email}. Open it to verify your email, then come back and sign in.`
 export const CHECK_EMAIL_BACK = 'Back to sign in'
 export const ERROR_WRONG_PASSWORD = "That email and password don't match."
-export const ERROR_PASSWORD_TOO_SHORT = 'Use a password of at least 8 characters.'
+export const ERROR_PASSWORD_TOO_SHORT =
+  'Use a password of at least 8 characters.'
 export const ERROR_INVALID_EMAIL = 'Enter a valid email address.'
+export const ERROR_PASSWORD_TOO_LONG =
+  'Use a password of at most 128 characters.'
+export const ERROR_PASSWORD_SIGN_UP_CLOSED =
+  'Creating an account with a password is not open yet. Sign up with Google or Apple instead.'

@@ -128,134 +128,134 @@ export function SignInScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.fill}
       >
-      <ScrollView
-        contentContainerStyle={[styles.container, styles.centered]}
-        keyboardShouldPersistTaps="handled"
-      >
-      <Text accessibilityRole="header" variant="title">
-        {APP_NAME}
-      </Text>
-      <Text
-        accessibilityRole="header"
-        testID={SIGN_IN_HEADING_TEST_ID}
-        variant="heading"
-        style={styles.heading}
-      >
-        {heading}
-      </Text>
-      <Button
-        testID={SIGN_IN_GOOGLE_TEST_ID}
-        title={google}
-        disabled={busy}
-        onPress={onGoogle}
-        style={styles.button}
-      />
-      {showApple ? (
-        <Button
-          testID={SIGN_IN_APPLE_TEST_ID}
-          title={apple}
-          variant="outline"
-          disabled={busy}
-          onPress={onApple}
-          style={styles.button}
-        />
-      ) : null}
-      {showEmail ? (
-        <View style={styles.email}>
-          <Text variant="muted" style={styles.center}>
-            {OR_WITH_EMAIL}
+        <ScrollView
+          contentContainerStyle={[styles.container, styles.centered]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text accessibilityRole="header" variant="title">
+            {APP_NAME}
           </Text>
-          {emailSignUp ? (
-            <Field
-              label={NAME_LABEL}
-              value={name}
-              onChange={setName}
-              autoComplete="name"
+          <Text
+            accessibilityRole="header"
+            testID={SIGN_IN_HEADING_TEST_ID}
+            variant="heading"
+            style={styles.heading}
+          >
+            {heading}
+          </Text>
+          <Button
+            testID={SIGN_IN_GOOGLE_TEST_ID}
+            title={google}
+            disabled={busy}
+            onPress={onGoogle}
+            style={styles.button}
+          />
+          {showApple ? (
+            <Button
+              testID={SIGN_IN_APPLE_TEST_ID}
+              title={apple}
+              variant="outline"
               disabled={busy}
+              onPress={onApple}
+              style={styles.button}
             />
           ) : null}
-          <Field
-            label={EMAIL_LABEL}
-            value={email}
-            onChange={setEmail}
-            keyboardType="email-address"
-            autoComplete="email"
-            autoCapitalize="none"
-            disabled={busy}
-          />
-          <Field
-            label={PASSWORD_LABEL}
-            value={password}
-            onChange={setPassword}
-            secureTextEntry
-            autoComplete={emailSignUp ? 'new-password' : 'current-password'}
-            autoCapitalize="none"
-            disabled={busy}
-          />
-          <Button
-            testID={SIGN_IN_EMAIL_SUBMIT_TEST_ID}
-            title={emailSignUp ? SIGN_UP_WITH_EMAIL : SIGN_IN_WITH_EMAIL}
-            disabled={busy}
-            onPress={() =>
-              emailSignUp
-                ? onEmailSignUp(name, email, password)
-                : onEmailSignIn(email, password)
-            }
-          />
-          {signingUp ? null : (
+          {showEmail ? (
+            <View style={styles.email}>
+              <Text variant="muted" style={styles.center}>
+                {OR_WITH_EMAIL}
+              </Text>
+              {emailSignUp ? (
+                <Field
+                  label={NAME_LABEL}
+                  value={name}
+                  onChange={setName}
+                  autoComplete="name"
+                  disabled={busy}
+                />
+              ) : null}
+              <Field
+                label={EMAIL_LABEL}
+                value={email}
+                onChange={setEmail}
+                keyboardType="email-address"
+                autoComplete="email"
+                autoCapitalize="none"
+                disabled={busy}
+              />
+              <Field
+                label={PASSWORD_LABEL}
+                value={password}
+                onChange={setPassword}
+                secureTextEntry
+                autoComplete={emailSignUp ? 'new-password' : 'current-password'}
+                autoCapitalize="none"
+                disabled={busy}
+              />
+              <Button
+                testID={SIGN_IN_EMAIL_SUBMIT_TEST_ID}
+                title={emailSignUp ? SIGN_UP_WITH_EMAIL : SIGN_IN_WITH_EMAIL}
+                disabled={busy}
+                onPress={() =>
+                  emailSignUp
+                    ? onEmailSignUp(name, email, password)
+                    : onEmailSignIn(email, password)
+                }
+              />
+              {signingUp || !signUpOpen ? null : (
+                <Button
+                  testID={SIGN_IN_FORGOT_TEST_ID}
+                  title={FORGOT_PASSWORD}
+                  variant="link"
+                  size="sm"
+                  disabled={busy}
+                  onPress={onForgotPassword}
+                />
+              )}
+            </View>
+          ) : null}
+          <View style={styles.switchRow} testID={SIGN_IN_NO_ACCOUNT_TEST_ID}>
+            <Text variant="muted">
+              {signingUp ? HAS_ACCOUNT_PROMPT : NO_ACCOUNT_PROMPT}{' '}
+            </Text>
             <Button
-              testID={SIGN_IN_FORGOT_TEST_ID}
-              title={FORGOT_PASSWORD}
+              testID={SIGN_IN_TOGGLE_TEST_ID}
+              title={signingUp ? HAS_ACCOUNT_ACTION : NO_ACCOUNT_ACTION}
               variant="link"
               size="sm"
               disabled={busy}
-              onPress={onForgotPassword}
+              onPress={onToggleMode}
             />
-          )}
-        </View>
-      ) : null}
-      <View style={styles.switchRow} testID={SIGN_IN_NO_ACCOUNT_TEST_ID}>
-        <Text variant="muted">
-          {signingUp ? HAS_ACCOUNT_PROMPT : NO_ACCOUNT_PROMPT}{' '}
-        </Text>
-        <Button
-          testID={SIGN_IN_TOGGLE_TEST_ID}
-          title={signingUp ? HAS_ACCOUNT_ACTION : NO_ACCOUNT_ACTION}
-          variant="link"
-          size="sm"
-          disabled={busy}
-          onPress={onToggleMode}
-        />
-      </View>
-      {showE2ESignIn && onE2ESignIn ? (
-        <Button
-          testID={E2E_SIGN_IN_TEST_ID}
-          title={E2E_SIGN_IN}
-          variant="secondary"
-          disabled={busy}
-          onPress={onE2ESignIn}
-          style={styles.button}
-        />
-      ) : null}
-      {error ? (
-        <View
-          accessible
-          accessibilityRole="alert"
-          testID={SIGN_IN_ERROR_TEST_ID}
-          style={styles.errorBlock}
-        >
-          <Text variant="error" style={styles.errorTitle}>
-            {error.title}
-          </Text>
-          {error.body ? (
-            <Text variant="error" style={styles.center}>
-              {error.body}
-            </Text>
+          </View>
+          {showE2ESignIn && onE2ESignIn ? (
+            <Button
+              testID={E2E_SIGN_IN_TEST_ID}
+              title={E2E_SIGN_IN}
+              variant="secondary"
+              disabled={busy}
+              onPress={onE2ESignIn}
+              style={styles.button}
+            />
           ) : null}
-        </View>
-      ) : null}
-      {busy ? <ActivityIndicator color={theme.colors.primary} /> : null}
-      </ScrollView>
+          {error ? (
+            <View
+              accessible
+              accessibilityRole="alert"
+              testID={SIGN_IN_ERROR_TEST_ID}
+              style={styles.errorBlock}
+            >
+              <Text variant="error" style={styles.errorTitle}>
+                {error.title}
+              </Text>
+              {error.body ? (
+                <Text variant="error" style={styles.center}>
+                  {error.body}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          {busy ? <ActivityIndicator color={theme.colors.primary} /> : null}
+        </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   )
