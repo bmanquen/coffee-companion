@@ -108,6 +108,8 @@ describe('signInFromSearch', () => {
     ['https://evil.example/', undefined],
     ['//evil.example/', undefined],
     ['/\\evil.example/', undefined],
+    ['/\t/evil.example/', undefined],
+    ['/\n/evil.example/', undefined],
     ['pricing', undefined],
   ])('keeps only same-site redirects (%s)', (redirect, kept) => {
     expect(signInFromSearch({ redirect }).redirect).toBe(kept)

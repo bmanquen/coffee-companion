@@ -3,20 +3,26 @@ export type SignInSearch = {
   mode?: 'sign-up'
 }
 
-export function isSameSitePath(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.startsWith('/') &&
-    !value.startsWith('//') &&
-    !value.startsWith('/\\')
-  )
+const SITE = 'https://coffeecompanion.invalid'
+
+export function sameSitePath(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.startsWith('/')) return undefined
+  let url: URL
+  try {
+    url = new URL(value, SITE)
+  } catch {
+    return undefined
+  }
+  if (url.origin !== SITE) return undefined
+  return `${url.pathname}${url.search}${url.hash}`
 }
 
 export function signInFromSearch(
   search: Record<string, unknown>,
 ): SignInSearch {
+  const redirect = sameSitePath(search.redirect)
   return {
-    ...(isSameSitePath(search.redirect) ? { redirect: search.redirect } : {}),
+    ...(redirect ? { redirect } : {}),
     ...(search.mode === 'sign-up' ? { mode: search.mode } : {}),
   }
 }
