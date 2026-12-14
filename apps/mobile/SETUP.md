@@ -23,7 +23,7 @@ Never commit `.env` files or the `.p8`, and never paste them into chat. Don't ke
 ## 2. Google Cloud Android client
 - Package name: `dev.offbyonelabs.coffeecompanion`
 - SHA-1: the one under "Variant: debug" from `cd apps/mobile/android && ./gradlew signingReport`
-- Each Android client holds only one SHA-1. Create another client for another machine's keystore or for release builds. Play Store builds use the app signing SHA-1 from Play Console → Protected with Play → Play Store protection → Play app signing: the "App signing key" classical key's SHA-1, not the post-quantum or upload key's. That client is "Coffee Companion Android (Play)"; leave the debug client on the debug SHA-1.
+- Each Android client holds only one SHA-1. Create another client for another machine's keystore or for release builds. Play Store builds are signed by Google, not the upload key. In Play Console → Protected with Play → Play Store protection → Play app signing, check whether the App signing key is marked Quantum-ready. If it is, Play signs with three keys, and each SHA-1 needs its own Android client: the Classical key and the Post-quantum cryptography key (Android 17 and later), plus the key under Previous app signing keys (Android 16 and earlier). Otherwise register only the App signing key's SHA-1. Never use the upload key's SHA-1 for these, and leave the debug client on the debug SHA-1.
 - If the OAuth consent screen is in Testing, add your Google account as a test user.
 - Changes can take 5–10 minutes to apply.
 
