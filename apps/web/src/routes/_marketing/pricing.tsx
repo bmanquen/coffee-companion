@@ -65,6 +65,12 @@ function PricingRoute() {
 
   return (
     <PricingScreen
+      onSignIn={(returnTo) =>
+        void navigate({
+          to: '/sign-in',
+          search: returnTo ? { redirect: returnTo } : {},
+        })
+      }
       pendingInterest={pressed.interest}
       pendingCheckout={
         pressed.checkout && {
@@ -79,9 +85,11 @@ function PricingRoute() {
 // Owns the search param's consequences and the network, so PricingPage below
 // stays router-free and rendered bare in tests.
 export function PricingScreen({
+  onSignIn,
   pendingInterest,
   pendingCheckout,
 }: {
+  onSignIn: (returnTo?: string) => void
   pendingInterest?: PlanId
   // A purchase pressed before signing in, reopened on arrival at the same Plan
   // and period, so the press survives the trip to the identity provider.
@@ -124,11 +132,7 @@ export function PricingScreen({
   const registerInterest = async (planId: PlanId) => {
     if (!session) {
       track('sign_in_started', { from: 'pricing' })
-      await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: returnLink({ interest: planId }),
-        errorCallbackURL: '/pricing',
-      })
+      onSignIn(returnLink({ interest: planId }))
       return 'signing-in' as const
     }
 
@@ -152,16 +156,11 @@ export function PricingScreen({
   const startCheckout = async (planId: PlanId, period: BillingPeriod) => {
     if (!session) {
       track('sign_in_started', { from: 'pricing' })
-      await authClient.signIn.social({
-        provider: 'google',
-        // Free has nowhere to come back to — signing in is the whole of it.
-        ...(planId === 'free'
-          ? {}
-          : { callbackURL: returnLink({ checkout: planId, period }) }),
-        // Abandoned or refused at Google, the visitor lands back on the page
-        // they pressed from rather than on the auth library's error page.
-        errorCallbackURL: '/pricing',
-      })
+      onSignIn(
+        planId === 'free'
+          ? undefined
+          : returnLink({ checkout: planId, period }),
+      )
       return
     }
 

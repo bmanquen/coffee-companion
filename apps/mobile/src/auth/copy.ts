@@ -27,3 +27,23 @@ export const ERROR_SIGN_IN_UNAVAILABLE =
   "Sign-in isn't available right now. Try again later."
 export const ERROR_PLAY_SERVICES =
   'To sign in with Google, this phone needs Google Play services.'
+
+export const EMAIL_LABEL = 'Email'
+export const PASSWORD_LABEL = 'Password'
+export const NAME_LABEL = 'Name'
+export const OR_WITH_EMAIL = 'or with email'
+export const SIGN_IN_WITH_EMAIL = 'Sign in with email'
+export const SIGN_UP_WITH_EMAIL = 'Sign up with email'
+export const FORGOT_PASSWORD = 'Forgot password?'
+export const CHECK_EMAIL_HEADING = 'Check your email'
+export const CHECK_EMAIL_BODY = (email: string) =>
+  `We sent a link to ${email}. Open it to verify your email, then come back and sign in.`
+export const CHECK_EMAIL_BACK = 'Back to sign in'
+export const ERROR_WRONG_PASSWORD = "That email and password don't match."
+export const ERROR_PASSWORD_TOO_SHORT =
+  'Use a password of at least 8 characters.'
+export const ERROR_INVALID_EMAIL = 'Enter a valid email address.'
+export const ERROR_PASSWORD_TOO_LONG =
+  'Use a password of at most 128 characters.'
+export const ERROR_PASSWORD_SIGN_UP_CLOSED =
+  'Creating an account with a password is not open yet. Sign up with Google or Apple instead.'

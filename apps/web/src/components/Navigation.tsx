@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Bean, Coffee, Home, Menu, UserRound, Wrench } from 'lucide-react'
 import { useState } from 'react'
 import { authClient } from '@/lib/auth-client'
@@ -18,8 +18,9 @@ export default function Navigation({ open, setOpen }: NavigationProps) {
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
 
+  const navigate = useNavigate()
   const handleSignIn = () => {
-    authClient.signIn.social({ provider: 'google' })
+    void navigate({ to: '/sign-in' })
   }
 
   const initial = session?.user.name.charAt(0).toUpperCase() ?? '?'
@@ -125,7 +126,7 @@ export default function Navigation({ open, setOpen }: NavigationProps) {
             </>
           ) : (
             <Button className="mt-auto mb-4" onClick={handleSignIn}>
-              Sign in with Google
+              Sign in
             </Button>
           )}
         </nav>

@@ -22,7 +22,6 @@ const authState = vi.hoisted(
   } => ({ session: null }),
 )
 const mocks = vi.hoisted(() => ({
-  signInSocial: vi.fn(),
   signOut: vi.fn(async () => ({})),
   navigate: vi.fn(),
   resetAnalytics: vi.fn(),
@@ -40,7 +39,6 @@ vi.mock('@/lib/sentry-client', () => ({
 vi.mock('@/lib/auth-client', () => ({
   authClient: {
     useSession: () => ({ data: authState.session }),
-    signIn: { social: mocks.signInSocial },
     signOut: mocks.signOut,
   },
 }))
@@ -161,7 +159,7 @@ describe('MobileHeader', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     })
-    expect(mocks.signInSocial).toHaveBeenCalledWith({ provider: 'google' })
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/sign-in' })
   })
 
   it('shows the account picture when the session carries one', () => {

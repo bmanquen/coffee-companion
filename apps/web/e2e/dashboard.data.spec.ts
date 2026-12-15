@@ -27,7 +27,7 @@ test('the dashboard renders at its own URL', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await expect(
-    page.getByRole('button', { name: 'Sign in with Google' }),
+    page.getByRole('button', { name: 'Sign in', exact: true }),
   ).toHaveCount(0)
 })
 

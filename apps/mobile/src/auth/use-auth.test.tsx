@@ -6,6 +6,7 @@ import {
   ERROR_SIGN_IN_FAILED,
   ERROR_SIGN_IN_UNAVAILABLE,
   ERROR_SIGN_OUT_FAILED,
+  ERROR_WRONG_PASSWORD,
 } from './copy'
 import {
   PlayServicesMissing,
@@ -14,6 +15,7 @@ import {
   SignInFailed,
   SignInUnavailable,
 } from './errors'
+import { apiBaseUrl } from './config'
 import { E2E_USER_ENV, E2E_USER_WITH_DATA } from './e2e'
 import { useAuth } from './use-auth'
 
@@ -26,6 +28,8 @@ const mocks = {
   signOutGoogle: jest.fn(),
   signOut: jest.fn(),
   getSession: jest.fn(),
+  signInEmail: jest.fn(),
+  signUpEmail: jest.fn(),
   refetchClientSession: jest.fn(),
   clearClientSession: jest.fn(),
   clearSessionStore: jest.fn(),
@@ -59,6 +63,8 @@ jest.mock('./auth-client', () => ({
     useSession: () => ({ data: mockSession.current, isPending: mocks.pending }),
     signOut: () => mocks.signOut(),
     getSession: (...args: Array<unknown>) => mocks.getSession(...args),
+    signIn: { email: (input: unknown) => mocks.signInEmail(input) },
+    signUp: { email: (input: unknown) => mocks.signUpEmail(input) },
   },
   refetchClientSession: () => mocks.refetchClientSession(),
   clearClientSession: () => mocks.clearClientSession(),
@@ -367,5 +373,69 @@ describe('useAuth', () => {
 
     expect(mocks.writeE2EAuthCookie).not.toHaveBeenCalled()
     expect(mocks.refetchClientSession).not.toHaveBeenCalled()
+  })
+
+  it('asks an unverified email user to check their inbox instead of failing', async () => {
+    mocks.signInEmail.mockResolvedValue({
+      error: { code: 'EMAIL_NOT_VERIFIED', message: 'Email not verified' },
+    })
+    const { result } = await renderHook(() => useAuth())
+
+    await act(async () => {
+      await result.current.signInEmail(' ada@example.com ', 'pw-12345678')
+    })
+
+    expect(mocks.signInEmail).toHaveBeenCalledWith({
+      email: 'ada@example.com',
+      password: 'pw-12345678',
+    })
+    expect(result.current.emailSentTo).toBe('ada@example.com')
+    expect(result.current.error).toBeNull()
+  })
+
+  it('says the email and password do not match', async () => {
+    mocks.signInEmail.mockResolvedValue({
+      error: { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid' },
+    })
+    const { result } = await renderHook(() => useAuth())
+
+    await act(async () => {
+      await result.current.signInEmail('ada@example.com', 'wrong')
+    })
+
+    expect(result.current.error).toEqual({ title: ERROR_WRONG_PASSWORD })
+    expect(result.current.emailSentTo).toBeNull()
+
+    await act(() => {
+      result.current.clearError()
+    })
+    expect(result.current.error).toBeNull()
+  })
+
+  it('shows the check-email state after an email sign-up', async () => {
+    mocks.signUpEmail.mockResolvedValue({ error: null })
+    const { result } = await renderHook(() => useAuth())
+
+    await act(async () => {
+      await result.current.signUpEmail(
+        ' Ada ',
+        'ada@example.com',
+        'pw-12345678',
+      )
+    })
+
+    expect(mocks.signUpEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Ada',
+        email: 'ada@example.com',
+        callbackURL: `${apiBaseUrl()}/dashboard`,
+      }),
+    )
+    expect(result.current.emailSentTo).toBe('ada@example.com')
+
+    await act(async () => {
+      result.current.clearEmailSent()
+    })
+    expect(result.current.emailSentTo).toBeNull()
   })
 })

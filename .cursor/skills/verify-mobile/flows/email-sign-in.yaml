@@ -1,0 +1,103 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- takeScreenshot: email-sign-in
+- tapOn:
+    id: field-email
+- inputText: "device-verified@example.com"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: field-password
+- inputText: "not-the-password"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: sign-in-email-submit
+- extendedWaitUntil:
+    visible: "That email and password don't match."
+    timeout: 30000
+- takeScreenshot: email-wrong-password
+- tapOn:
+    id: field-password
+- eraseText: 30
+- inputText: "device-password-1"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: sign-in-email-submit
+- extendedWaitUntil:
+    visible: "Not Now"
+    timeout: 10000
+    optional: true
+- runFlow:
+    label: Decline saving the password on iOS
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- copyTextFrom:
+    id: welcome-heading
+- assertTrue: ${maestro.copiedText == "Brews"}
+- takeScreenshot: email-signed-in
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: "device-verified@example.com"
+    timeout: 30000
+- takeScreenshot: email-account
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: field-email
+- inputText: "device-unverified@example.com"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: field-password
+- inputText: "device-password-1"
+- tapOn:
+    id: sign-in-heading
+- tapOn:
+    id: sign-in-email-submit
+- extendedWaitUntil:
+    visible: "Not Now"
+    timeout: 10000
+    optional: true
+- runFlow:
+    label: Decline saving the password on iOS for the unverified account
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
+- extendedWaitUntil:
+    visible:
+      id: sign-in-check-email
+    timeout: 30000
+- assertVisible: "Check your email"
+- takeScreenshot: email-unverified-check-email
+- tapOn: "Back to sign in"
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 30000
+- tapOn:
+    id: sign-in-toggle
+- extendedWaitUntil:
+    visible:
+      id: field-name
+    timeout: 10000
+- assertVisible:
+    id: sign-in-email-submit
+- assertVisible: "Sign up with email"
+- takeScreenshot: email-sign-up-open

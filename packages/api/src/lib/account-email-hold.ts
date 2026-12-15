@@ -1,8 +1,11 @@
 import { APIError, isAPIError } from 'better-auth/api'
-import { supportsIdTokenSignIn, verifyProviderIdToken } from 'better-auth/oauth2'
-import { and, eq, sql } from 'drizzle-orm'
+import {
+  supportsIdTokenSignIn,
+  verifyProviderIdToken,
+} from 'better-auth/oauth2'
+import { and, eq, like, sql } from 'drizzle-orm'
 import { db } from '../db'
-import { user } from '../db/schema'
+import { account, user, verification } from '../db/schema'
 import {
   EMAIL_ALREADY_ASSOCIATED,
   EMAIL_ALREADY_ASSOCIATED_CODE,
@@ -15,13 +18,14 @@ import {
   unverifiedEmailHoldPrefixPattern,
   unverifiedEmailPlaceholder,
 } from './account-email'
+import { CREDENTIAL_PROVIDER_ID } from './account-linking'
 import type { EmailHold } from './account-email'
 
 // A client-supplied Apple email can occupy an address nobody has verified.
 // Moving that hold to a unique placeholder lets a later verified claimant
 // (Google, or Apple with a verified token email) take the address instead of
 // being refused — without joining the two users.
-type EmailHoldStore = Pick<typeof db, 'query' | 'update'>
+type EmailHoldStore = Pick<typeof db, 'query' | 'update' | 'delete'>
 
 type VerifyIdTokenArgs = Parameters<typeof verifyProviderIdToken>
 
@@ -100,11 +104,96 @@ function refuseUnverifiedHolderAddress() {
   })
 }
 
+export async function releaseUnverifiedPasswordSignUp(
+  email: string,
+  store: Pick<typeof db, 'delete'> = db,
+) {
+  await store
+    .delete(user)
+    .where(
+      and(
+        eq(user.email, email),
+        eq(user.emailVerified, false),
+        sql`exists (select 1 from ${account} where ${account.userId} = ${user.id} and ${account.providerId} = ${CREDENTIAL_PROVIDER_ID})`,
+        sql`not exists (select 1 from ${account} where ${account.userId} = ${user.id} and ${account.providerId} <> ${CREDENTIAL_PROVIDER_ID})`,
+      ),
+    )
+}
+
+function hasProviderOtherThanPassword(userId: string) {
+  return sql`exists (select 1 from ${account} where ${account.userId} = ${userId} and ${account.providerId} <> ${CREDENTIAL_PROVIDER_ID})`
+}
+
+export type ResetHandover = 'kept' | 'handed-over' | 'stale'
+
+export async function handResetToMailboxOwner(
+  identifier: string,
+): Promise<ResetHandover> {
+  return db.transaction(async (tx) => {
+    const pending = (
+      await tx
+        .select()
+        .from(verification)
+        .where(eq(verification.identifier, identifier))
+        .limit(1)
+    ).at(0)
+    if (!pending || pending.expiresAt < new Date()) return 'kept'
+    const holder = await tx.query.user.findFirst({
+      where: { id: pending.value },
+    })
+    if (!holder) return 'kept'
+    if (emailIsUnverifiedHolderAddress(holder.email)) return 'stale'
+    if (holder.emailVerified) return 'kept'
+    const moved = await tx
+      .update(user)
+      .set({ email: unverifiedEmailPlaceholder(holder.email, holder.id) })
+      .where(
+        and(
+          eq(user.id, holder.id),
+          eq(user.email, holder.email),
+          eq(user.emailVerified, false),
+          hasProviderOtherThanPassword(holder.id),
+        ),
+      )
+      .returning({ id: user.id })
+    if (!moved[0]) return 'kept'
+    const ownerId = globalThis.crypto.randomUUID()
+    await tx.insert(user).values({
+      id: ownerId,
+      name: holder.email.split('@')[0] ?? holder.email,
+      email: holder.email,
+      emailVerified: false,
+    })
+    await tx
+      .update(verification)
+      .set({ value: ownerId })
+      .where(eq(verification.identifier, identifier))
+    await tx
+      .delete(verification)
+      .where(
+        and(
+          eq(verification.value, holder.id),
+          like(verification.identifier, 'reset-password:%'),
+        ),
+      )
+    return 'handed-over'
+  })
+}
+
+export async function hasPasswordSignIn(userId: string) {
+  const found = await db.query.account.findFirst({
+    where: { userId, providerId: CREDENTIAL_PROVIDER_ID },
+    columns: { id: true },
+  })
+  return Boolean(found)
+}
+
 export async function takeUnverifiedEmailHold(
   email: string,
   store: EmailHoldStore = db,
 ): Promise<ReleasedEmailHold | null> {
   if (emailIsUnverifiedHolderAddress(email)) return null
+  await releaseUnverifiedPasswordSignUp(email, store)
   const occupant = await store.query.user.findFirst({ where: { email } })
   if (!occupant) return null
   if (occupant.emailVerified) return null
@@ -129,7 +218,9 @@ export async function restoreUnverifiedEmailHold(
   hold: ReleasedEmailHold,
   store: EmailHoldStore = db,
 ): Promise<'restored' | 'kept'> {
-  const holder = await store.query.user.findFirst({ where: { id: hold.userId } })
+  const holder = await store.query.user.findFirst({
+    where: { id: hold.userId },
+  })
   if (!holder) return 'kept'
   if (holder.email === hold.email) return 'restored'
   const placeholder = unverifiedEmailPlaceholder(hold.email, hold.userId)
@@ -191,7 +282,11 @@ function sessionTokenFromBody(body: object) {
   if ('token' in body && typeof body.token === 'string' && body.token) {
     return true
   }
-  if (!('session' in body) || body.session == null || typeof body.session !== 'object') {
+  if (
+    !('session' in body) ||
+    body.session == null ||
+    typeof body.session !== 'object'
+  ) {
     return false
   }
   const session: Record<string, unknown> = { ...body.session }
@@ -206,10 +301,7 @@ function headersHaveSessionCookie(headers: Headers) {
   )
 }
 
-export async function socialSignInFailed(
-  returned: unknown,
-  headers?: Headers,
-) {
+export async function socialSignInFailed(returned: unknown, headers?: Headers) {
   if (returned == null) return true
   if (isAPIError(returned)) return true
   if (headers && headersHaveSessionCookie(headers)) return false

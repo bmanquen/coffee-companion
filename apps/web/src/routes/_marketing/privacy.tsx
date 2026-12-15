@@ -106,6 +106,8 @@ export function PrivacyPage({
           page, on any plan and whatever a plan hides from view. You can delete
           the account from that same page. If you delete your account, we keep
           your account data for 30 days so you can restore it, then delete it.
+          If you sign in with an email and password, we store the password only
+          as a one-way hash, which can't be turned back into the password.
           Deleting cancels a live Subscription immediately, and unused prepaid
           time is not refunded.{' '}
           {personDeleteConfigured
