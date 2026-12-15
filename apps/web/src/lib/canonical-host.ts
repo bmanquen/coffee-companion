@@ -19,7 +19,7 @@ export function withCanonicalHost<
   const canonical = new URL(canonicalURL).origin
   return {
     ...entry,
-    fetch(request: Request, ...rest: Array<unknown>) {
+    async fetch(request: Request, ...rest: Array<unknown>) {
       const url = new URL(request.url)
       if (url.host !== bareHost || !isPageLoad(request, url)) {
         return entry.fetch(request, ...rest)

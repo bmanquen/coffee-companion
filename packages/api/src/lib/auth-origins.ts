@@ -26,22 +26,6 @@ function loopbackAliasOrigins(baseURL: string): Array<string> {
   }
 }
 
-export function bareDomainOrigin(baseURL: string): string | undefined {
-  try {
-    const url = new URL(baseURL)
-    if (!url.hostname.startsWith('www.')) return undefined
-    url.hostname = url.hostname.slice('www.'.length)
-    return url.origin
-  } catch {
-    return undefined
-  }
-}
-
-function bareDomainOrigins(baseURL: string): Array<string> {
-  const bare = bareDomainOrigin(baseURL)
-  return bare ? [bare] : []
-}
-
 // Expo’s bundler speaks exp://. The development client uses exp+<slug>://.
 // Those origins are development clients, not a production install, so only
 // development and test treat them as trusted. A loopback BETTER_AUTH_URL is
@@ -65,4 +49,20 @@ export function trustedAuthOrigins(
     if (!origins.includes(origin)) origins.push(origin)
   }
   return origins
+}
+
+export function bareDomainOrigin(baseURL: string): string | undefined {
+  try {
+    const url = new URL(baseURL)
+    if (!url.hostname.startsWith('www.')) return undefined
+    url.hostname = url.hostname.slice('www.'.length)
+    return url.origin
+  } catch {
+    return undefined
+  }
+}
+
+function bareDomainOrigins(baseURL: string): Array<string> {
+  const bare = bareDomainOrigin(baseURL)
+  return bare ? [bare] : []
 }

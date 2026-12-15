@@ -71,6 +71,14 @@ describe('withCanonicalHost', () => {
     )
   })
 
+  it('answers a redirect asynchronously, like the handler it wraps', () => {
+    const { entry } = setup('https://www.coffee.example')
+
+    const result = entry.fetch(new Request('https://coffee.example/sign-in'))
+
+    expect(result).toBeInstanceOf(Promise)
+  })
+
   it('serves everything directly when the configured address has no www', async () => {
     const { entry, fetch } = setup('https://coffee-staging.example')
 
