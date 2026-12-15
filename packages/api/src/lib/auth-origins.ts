@@ -31,18 +31,30 @@ function loopbackAliasOrigins(baseURL: string): Array<string> {
 // development and test treat them as trusted. A loopback BETTER_AUTH_URL is
 // reached as localhost, 127.0.0.1 (adb reverse), or 10.0.2.2 under the same
 // allow-list. Unset, staging, and production stay on the app scheme.
+function bareDomainOrigins(baseURL: string): Array<string> {
+  try {
+    const url = new URL(baseURL)
+    if (!url.hostname.startsWith('www.')) return []
+    url.hostname = url.hostname.slice('www.'.length)
+    return [url.origin]
+  } catch {
+    return []
+  }
+}
+
 export function trustedAuthOrigins(
   baseURL: string,
   env: { NODE_ENV?: string } = process.env,
 ): Array<string> {
   if (!isDevOrTestRuntime(env)) {
-    return [baseURL, APP_SCHEME_ORIGIN]
+    return [baseURL, APP_SCHEME_ORIGIN, ...bareDomainOrigins(baseURL)]
   }
   const origins = [
     baseURL,
     APP_SCHEME_ORIGIN,
     EXPO_DEV_ORIGIN,
     EXPO_DEV_CLIENT_ORIGIN,
+    ...bareDomainOrigins(baseURL),
   ]
   for (const origin of loopbackAliasOrigins(baseURL)) {
     if (!origins.includes(origin)) origins.push(origin)
