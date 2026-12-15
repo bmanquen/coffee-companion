@@ -57,4 +57,20 @@ describe('trustedAuthOrigins', () => {
       ).toEqual(['http://127.0.0.1:3910', APP_SCHEME_ORIGIN])
     }
   })
+
+  it('trusts the bare domain when BETTER_AUTH_URL is its www address', () => {
+    for (const nodeEnv of [undefined, 'production', 'development']) {
+      const origins = trustedAuthOrigins('https://www.coffee.example', {
+        NODE_ENV: nodeEnv,
+      })
+      expect(origins).toContain('https://www.coffee.example')
+      expect(origins).toContain('https://coffee.example')
+      expect(origins).not.toContain('https://ww.coffee.example')
+    }
+    expect(
+      trustedAuthOrigins('https://wwwcoffee.example', {
+        NODE_ENV: 'production',
+      }),
+    ).toEqual(['https://wwwcoffee.example', APP_SCHEME_ORIGIN])
+  })
 })
