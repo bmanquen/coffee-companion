@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { appleSignInAvailable, signInWithApple } from './apple'
+import { apiBaseUrl } from './config'
 import {
   authClient,
   clearClientSession,
@@ -182,6 +183,7 @@ export function useAuth(): Auth {
         const { error: failed } = await authClient.signIn.email({
           email: trimmed,
           password,
+          callbackURL: `${apiBaseUrl()}/dashboard`,
         })
         emailFailure(failed, trimmed)
       }),
@@ -192,7 +194,7 @@ export function useAuth(): Auth {
           name: name.trim(),
           email: trimmed,
           password,
-          callbackURL: '/dashboard',
+          callbackURL: `${apiBaseUrl()}/dashboard`,
         })
         emailFailure(failed, trimmed)
         if (!failed) setEmailSentTo(trimmed)

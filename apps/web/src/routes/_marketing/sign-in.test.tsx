@@ -101,6 +101,23 @@ describe('SignInScreen', () => {
     ).toBeTruthy()
     expect(screen.getByLabelText('Password')).toBeTruthy()
   })
+
+  it('lets the person try again when the request never reaches the server', async () => {
+    renderScreen({
+      signIn: async () => {
+        throw new TypeError('Failed to fetch')
+      },
+    })
+
+    fill('Email', 'ada@example.com')
+    fill('Password', 'pw-12345678')
+    await press('Sign in')
+
+    expect(screen.getByText('Something went wrong. Try again.')).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Sign in' }).hasAttribute('disabled'),
+    ).toBe(false)
+  })
 })
 
 describe('signInFromSearch', () => {

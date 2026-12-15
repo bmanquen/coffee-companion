@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
@@ -6,6 +7,8 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { authClient } from '@/lib/auth-client'
 import { marketingHead } from '@/lib/marketing-head'
+import { useTRPC } from '@/integrations/trpc/react'
+import { SOMETHING_WENT_WRONG } from './sign-in'
 
 export const Route = createFileRoute('/_marketing/forgot-password')({
   head: () =>
@@ -18,24 +21,28 @@ export const Route = createFileRoute('/_marketing/forgot-password')({
 })
 
 function ForgotPasswordRoute() {
+  const trpc = useTRPC()
+  const open = useQuery(trpc.account.passwordSignUpOpen.queryOptions())
+  if (open.isPending) return null
   return (
     <ForgotPasswordScreen
+      open={open.data === true}
       requestReset={async (email) => {
         const { error } = await authClient.requestPasswordReset({
           email,
           redirectTo: '/reset-password',
         })
-        return error
-          ? (error.message ?? 'Something went wrong. Try again.')
-          : null
+        return error ? (error.message ?? SOMETHING_WENT_WRONG) : null
       }}
     />
   )
 }
 
 export function ForgotPasswordScreen({
+  open,
   requestReset,
 }: {
+  open: boolean
   requestReset: (email: string) => Promise<string | null>
 }) {
   const [email, setEmail] = useState('')
@@ -60,6 +67,21 @@ export function ForgotPasswordScreen({
     )
   }
 
+  if (!open) {
+    return (
+      <div className="mx-auto flex max-w-sm flex-col gap-4 py-16">
+        <H1 className="text-3xl">Forgot password</H1>
+        <p className="text-muted-foreground">
+          Password sign-in isn't available yet. Sign in with Google or Apple
+          instead.
+        </p>
+        <a href="/sign-in" className="text-sm underline">
+          Back to sign in
+        </a>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-6 py-16">
       <H1 className="text-3xl">Forgot password</H1>
@@ -77,6 +99,8 @@ export function ForgotPasswordScreen({
             const failed = await requestReset(email.trim())
             if (failed) setMessage(failed)
             else setSentTo(email.trim())
+          } catch {
+            setMessage(SOMETHING_WENT_WRONG)
           } finally {
             setPending(false)
           }

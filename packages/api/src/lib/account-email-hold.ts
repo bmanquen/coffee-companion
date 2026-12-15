@@ -1,8 +1,11 @@
 import { APIError, isAPIError } from 'better-auth/api'
-import { supportsIdTokenSignIn, verifyProviderIdToken } from 'better-auth/oauth2'
-import { and, eq, sql } from 'drizzle-orm'
+import {
+  supportsIdTokenSignIn,
+  verifyProviderIdToken,
+} from 'better-auth/oauth2'
+import { and, eq, like, sql } from 'drizzle-orm'
 import { db } from '../db'
-import { account, user } from '../db/schema'
+import { account, user, verification } from '../db/schema'
 import {
   EMAIL_ALREADY_ASSOCIATED,
   EMAIL_ALREADY_ASSOCIATED_CODE,
@@ -121,25 +124,60 @@ function hasProviderOtherThanPassword(userId: string) {
   return sql`exists (select 1 from ${account} where ${account.userId} = ${userId} and ${account.providerId} <> ${CREDENTIAL_PROVIDER_ID})`
 }
 
-export async function releaseUnverifiedSocialHolder(
-  userId: string,
-): Promise<ReleasedEmailHold | null> {
-  const holder = await db.query.user.findFirst({ where: { id: userId } })
-  if (!holder || holder.emailVerified) return null
-  if (emailIsUnverifiedHolderAddress(holder.email)) return null
-  const moved = await db
-    .update(user)
-    .set({ email: unverifiedEmailPlaceholder(holder.email, userId) })
-    .where(
-      and(
-        eq(user.id, userId),
-        eq(user.email, holder.email),
-        eq(user.emailVerified, false),
-        hasProviderOtherThanPassword(userId),
-      ),
-    )
-    .returning({ id: user.id })
-  return moved[0] ? { email: holder.email, userId } : null
+export type ResetHandover = 'kept' | 'handed-over' | 'stale'
+
+export async function handResetToMailboxOwner(
+  identifier: string,
+): Promise<ResetHandover> {
+  return db.transaction(async (tx) => {
+    const pending = (
+      await tx
+        .select()
+        .from(verification)
+        .where(eq(verification.identifier, identifier))
+        .limit(1)
+    ).at(0)
+    if (!pending || pending.expiresAt < new Date()) return 'kept'
+    const holder = await tx.query.user.findFirst({
+      where: { id: pending.value },
+    })
+    if (!holder) return 'kept'
+    if (emailIsUnverifiedHolderAddress(holder.email)) return 'stale'
+    if (holder.emailVerified) return 'kept'
+    const moved = await tx
+      .update(user)
+      .set({ email: unverifiedEmailPlaceholder(holder.email, holder.id) })
+      .where(
+        and(
+          eq(user.id, holder.id),
+          eq(user.email, holder.email),
+          eq(user.emailVerified, false),
+          hasProviderOtherThanPassword(holder.id),
+        ),
+      )
+      .returning({ id: user.id })
+    if (!moved[0]) return 'kept'
+    const ownerId = globalThis.crypto.randomUUID()
+    await tx.insert(user).values({
+      id: ownerId,
+      name: holder.email.split('@')[0] ?? holder.email,
+      email: holder.email,
+      emailVerified: false,
+    })
+    await tx
+      .update(verification)
+      .set({ value: ownerId })
+      .where(eq(verification.identifier, identifier))
+    await tx
+      .delete(verification)
+      .where(
+        and(
+          eq(verification.value, holder.id),
+          like(verification.identifier, 'reset-password:%'),
+        ),
+      )
+    return 'handed-over'
+  })
 }
 
 export async function hasPasswordSignIn(userId: string) {
@@ -180,7 +218,9 @@ export async function restoreUnverifiedEmailHold(
   hold: ReleasedEmailHold,
   store: EmailHoldStore = db,
 ): Promise<'restored' | 'kept'> {
-  const holder = await store.query.user.findFirst({ where: { id: hold.userId } })
+  const holder = await store.query.user.findFirst({
+    where: { id: hold.userId },
+  })
   if (!holder) return 'kept'
   if (holder.email === hold.email) return 'restored'
   const placeholder = unverifiedEmailPlaceholder(hold.email, hold.userId)
@@ -242,7 +282,11 @@ function sessionTokenFromBody(body: object) {
   if ('token' in body && typeof body.token === 'string' && body.token) {
     return true
   }
-  if (!('session' in body) || body.session == null || typeof body.session !== 'object') {
+  if (
+    !('session' in body) ||
+    body.session == null ||
+    typeof body.session !== 'object'
+  ) {
     return false
   }
   const session: Record<string, unknown> = { ...body.session }
@@ -257,10 +301,7 @@ function headersHaveSessionCookie(headers: Headers) {
   )
 }
 
-export async function socialSignInFailed(
-  returned: unknown,
-  headers?: Headers,
-) {
+export async function socialSignInFailed(returned: unknown, headers?: Headers) {
   if (returned == null) return true
   if (isAPIError(returned)) return true
   if (headers && headersHaveSessionCookie(headers)) return false

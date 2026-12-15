@@ -6,6 +6,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { authClient } from '@/lib/auth-client'
 import { marketingHead } from '@/lib/marketing-head'
+import { SOMETHING_WENT_WRONG } from './sign-in'
 
 export const Route = createFileRoute('/_marketing/reset-password')({
   head: () =>
@@ -37,7 +38,7 @@ function ResetPasswordRoute() {
         if (error.code === 'PASSWORD_TOO_SHORT') {
           return 'Use a password of at least 8 characters.'
         }
-        return error.message ?? 'Something went wrong. Try again.'
+        return error.message ?? SOMETHING_WENT_WRONG
       }}
     />
   )
@@ -87,6 +88,8 @@ export function ResetPasswordScreen({
             const failed = await resetPassword(password, token)
             if (failed) setMessage(failed)
             else setDone(true)
+          } catch {
+            setMessage(SOMETHING_WENT_WRONG)
           } finally {
             setPending(false)
           }

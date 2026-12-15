@@ -29,6 +29,8 @@ export type SignInOutcome =
 export type SignUpOutcome =
   { kind: 'check-email' } | { kind: 'failed'; message: string }
 
+export const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.'
+
 const failureMessages: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "That email and password don't match.",
   PASSWORD_TOO_SHORT: 'Use a password of at least 8 characters.',
@@ -47,7 +49,7 @@ function failure(error: { code?: string; message?: string }): {
     message:
       (error.code && failureMessages[error.code]) ||
       error.message ||
-      'Something went wrong. Try again.',
+      SOMETHING_WENT_WRONG,
   }
 }
 
@@ -69,7 +71,11 @@ function SignInRoute() {
         })
       }
       signIn={async (email, password) => {
-        const { error } = await authClient.signIn.email({ email, password })
+        const { error } = await authClient.signIn.email({
+          email,
+          password,
+          callbackURL: destination,
+        })
         if (error?.code === 'EMAIL_NOT_VERIFIED') return { kind: 'unverified' }
         if (error) return failure(error)
         window.location.href = destination
@@ -147,6 +153,8 @@ export function SignInScreen({
       const outcome = await signIn(email.trim(), password)
       if (outcome.kind === 'unverified') setSentTo(email.trim())
       if (outcome.kind === 'failed') setMessage(outcome.message)
+    } catch {
+      setMessage(SOMETHING_WENT_WRONG)
     } finally {
       setPending(false)
     }

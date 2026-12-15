@@ -235,8 +235,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
      # A running copy would be brought forward instead of the new build.
      xcrun simctl terminate "$UDID" dev.offbyonelabs.coffeecompanion 2>/dev/null || true
      # Save the dev menu's floating-gear setting once, so teardown can restore a
-     # developer's copy. Only a confirmed missing key counts as unset (Xcode 27
-     # reports a fresh simulator's missing domain as "Domain … not found"); any other
+     # developer's copy. Only a confirmed missing key counts as unset; any other
      # failed read or write leaves no record, so nothing is installed.
      if [ ! -f /tmp/cc-ios/fab ]; then
        unset FAB
@@ -257,7 +256,7 @@ Run every step from the repository root, and run Metro (step 4) in its own termi
    fi
    ```
 
-   The block installs nothing unless `listapps` succeeded or an earlier run of this step already recorded this simulator. It also installs nothing while a record for another simulator is waiting for teardown. Nor does it install when it cannot read or record the floating-gear setting. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
+   The block installs nothing unless `listapps` succeeded or an earlier run of this step already recorded this simulator. It also installs nothing while a record for another simulator is waiting for teardown. Nor does it install when it cannot read or record the floating-gear setting. A missing setting reads as `does not exist`, or as `Domain … not found` on Xcode 27 for a fresh simulator; both count as unset. On a fresh install iOS asks `Open in "Coffee Companion"?` once. Tap `Open` (Maestro: `runFlow` `when: visible: "Open"` → `tapOn: "Open"`), then wait for `sign-in-screen`. The flows start on `sign-in-screen`, so if a copy that was already there opens signed in on `welcome-screen`, tap `Sign Out` (`testID=sign-out`) first. That clears only the session, not the rest of its data.
 
 6. **Maestro.** It needs Java 17–21 (`brew install openjdk@17`). Run it from a scratch directory: Maestro 1.x (the Android tier assumes 1.40.3) writes `takeScreenshot` files to the directory it runs in, and newer versions write them under `--debug-output`. The `find` below covers both. On iOS, Maestro 1.40.3 does not reliably match `id:` combined with `text:`, even with that text on screen, so flows match by `text:` with `childOf:` or by `text:` alone. The recording is optional.
 

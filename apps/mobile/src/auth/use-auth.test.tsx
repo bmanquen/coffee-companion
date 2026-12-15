@@ -15,6 +15,7 @@ import {
   SignInFailed,
   SignInUnavailable,
 } from './errors'
+import { apiBaseUrl } from './config'
 import { E2E_USER_ENV, E2E_USER_WITH_DATA } from './e2e'
 import { useAuth } from './use-auth'
 
@@ -387,6 +388,7 @@ describe('useAuth', () => {
     expect(mocks.signInEmail).toHaveBeenCalledWith({
       email: 'ada@example.com',
       password: 'pw-12345678',
+      callbackURL: `${apiBaseUrl()}/dashboard`,
     })
     expect(result.current.emailSentTo).toBe('ada@example.com')
     expect(result.current.error).toBeNull()
@@ -411,11 +413,19 @@ describe('useAuth', () => {
     const { result } = await renderHook(() => useAuth())
 
     await act(async () => {
-      await result.current.signUpEmail(' Ada ', 'ada@example.com', 'pw-12345678')
+      await result.current.signUpEmail(
+        ' Ada ',
+        'ada@example.com',
+        'pw-12345678',
+      )
     })
 
     expect(mocks.signUpEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Ada', email: 'ada@example.com' }),
+      expect.objectContaining({
+        name: 'Ada',
+        email: 'ada@example.com',
+        callbackURL: `${apiBaseUrl()}/dashboard`,
+      }),
     )
     expect(result.current.emailSentTo).toBe('ada@example.com')
 

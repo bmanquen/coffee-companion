@@ -12,10 +12,10 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db'
 import * as schema from '../db/auth-schema'
 import {
+  handResetToMailboxOwner,
   hasPasswordSignIn,
   releaseUnverifiedEmailFromVerifiedSocial,
   releaseUnverifiedPasswordSignUp,
-  releaseUnverifiedSocialHolder,
   rememberReleasedEmailHold,
   restoreReleasedEmailHoldIfSignInFailed,
 } from './account-email-hold'
@@ -39,11 +39,20 @@ const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
 
 export const PASSWORD_SIGN_UP_CLOSED = 'PASSWORD_SIGN_UP_CLOSED'
 
+export const PASSWORD_RESET_CLOSED = 'PASSWORD_RESET_CLOSED'
+
 function resetTokenFrom(source: unknown) {
   if (!source || typeof source !== 'object' || !('token' in source)) return
   return typeof source.token === 'string' && source.token
     ? source.token
     : undefined
+}
+
+function newPasswordFrom(source: unknown) {
+  if (!source || typeof source !== 'object' || !('newPassword' in source)) {
+    return ''
+  }
+  return typeof source.newPassword === 'string' ? source.newPassword : ''
 }
 
 async function markEmailVerified(userId: string) {
@@ -126,29 +135,36 @@ export const auth = betterAuth({
           message: 'Creating an account with a password is not open yet.',
         })
       }
+      if (
+        ctx.path === '/request-password-reset' &&
+        !accountEmailsConfigured()
+      ) {
+        throw new APIError('FORBIDDEN', {
+          code: PASSWORD_RESET_CLOSED,
+          message: 'Password reset is not available yet.',
+        })
+      }
       if (ctx.path === '/reset-password') {
         const token = resetTokenFrom(ctx.body) ?? resetTokenFrom(ctx.query)
-        if (!token) return
-        const identifier = `reset-password:${token}`
-        const adapter = ctx.context.internalAdapter
-        const pending = await adapter.findVerificationValue(identifier)
-        if (!pending || pending.expiresAt < new Date()) return
-        const released = await releaseUnverifiedSocialHolder(pending.value)
-        if (!released) return
-        const owner = await adapter.createUser(
-          {
-            email: released.email,
-            name: released.email.split('@')[0] ?? released.email,
-            emailVerified: false,
-          },
-          { method: 'email-password' },
+        const newPassword = newPasswordFrom(ctx.body)
+        const { minPasswordLength, maxPasswordLength } =
+          ctx.context.password.config
+        if (
+          !token ||
+          newPassword.length < minPasswordLength ||
+          newPassword.length > maxPasswordLength
+        ) {
+          return
+        }
+        const handover = await handResetToMailboxOwner(
+          `reset-password:${token}`,
         )
-        if (!(await adapter.consumeVerificationValue(identifier))) return
-        await adapter.createVerificationValue({
-          identifier,
-          value: owner.id,
-          expiresAt: pending.expiresAt,
-        })
+        if (handover === 'stale') {
+          throw new APIError('BAD_REQUEST', {
+            code: 'INVALID_TOKEN',
+            message: 'This link has expired or was already used.',
+          })
+        }
         return
       }
       if (ctx.path === '/sign-in/social') {

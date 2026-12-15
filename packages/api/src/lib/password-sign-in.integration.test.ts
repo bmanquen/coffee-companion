@@ -153,13 +153,17 @@ async function signInAppleWithClientEmail(email: string) {
   return signedIn.user.id
 }
 
-async function resetPasswordFor(email: string, newPassword: string) {
+async function resetTokenFor(email: string) {
   send.mockClear()
   await post('/request-password-reset', {
     email,
     redirectTo: '/reset-password',
   })
-  const token = linkIn(firstMailTo(email).text).pathname.split('/').at(-1)
+  return linkIn(firstMailTo(email).text).pathname.split('/').at(-1)
+}
+
+async function resetPasswordFor(email: string, newPassword: string) {
+  const token = await resetTokenFor(email)
   return post('/reset-password', { token, newPassword })
 }
 
@@ -323,6 +327,62 @@ describe('email and password sign-in', () => {
     const holder = await db.query.user.findFirst({ where: { id: appleHolder } })
     expect(holder?.email).not.toBe(email)
     emails.push(holder?.email ?? '')
+  })
+
+  it('refuses a second reset link for an address already handed over from an Apple sign-in', async () => {
+    const email = address('apple-two-links')
+    const appleHolder = await signInAppleWithClientEmail(email)
+    const first = await resetTokenFor(email)
+    const second = await resetTokenFor(email)
+
+    await post('/reset-password', { token: first, newPassword: password })
+    const replay = await post('/reset-password', {
+      token: second,
+      newPassword: `${password}!`,
+    })
+
+    expect(replay.status).toBe(400)
+    const holder = await db.query.user.findFirst({ where: { id: appleHolder } })
+    emails.push(holder?.email ?? '')
+    expect(
+      (
+        await post('/sign-in/email', {
+          email: holder?.email,
+          password: `${password}!`,
+        })
+      ).status,
+    ).not.toBe(200)
+    expect((await post('/sign-in/email', { email, password })).status).toBe(200)
+  })
+
+  it('leaves an Apple sign-in holding its address when the new password is too short', async () => {
+    const email = address('apple-short')
+    const appleHolder = await signInAppleWithClientEmail(email)
+
+    const response = await resetPasswordFor(email, 'short')
+
+    expect(response.status).toBe(400)
+    expect(await usersAt(email)).toEqual([
+      expect.objectContaining({ id: appleHolder }),
+    ])
+  })
+
+  it('refuses password reset requests while no sender is configured', async () => {
+    delete process.env.RESEND_FROM
+    const email = address('reset-closed')
+    await signInGoogle(email)
+    send.mockClear()
+
+    const response = await post('/request-password-reset', {
+      email,
+      redirectTo: '/reset-password',
+    })
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      code: 'PASSWORD_RESET_CLOSED',
+    })
+    expect(mailTo(email)).toEqual([])
   })
 
   it('sends no verification email for an address held only by an unverified Apple sign-in', async () => {

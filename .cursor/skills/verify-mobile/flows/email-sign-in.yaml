@@ -1,14 +1,4 @@
 appId: dev.offbyonelabs.coffeecompanion
-# Signs in with an email and password, against an API with password sign-up
-# open (RESEND_API_KEY and RESEND_FROM set). Needs two password accounts made
-# through sign-up: device-verified@example.com, verified through its emailed
-# link, and device-unverified@example.com, never verified. Both use the
-# password device-password-1. Starts on sign-in-screen.
-# The keyboard is dismissed by tapping the heading, not hideKeyboard, which
-# fails on some iOS simulators. iOS asks to save the password once the form
-# leaves the screen, covering it; the flow answers Not Now before checking.
-# eraseText on iOS deletes from the tap point, not the end, so no email is
-# typed into a field that already holds one: signing out resets the form.
 ---
 - extendedWaitUntil:
     visible:
