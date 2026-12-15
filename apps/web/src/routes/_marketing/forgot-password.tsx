@@ -114,7 +114,10 @@ export function ForgotPasswordScreen({
             autoComplete="email"
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setMessage(null)
+            }}
           />
         </Field>
         {message ? <FieldError>{message}</FieldError> : null}

@@ -105,7 +105,10 @@ export function ResetPasswordScreen({
             minLength={8}
             disabled={!token}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              setMessage(null)
+            }}
           />
         </Field>
         {message ? <FieldError>{message}</FieldError> : null}

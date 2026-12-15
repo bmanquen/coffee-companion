@@ -49,6 +49,7 @@ export default function SignIn() {
         auth.clearEmailSent()
         auth.setMode('sign-in')
       }}
+      onEdit={auth.clearError}
       onToggleMode={() =>
         auth.setMode(auth.mode === 'sign-in' ? 'sign-up' : 'sign-in')
       }

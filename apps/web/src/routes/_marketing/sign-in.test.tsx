@@ -100,6 +100,12 @@ describe('SignInScreen', () => {
       screen.getByText("That email and password don't match."),
     ).toBeTruthy()
     expect(screen.getByLabelText('Password')).toBeTruthy()
+
+    fill('Password', 'right')
+
+    expect(
+      screen.queryByText("That email and password don't match."),
+    ).toBeNull()
   })
 
   it('lets the person try again when the request never reaches the server', async () => {

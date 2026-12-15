@@ -67,6 +67,7 @@ export type Auth = {
   signUpEmail: (name: string, email: string, password: string) => Promise<void>
   emailSentTo: string | null
   clearEmailSent: () => void
+  clearError: () => void
   signOut: () => Promise<void>
   refreshSession: () => Promise<void>
 }
@@ -201,6 +202,7 @@ export function useAuth(): Auth {
       }),
     emailSentTo,
     clearEmailSent: () => setEmailSentTo(null),
+    clearError: () => setError(null),
     signOut: async () => {
       if (inFlight.current) return
       inFlight.current = true

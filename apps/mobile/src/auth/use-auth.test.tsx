@@ -406,6 +406,11 @@ describe('useAuth', () => {
 
     expect(result.current.error).toEqual({ title: ERROR_WRONG_PASSWORD })
     expect(result.current.emailSentTo).toBeNull()
+
+    await act(() => {
+      result.current.clearError()
+    })
+    expect(result.current.error).toBeNull()
   })
 
   it('shows the check-email state after an email sign-up', async () => {

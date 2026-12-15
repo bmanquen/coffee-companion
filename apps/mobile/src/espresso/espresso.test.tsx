@@ -111,6 +111,7 @@ const signedIn: Auth = {
   signUpEmail: async () => {},
   emailSentTo: null,
   clearEmailSent: () => {},
+  clearError: () => {},
   signOut: async () => {},
   refreshSession: async () => {},
 }

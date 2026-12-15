@@ -70,6 +70,7 @@ export function signedInAuth({
     signUpEmail: async () => {},
     emailSentTo: null,
     clearEmailSent: () => {},
+    clearError: () => {},
     signOut: () => {
       onSignOut()
       return Promise.resolve()

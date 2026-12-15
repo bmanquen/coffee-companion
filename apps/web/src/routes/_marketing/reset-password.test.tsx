@@ -26,5 +26,11 @@ describe('ResetPasswordScreen', () => {
         .getByRole('button', { name: 'Set password' })
         .hasAttribute('disabled'),
     ).toBe(false)
+
+    fireEvent.change(screen.getByLabelText('New password'), {
+      target: { value: 'pw-87654321' },
+    })
+
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull()
   })
 })

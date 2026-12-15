@@ -67,6 +67,7 @@ export function SignInScreen({
   onEmailSignUp = () => {},
   onForgotPassword = () => {},
   onBackFromEmail = () => {},
+  onEdit = () => {},
 }: {
   mode: AuthMode
   error: AuthError | null
@@ -83,6 +84,7 @@ export function SignInScreen({
   onEmailSignUp?: (name: string, email: string, password: string) => void
   onForgotPassword?: () => void
   onBackFromEmail?: () => void
+  onEdit?: () => void
 }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -169,7 +171,10 @@ export function SignInScreen({
                 <Field
                   label={NAME_LABEL}
                   value={name}
-                  onChange={setName}
+                  onChange={(value) => {
+                    setName(value)
+                    onEdit()
+                  }}
                   autoComplete="name"
                   disabled={busy}
                 />
@@ -177,7 +182,10 @@ export function SignInScreen({
               <Field
                 label={EMAIL_LABEL}
                 value={email}
-                onChange={setEmail}
+                onChange={(value) => {
+                  setEmail(value)
+                  onEdit()
+                }}
                 keyboardType="email-address"
                 autoComplete="email"
                 autoCapitalize="none"
@@ -186,7 +194,10 @@ export function SignInScreen({
               <Field
                 label={PASSWORD_LABEL}
                 value={password}
-                onChange={setPassword}
+                onChange={(value) => {
+                  setPassword(value)
+                  onEdit()
+                }}
                 secureTextEntry
                 autoComplete={emailSignUp ? 'new-password' : 'current-password'}
                 autoCapitalize="none"

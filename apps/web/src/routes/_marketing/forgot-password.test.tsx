@@ -34,5 +34,11 @@ describe('ForgotPasswordScreen', () => {
         .getByRole('button', { name: 'Send link' })
         .hasAttribute('disabled'),
     ).toBe(false)
+
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'ada@example.org' },
+    })
+
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull()
   })
 })

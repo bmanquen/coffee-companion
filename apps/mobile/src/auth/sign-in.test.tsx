@@ -52,6 +52,7 @@ function signedOut(overrides: Partial<Auth> = {}): Auth {
     signUpEmail: async () => {},
     emailSentTo: null,
     clearEmailSent: () => {},
+    clearError: () => {},
     signOut: async () => {},
     refreshSession: async () => {},
     ...overrides,
@@ -314,6 +315,27 @@ describe('sign-in screen', () => {
     expect(
       screen.queryByRole('button', { name: 'Forgot password?' }),
     ).toBeNull()
+  })
+
+  it('tells the parent when the person edits a field, so a stale error can go', async () => {
+    const onEdit = jest.fn()
+    await render(
+      <SignInScreen
+        mode="sign-in"
+        error={{ title: 'Wrong password' }}
+        busy={false}
+        showApple={false}
+        onGoogle={() => {}}
+        onApple={() => {}}
+        onToggleMode={() => {}}
+        onEdit={onEdit}
+      />,
+    )
+
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'pw-1')
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'a@b.co')
+
+    expect(onEdit).toHaveBeenCalledTimes(2)
   })
 
   it('replaces the form with a check-email message', async () => {

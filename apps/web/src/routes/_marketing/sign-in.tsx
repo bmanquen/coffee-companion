@@ -182,7 +182,10 @@ export function SignInScreen({
               autoComplete="name"
               required
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value)
+                setMessage(null)
+              }}
             />
           </Field>
         ) : null}
@@ -194,7 +197,10 @@ export function SignInScreen({
             autoComplete="email"
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setMessage(null)
+            }}
           />
         </Field>
         <Field>
@@ -206,7 +212,10 @@ export function SignInScreen({
             required
             minLength={8}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              setMessage(null)
+            }}
           />
         </Field>
         {message ? <FieldError>{message}</FieldError> : null}
