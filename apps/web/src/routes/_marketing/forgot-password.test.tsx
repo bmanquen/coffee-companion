@@ -8,7 +8,11 @@ describe('ForgotPasswordScreen', () => {
 
     expect(screen.queryByLabelText('Email')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Send link' })).toBeNull()
-    expect(screen.getByText(/isn't available yet/)).toBeTruthy()
+    expect(
+      screen.getByText(/Password reset emails aren't available yet/),
+    ).toBeTruthy()
+    expect(screen.queryByText(/Password sign-in isn't available/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeTruthy()
   })
 
   it('lets the person try again when the request never reaches the server', async () => {

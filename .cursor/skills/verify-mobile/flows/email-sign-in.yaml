@@ -99,4 +99,5 @@ appId: dev.offbyonelabs.coffeecompanion
     timeout: 10000
 - assertVisible:
     id: sign-in-email-submit
+- assertVisible: "Sign up with email"
 - takeScreenshot: email-sign-up-open

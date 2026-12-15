@@ -87,6 +87,13 @@ export const auth = betterAuth({
       },
     },
   },
+  advanced: {
+    backgroundTasks: {
+      handler: (task: Promise<unknown>) => {
+        void task
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,

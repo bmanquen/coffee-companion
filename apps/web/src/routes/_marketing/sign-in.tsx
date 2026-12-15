@@ -7,7 +7,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { authClient } from '@/lib/auth-client'
 import { marketingHead } from '@/lib/marketing-head'
-import { signInFromSearch } from '@/lib/sign-in-search'
+import { signInFromSearch, signInPath } from '@/lib/sign-in-search'
 import { useTRPC } from '@/integrations/trpc/react'
 
 export const Route = createFileRoute('/_marketing/sign-in')({
@@ -67,7 +67,7 @@ function SignInRoute() {
         authClient.signIn.social({
           provider: 'google',
           callbackURL: destination,
-          errorCallbackURL: '/sign-in',
+          errorCallbackURL: signInPath(redirect),
         })
       }
       signIn={async (email, password) => {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { signInFromSearch } from '@/lib/sign-in-search'
+import { signInFromSearch, signInPath } from '@/lib/sign-in-search'
 import { SignInScreen } from './sign-in'
 import type { SignInOutcome, SignUpOutcome } from './sign-in'
 
@@ -141,5 +141,18 @@ describe('signInFromSearch', () => {
     ['pricing', undefined],
   ])('keeps only same-site redirects (%s)', (redirect, kept) => {
     expect(signInFromSearch({ redirect }).redirect).toBe(kept)
+  })
+})
+
+describe('signInPath', () => {
+  it('carries the return page back to sign-in so a cancelled Google sign-in keeps it', () => {
+    const path = signInPath('/pricing?interest=proPlus')
+    const url = new URL(path, 'https://example.test')
+
+    expect(url.pathname).toBe('/sign-in')
+    expect(
+      signInFromSearch(Object.fromEntries(url.searchParams)).redirect,
+    ).toBe('/pricing?interest=proPlus')
+    expect(signInPath(undefined)).toBe('/sign-in')
   })
 })

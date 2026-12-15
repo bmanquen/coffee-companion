@@ -49,7 +49,9 @@ function address(label: string) {
   return email
 }
 
-function post(path: string, body: unknown) {
+const backgroundTasks: Array<Promise<unknown>> = []
+
+function request(path: string, body: unknown) {
   return auth.handler(
     new Request(`${baseURL}/api/auth${path}`, {
       method: 'POST',
@@ -57,6 +59,12 @@ function post(path: string, body: unknown) {
       body: JSON.stringify(body),
     }),
   )
+}
+
+async function post(path: string, body: unknown) {
+  const response = await request(path, body)
+  await Promise.all(backgroundTasks.splice(0))
+  return response
 }
 
 function mailTo(to: string) {
@@ -174,7 +182,11 @@ async function signUp(email: string) {
 describe('email and password sign-in', () => {
   const original = { ...process.env }
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    const { options } = await auth.$context
+    options.advanced.backgroundTasks.handler = (task: Promise<unknown>) => {
+      backgroundTasks.push(task)
+    }
     process.env.RESEND_API_KEY = 'test-key'
     process.env.RESEND_FROM = 'Coffee Companion <no-reply@coffeecompanion.app>'
   })
@@ -365,6 +377,25 @@ describe('email and password sign-in', () => {
     expect(await usersAt(email)).toEqual([
       expect.objectContaining({ id: appleHolder }),
     ])
+  })
+
+  it('answers a reset request for a registered address without waiting for the email to send', async () => {
+    const email = address('reset-timing')
+    await signInGoogle(email)
+    send.mockImplementationOnce(() => new Promise(() => {}))
+
+    const answered = await Promise.race([
+      request('/request-password-reset', {
+        email,
+        redirectTo: '/reset-password',
+      }).then((response) => response.status),
+      new Promise<string>((resolve) => {
+        setTimeout(() => resolve('still waiting'), 1000)
+      }),
+    ])
+
+    expect(answered).toBe(200)
+    backgroundTasks.splice(0)
   })
 
   it('refuses password reset requests while no sender is configured', async () => {

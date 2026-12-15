@@ -26,3 +26,10 @@ export function signInFromSearch(
     ...(search.mode === 'sign-up' ? { mode: search.mode } : {}),
   }
 }
+
+export function signInPath(redirect: string | undefined) {
+  const kept = sameSitePath(redirect)
+  return kept
+    ? `/sign-in?${new URLSearchParams({ redirect: kept }).toString()}`
+    : '/sign-in'
+}

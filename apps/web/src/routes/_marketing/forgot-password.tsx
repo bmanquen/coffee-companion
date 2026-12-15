@@ -72,8 +72,8 @@ export function ForgotPasswordScreen({
       <div className="mx-auto flex max-w-sm flex-col gap-4 py-16">
         <H1 className="text-3xl">Forgot password</H1>
         <p className="text-muted-foreground">
-          Password sign-in isn't available yet. Sign in with Google or Apple
-          instead.
+          Password reset emails aren't available yet. Sign in with your
+          password, or with Google or Apple.
         </p>
         <a href="/sign-in" className="text-sm underline">
           Back to sign in
