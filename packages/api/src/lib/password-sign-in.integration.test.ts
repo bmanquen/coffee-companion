@@ -220,7 +220,7 @@ describe('email and password sign-in', () => {
     expect((await signUp(email)).status).toBe(200)
     const verification = firstMailTo(email)
     expect(verification.subject).toMatch(/Verify your email/)
-    expect(verification.replyTo).toBe('support@offbyonelabs.dev')
+    expect(verification.replyTo).toBe('support@coffeecompanion.app')
 
     const early = await post('/sign-in/email', { email, password })
     expect(early.status).toBe(403)

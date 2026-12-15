@@ -5,7 +5,7 @@ import { marketingHead } from '@/lib/marketing-head'
 const TITLE = 'Support — Coffee Companion'
 const DESCRIPTION =
   'How to reach Coffee Companion support, delete your account, and manage or cancel Pro.'
-const SUPPORT_EMAIL = 'support@offbyonelabs.dev'
+const SUPPORT_EMAIL = 'support@coffeecompanion.app'
 const APPLE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions'
 
 export const Route = createFileRoute('/_marketing/support')({

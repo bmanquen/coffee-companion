@@ -7,9 +7,9 @@ describe('SupportPage', () => {
     render(<SupportPage />)
 
     const link = screen.getByRole('link', {
-      name: 'support@offbyonelabs.dev',
+      name: 'support@coffeecompanion.app',
     })
-    expect(link.getAttribute('href')).toBe('mailto:support@offbyonelabs.dev')
+    expect(link.getAttribute('href')).toBe('mailto:support@coffeecompanion.app')
   })
 
   it('says how to delete an account and that it can be restored', () => {

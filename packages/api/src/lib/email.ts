@@ -1,6 +1,6 @@
 import { Resend } from 'resend'
 
-const REPLY_TO = 'support@offbyonelabs.dev'
+const REPLY_TO = 'support@coffeecompanion.app'
 
 function resendSender() {
   const apiKey = process.env.RESEND_API_KEY
