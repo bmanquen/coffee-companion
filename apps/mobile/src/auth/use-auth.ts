@@ -184,7 +184,6 @@ export function useAuth(): Auth {
         const { error: failed } = await authClient.signIn.email({
           email: trimmed,
           password,
-          callbackURL: `${apiBaseUrl()}/dashboard`,
         })
         emailFailure(failed, trimmed)
       }),

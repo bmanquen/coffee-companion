@@ -388,7 +388,6 @@ describe('useAuth', () => {
     expect(mocks.signInEmail).toHaveBeenCalledWith({
       email: 'ada@example.com',
       password: 'pw-12345678',
-      callbackURL: `${apiBaseUrl()}/dashboard`,
     })
     expect(result.current.emailSentTo).toBe('ada@example.com')
     expect(result.current.error).toBeNull()
