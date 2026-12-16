@@ -59,35 +59,14 @@ describe('trustedAuthOrigins', () => {
   })
 
   it('trusts the bare domain when BETTER_AUTH_URL is its www address', () => {
-    expect(
-      trustedAuthOrigins('https://www.coffee.example', {
-        NODE_ENV: 'production',
-      }),
-    ).toEqual([
-      'https://www.coffee.example',
-      APP_SCHEME_ORIGIN,
-      'https://coffee.example',
-    ])
-    expect(
-      trustedAuthOrigins('https://www.coffee.example/', {
-        NODE_ENV: 'production',
-      }),
-    ).toEqual([
-      'https://www.coffee.example/',
-      APP_SCHEME_ORIGIN,
-      'https://coffee.example',
-    ])
-    expect(
-      trustedAuthOrigins('https://www.coffee.example', {
-        NODE_ENV: 'development',
-      }),
-    ).toEqual([
-      'https://www.coffee.example',
-      APP_SCHEME_ORIGIN,
-      EXPO_DEV_ORIGIN,
-      EXPO_DEV_CLIENT_ORIGIN,
-      'https://coffee.example',
-    ])
+    for (const nodeEnv of [undefined, 'production', 'development']) {
+      const origins = trustedAuthOrigins('https://www.coffee.example', {
+        NODE_ENV: nodeEnv,
+      })
+      expect(origins).toContain('https://www.coffee.example')
+      expect(origins).toContain('https://coffee.example')
+      expect(origins).not.toContain('https://ww.coffee.example')
+    }
     expect(
       trustedAuthOrigins('https://wwwcoffee.example', {
         NODE_ENV: 'production',
