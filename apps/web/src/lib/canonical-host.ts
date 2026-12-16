@@ -24,7 +24,14 @@ export function withCanonicalHost<
       if (url.host !== bareHost || !isPageLoad(request, url)) {
         return entry.fetch(request, ...rest)
       }
-      return Response.redirect(`${canonical}${url.pathname}${url.search}`, 301)
+      return new Response(null, {
+        status: 301,
+        statusText: 'Moved Permanently',
+        headers: {
+          location: `${canonical}${url.pathname}${url.search}`,
+          'content-type': 'text/plain;charset=UTF-8',
+        },
+      })
     },
   }
 }

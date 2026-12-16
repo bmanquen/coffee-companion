@@ -24,6 +24,15 @@ describe('withCanonicalHost', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('sends the redirect with its reason text and a content type, which Railway needs to pass it on', async () => {
+    const { entry } = setup('https://www.coffee.example')
+
+    const response = await entry.fetch(new Request('https://coffee.example/'))
+
+    expect(response.statusText).toBe('Moved Permanently')
+    expect(response.headers.get('content-type')).toMatch(/^text\/plain/)
+  })
+
   it('redirects by host even when the proxy hands the server a plain http URL', async () => {
     const { entry } = setup('https://www.coffee.example')
 
