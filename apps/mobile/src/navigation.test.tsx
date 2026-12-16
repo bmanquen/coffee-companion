@@ -405,4 +405,29 @@ describe('navigation', () => {
     expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
     expect(screen.queryByTestId(COFFEE_DETAIL_TEST_ID)).toBeNull()
   })
+
+  it('waits for the first session read before showing sign-in', async () => {
+    const auth = {
+      ...signedInAuth({ userId: 'u', name: 'u' }),
+      session: null,
+      loading: true,
+    }
+    await renderApp(<App auth={auth} />)
+
+    expect(screen.queryByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeNull()
+  })
+
+  it('keeps sign-in on screen while the session refetches after sign-out', async () => {
+    const signedIn = signedInAuth({ userId: 'u', name: 'u' })
+    const view = await renderApp(<App auth={signedIn} />)
+    expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+
+    await view.rerender(<App auth={{ ...signedIn, session: null }} />)
+    expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
+
+    await view.rerender(
+      <App auth={{ ...signedIn, session: null, loading: true }} />,
+    )
+    expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
+  })
 })

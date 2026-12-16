@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { StatusBar } from 'expo-status-bar'
 import { Stack, useRouter } from 'expo-router'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
@@ -146,10 +153,12 @@ function useHomeOnUserSwitch(userId: string | undefined) {
 
 function Shell({ auth, apis }: { auth: Auth; apis: Apis }) {
   const signedIn = auth.session != null
+  const [settled, setSettled] = useState(!auth.loading)
+  if (!settled && !auth.loading) setSettled(true)
   useHomeOnUserSwitch(auth.session?.user.id)
   return (
     <AppContext.Provider value={{ auth, apis }}>
-      {auth.loading && !signedIn ? (
+      {!settled && !signedIn ? (
         <View style={styles.loading}>
           <ActivityIndicator color={theme.colors.primary} />
         </View>
