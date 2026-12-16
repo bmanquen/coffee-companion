@@ -2,7 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { BackHandler } from 'react-native'
 import { App } from './App'
-import { SIGN_IN_SCREEN_TEST_ID } from './auth/SignInScreen'
+import {
+  SIGN_IN_GOOGLE_TEST_ID,
+  SIGN_IN_SCREEN_TEST_ID,
+} from './auth/SignInScreen'
 import {
   COFFEE_DETAIL_BACK_TEST_ID,
   COFFEE_DETAIL_TEST_ID,
@@ -404,5 +407,33 @@ describe('navigation', () => {
 
     expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
     expect(screen.queryByTestId(COFFEE_DETAIL_TEST_ID)).toBeNull()
+  })
+
+  it('waits for the first session read before showing sign-in', async () => {
+    const auth = {
+      ...signedInAuth({ userId: 'u', name: 'u' }),
+      session: null,
+      loading: true,
+    }
+    const view = await renderApp(<App auth={auth} />)
+    expect(screen.queryByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeNull()
+
+    await view.rerender(<App auth={{ ...auth, loading: false }} />)
+    expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toBeEnabled()
+  })
+
+  it('keeps sign-in on screen while the session refetches after sign-out', async () => {
+    const signedIn = signedInAuth({ userId: 'u', name: 'u' })
+    const view = await renderApp(<App auth={signedIn} />)
+    expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+
+    await view.rerender(<App auth={{ ...signedIn, session: null }} />)
+    expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toBeEnabled()
+
+    await view.rerender(
+      <App auth={{ ...signedIn, session: null, loading: true }} />,
+    )
+    expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
+    expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toBeDisabled()
   })
 })
