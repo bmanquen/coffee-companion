@@ -26,7 +26,6 @@
     "./db/zod": "./src/db/zod.ts",
     "./lib/auth": "./src/lib/auth.ts",
     "./lib/auth-http": "./src/lib/auth-http.ts",
-    "./lib/auth-origins": "./src/lib/auth-origins.ts",
     "./lib/e2e-auth": "./src/lib/e2e-auth.ts",
     "./lib/runtime-env": "./src/lib/runtime-env.ts",
     "./lib/plan": "./src/lib/plan.ts",

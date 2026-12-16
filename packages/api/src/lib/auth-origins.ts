@@ -51,7 +51,7 @@ export function trustedAuthOrigins(
   return origins
 }
 
-export function bareDomainOrigin(baseURL: string): string | undefined {
+function bareDomainOrigin(baseURL: string): string | undefined {
   try {
     const url = new URL(baseURL)
     if (!url.hostname.startsWith('www.')) return undefined
