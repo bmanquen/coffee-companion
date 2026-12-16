@@ -26,7 +26,7 @@ export default function SignIn() {
     <SignInScreen
       mode={auth.mode}
       error={auth.error}
-      busy={auth.busy}
+      busy={auth.busy || auth.loading}
       showApple={auth.showApple}
       signUpOpen={signUpOpen}
       emailSentTo={auth.emailSentTo}
