@@ -415,9 +415,11 @@ describe('navigation', () => {
       session: null,
       loading: true,
     }
-    await renderApp(<App auth={auth} />)
-
+    const view = await renderApp(<App auth={auth} />)
     expect(screen.queryByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeNull()
+
+    await view.rerender(<App auth={{ ...auth, loading: false }} />)
+    expect(screen.getByTestId(SIGN_IN_GOOGLE_TEST_ID)).toBeEnabled()
   })
 
   it('keeps sign-in on screen while the session refetches after sign-out', async () => {
