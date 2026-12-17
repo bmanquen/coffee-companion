@@ -5,3 +5,5 @@ packages:
 overrides:
   "cross-spawn@>=7.0.0 <7.1.1": ^7.1.2
   "minimatch@>=11.0.6 <=11.0.9": ^11.0.10
+  "mongodb@>=3.3.3 <7.9.0": ^7.10.1
+  "mssql@<12.8.6": ^12.8.6
