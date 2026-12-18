@@ -1,17 +1,71 @@
-import { focusManager, onlineManager } from '@tanstack/react-query'
+import { focusManager, onlineManager, useQuery } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react-native'
 import * as Network from 'expo-network'
+import { createElement } from 'react'
 import { AppState } from 'react-native'
-import { subscribeAppFocus, subscribeNetworkOnline } from './query'
+import {
+  QueryProvider,
+  subscribeAppFocus,
+  subscribeNetworkOnline,
+} from './query'
 import type { NetworkState } from 'expo-network'
+import type { ReactNode } from 'react'
+
+function wrapper({ children }: { children: ReactNode }) {
+  return createElement(QueryProvider, null, children)
+}
+
+describe('QueryProvider reads while the device reports offline', () => {
+  beforeEach(() => {
+    onlineManager.setOnline(false)
+  })
+
+  afterEach(() => {
+    onlineManager.setOnline(true)
+  })
+
+  it('loads data the server returns', async () => {
+    const { result } = await renderHook(
+      () =>
+        useQuery({
+          queryKey: ['offline-read'],
+          queryFn: () => Promise.resolve('Ethiopia Guji'),
+        }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.data).toBe('Ethiopia Guji'))
+  })
+
+  it('reports a failed read after its retry instead of waiting for the connection', async () => {
+    let attempts = 0
+    const { result } = await renderHook(
+      () =>
+        useQuery({
+          queryKey: ['offline-failed-read'],
+          queryFn: () => {
+            attempts += 1
+            return Promise.reject(new Error('Network request failed'))
+          },
+          retry: 1,
+          retryDelay: 0,
+        }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(attempts).toBe(2)
+  })
+})
 
 function mockNetwork(probe: Promise<NetworkState>) {
   let listener: (state: NetworkState) => void = () => {}
   const remove = jest.fn()
   jest.mocked(Network.getNetworkStateAsync).mockReturnValue(probe)
-  jest.mocked(Network.addNetworkStateListener).mockImplementation((callback) => {
-    listener = callback
-    return { remove }
-  })
+  jest
+    .mocked(Network.addNetworkStateListener)
+    .mockImplementation((callback) => {
+      listener = callback
+      return { remove }
+    })
   return {
     deliver: (state: NetworkState) => listener(state),
     remove,
