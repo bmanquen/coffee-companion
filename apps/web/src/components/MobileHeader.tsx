@@ -20,7 +20,7 @@ export default function MobileHeader() {
   const initial = session?.user.name.charAt(0).toUpperCase() ?? '?'
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/95 px-3 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center pt-[env(safe-area-inset-top)] justify-between border-b border-border bg-background/95 px-3 backdrop-blur lg:hidden">
       <span className="font-semibold">Coffee Companion</span>
       {session ? (
         <Popover>

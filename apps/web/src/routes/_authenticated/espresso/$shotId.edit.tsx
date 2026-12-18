@@ -161,7 +161,13 @@ function EditEspressoShot() {
           )}
         </form.AppField>
         <form.AppField name="time">
-          {(field) => <field.TextField label="Time (s)" type="number" />}
+          {(field) => (
+            <field.TextField
+              label="Time (s)"
+              type="number"
+              inputMode="numeric"
+            />
+          )}
         </form.AppField>
         <form.AppField name="grindSetting">
           {(field) => <field.TextField label="Grind Setting" />}

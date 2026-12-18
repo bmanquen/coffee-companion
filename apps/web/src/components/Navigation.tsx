@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { Bean, Coffee, Home, UserRound, Wrench } from 'lucide-react'
+import { Coffee, Home, UserRound, Wrench } from 'lucide-react'
 import { useState } from 'react'
 import { authClient } from '@/lib/auth-client'
 import { SIGN_OUT_FAILED, useSignOut } from '@/hooks/use-sign-out'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
+import { CoffeeBean } from './coffee-bean-icon'
 
 const links = [
   { to: '/dashboard', label: 'Home', icon: Home, exact: true },
-  { to: '/coffees', label: 'Coffee', icon: Bean, exact: false },
+  { to: '/coffees', label: 'Coffee', icon: CoffeeBean, exact: false },
   { to: '/brews', label: 'Brews', icon: Coffee, exact: false },
   { to: '/equipment', label: 'Equipment', icon: Wrench, exact: false },
   { to: '/account', label: 'Account', icon: UserRound, exact: false },

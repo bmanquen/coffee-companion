@@ -29,7 +29,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
       {
         name: 'viewport',
-        content: 'width=device-width, initial-scale=1',
+        content: 'width=device-width, initial-scale=1, viewport-fit=cover',
+      },
+      {
+        name: 'theme-color',
+        content: '#faf6f1',
       },
       {
         title: 'Coffee Companion',
@@ -79,7 +83,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
-        <Toaster position="bottom-center" richColors />
+        <Toaster
+          position="bottom-center"
+          richColors
+          mobileOffset={{ bottom: 'calc(16px + env(safe-area-inset-bottom))' }}
+        />
         {import.meta.env.DEV ? (
           <Suspense>
             <Devtools />

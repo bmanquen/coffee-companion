@@ -105,6 +105,21 @@ function seeded() {
 const EditEspressoShot = Route.options.component!
 
 describe('EditEspressoShot form', () => {
+  it('opens the number keyboard for dose, yield and time', () => {
+    const { Wrapper } = seeded()
+    render(<EditEspressoShot />, { wrapper: Wrapper })
+
+    expect(screen.getByLabelText(/^Dose/).getAttribute('inputmode')).toBe(
+      'decimal',
+    )
+    expect(screen.getByLabelText(/^Yield/).getAttribute('inputmode')).toBe(
+      'decimal',
+    )
+    expect(screen.getByLabelText(/^Time/).getAttribute('inputmode')).toBe(
+      'numeric',
+    )
+  })
+
   it('offers only Espresso-type brewing devices', () => {
     const { Wrapper } = seeded()
     render(<EditEspressoShot />, { wrapper: Wrapper })
