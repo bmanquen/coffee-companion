@@ -363,7 +363,7 @@ function DataCard<T extends RowData>({
           )}
           inert={!isExpanded}
         >
-          <div className="min-h-0 overflow-hidden">
+          <div className="-m-1 min-h-0 overflow-hidden p-1">
             <div className="mt-3 border-t pt-3">
               {detailCells.length > 0 && <CardRows cells={detailCells} />}
               {fullWidthCells.length > 0 && (
