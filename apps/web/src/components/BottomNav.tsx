@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { Bean, Coffee, Home, Wrench } from 'lucide-react'
+import { Coffee, Home, Wrench } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
+import { CoffeeBean } from './coffee-bean-icon'
 
 const tabs = [
   { to: '/dashboard', label: 'Home', icon: Home, exact: true },
-  { to: '/coffees', label: 'Coffee', icon: Bean, exact: false },
+  { to: '/coffees', label: 'Coffee', icon: CoffeeBean, exact: false },
   { to: '/brews', label: 'Brews', icon: Coffee, exact: false },
   { to: '/equipment', label: 'Equipment', icon: Wrench, exact: false },
 ] as const
