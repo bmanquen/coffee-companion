@@ -107,7 +107,7 @@ export function AuthenticatedLayout() {
     <>
       <Navigation />
       <MobileHeader />
-      <main className="px-3 pt-4 pb-20 lg:ml-60 lg:px-6 lg:pt-8 lg:pb-8">
+      <main className="px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:ml-60 lg:px-6 lg:pt-8 lg:pb-8">
         {plan?.renewalFailing && (
           <div className="pt-3">
             <RenewalFailedNotice />
