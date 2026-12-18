@@ -27,25 +27,24 @@ const columns = columnHelper.columns([
   dialedInCoffeeColumn<ColdBrewBrewWithRelations>(),
   columnHelper.accessor('grindSetting', {
     header: 'Grind',
-    cell: (info) => info.getValue() ?? '-',
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true },
   }),
   columnHelper.accessor('dose', {
     header: 'Dose',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}g`,
+    meta: { cardSummary: true, numeric: true },
   }),
   columnHelper.accessor('water', {
     header: 'Water',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}g`,
+    meta: { cardSummary: true, numeric: true },
   }),
   ratioColumn((row: ColdBrewBrewWithRelations) => row.water),
   columnHelper.accessor('steepTime', {
     header: 'Steep',
     // Cold brew stores steep time as whole minutes, not seconds.
     cell: (info) => formatSteepMinutes(info.getValue()),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true, numeric: true },
   }),
   expanderColumn<ColdBrewBrewWithRelations>(),
 ])

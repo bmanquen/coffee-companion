@@ -13,7 +13,7 @@ export function ratioColumn<T extends { dose: string | null }>(
       header: 'Ratio',
       cell: (info) => info.getValue(),
       enableSorting: false,
-      meta: { cardSummary: true, cardSummaryLabel: true, cardSkipEmpty: true },
+      meta: { cardSummary: true, numeric: true },
     },
   )
 }

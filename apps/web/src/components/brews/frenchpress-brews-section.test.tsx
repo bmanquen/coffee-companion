@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestProviders } from '@/test/providers'
 import { trpcSuccess } from '@/test/trpc-response'
 import { makeFrenchpressBrew, makeRecentCoffee } from '@/test/factories'
+import { cardList } from '@/test/card-list'
 import { FrenchpressBrewsSection } from './frenchpress-brews-section'
 import type * as ReactRouter from '@tanstack/react-router'
 
@@ -147,22 +148,19 @@ describe('FrenchpressBrewsSection', () => {
     expect(table.getByText('4m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('-'),
+      within(table.getByRole('row', { name: /Brazil Cerrado/ })).getByText('—'),
     ).toBeTruthy()
 
     // The card summary uses the same formatter; scope to the mobile layout
     // so we don't match the desktop table jsdom also renders.
-    const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
+    const cards = cardList(container)
     expect(within(cards).getByText('3m 30s')).toBeTruthy()
     expect(within(cards).getByText('4m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Brazil Cerrado')
       .closest<HTMLElement>('.rounded-lg')!
-    const steepStat = within(noneCard)
-      .getByText('Steep')
-      .closest<HTMLElement>('div')!
-    expect(within(steepStat).getByText('-')).toBeTruthy()
+    expect(within(noneCard).queryByText('Steep')).toBeNull()
   })
 
   it('falls back to a dash for missing recipe values', () => {
@@ -182,9 +180,7 @@ describe('FrenchpressBrewsSection', () => {
     render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
-    // Empty grind/dose/water/steep summary columns render as "-"; empty notes
-    // show the "No notes..." placeholder in the expander (BrewDetails).
-    expect(table.getAllByText('-').length).toBeGreaterThanOrEqual(4)
+    expect(table.getAllByText('—').length).toBeGreaterThanOrEqual(4)
     expect(table.getByText('No notes...')).toBeTruthy()
   })
 
@@ -504,7 +500,6 @@ describe('FrenchpressBrewsSection', () => {
     const detail = within(region)
     expect(detail.getByText('Grinder')).toBeTruthy()
     expect(detail.getByText('Device')).toBeTruthy()
-    expect(detail.getByText('Days off roast')).toBeTruthy()
     // French Press's method-specific expander field.
     expect(detail.getByText('Water temp')).toBeTruthy()
     expect(detail.getByText('95°C')).toBeTruthy()

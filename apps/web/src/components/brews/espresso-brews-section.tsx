@@ -122,12 +122,13 @@ function ActionsCell({ row }: CellContext<AppFeatures, Shot, unknown>) {
 // The dial-in summary (see ADR-0002): coffee identity, then the levers you turn
 // dialing in — Grind · Dose · Yield · Time. Grinder, device, days off roast and
 // notes are demoted to the expander (BrewDetails), reached on both the mobile
-// card and the desktop sub-row (see ADR-0003). Leading dialed-in toggle and
-// trailing edit/delete are cardHideLabel controls; the chevron is desktop-only.
+// card and the desktop sub-row (see ADR-0003). The leading dialed-in toggle is a
+// cardHideLabel control, trailing edit/delete are cardActions, and the chevron
+// is desktop-only.
 const columns = columnHelper.columns([
   columnHelper.display({
     id: 'dialedIn',
-    header: '',
+    header: 'Dialed-in',
     cell: DialedInCell,
     enableSorting: false,
     meta: { cardHideLabel: true },
@@ -139,35 +140,34 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor('grindSetting', {
     header: 'Grind',
-    cell: (info) => info.getValue() ?? '-',
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true },
   }),
   columnHelper.accessor('dose', {
     header: 'Dose',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
+    cell: (info) => `${info.getValue()}g`,
     sortFn: (a, b) =>
       Number(a.original.dose ?? 0) - Number(b.original.dose ?? 0),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true, numeric: true },
   }),
   columnHelper.accessor('yield', {
     header: 'Yield',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
+    cell: (info) => `${info.getValue()}g`,
     sortFn: (a, b) =>
       Number(a.original.yield ?? 0) - Number(b.original.yield ?? 0),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true, numeric: true },
   }),
   ratioColumn((row: Shot) => row.yield),
   columnHelper.accessor('time', {
     header: 'Time',
-    cell: (info) => (info.getValue() ? `${info.getValue()}s` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}s`,
+    meta: { cardSummary: true, numeric: true },
   }),
   columnHelper.display({
     id: 'actions',
     header: '',
     cell: ActionsCell,
     enableSorting: false,
-    meta: { cardHideLabel: true },
+    meta: { cardActions: true },
   }),
   expanderColumn<Shot>(),
 ])

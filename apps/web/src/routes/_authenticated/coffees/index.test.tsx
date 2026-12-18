@@ -263,7 +263,6 @@ describe('Coffees page', () => {
     expect(detail.getByText('Light')).toBeTruthy()
     expect(detail.getByText('Varieties')).toBeTruthy()
     expect(detail.getByText('Heirloom')).toBeTruthy()
-    expect(detail.getByText('Dialed in')).toBeTruthy()
     expect(detail.getByText('jammy and bright')).toBeTruthy()
 
     fireEvent.click(row)
@@ -293,7 +292,7 @@ describe('Coffees page', () => {
       expect(detail.getByText('Yes')).toBeTruthy()
     })
 
-    it('shows a dash when the coffee has none', () => {
+    it('leaves the field out when the coffee has none', () => {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       queryClient.setQueryData(trpc.coffee.getAll.queryKey(), [
         makeCoffeeRow({
@@ -305,10 +304,39 @@ describe('Coffees page', () => {
       render(<Coffee />, { wrapper: Wrapper })
 
       const detail = expandDetail('Colombia Huila')
-      expect(
-        within(detail.getByText('Dialed in').closest('div')!).getByText('-'),
-      ).toBeTruthy()
+      expect(detail.queryByText('Dialed in')).toBeNull()
+      expect(detail.queryByText('-')).toBeNull()
     })
+  })
+
+  it('shows roaster and origins as one line on the card and a dash in the table', () => {
+    const { queryClient, trpc, Wrapper } = createTestProviders()
+    queryClient.setQueryData(trpc.coffee.getAll.queryKey(), [
+      makeCoffeeRow({
+        id: 'cf1',
+        name: 'Guji Natural',
+        roaster: 'Onyx',
+        origins: [
+          { country: 'Ethiopia', region: 'Guji' },
+          { country: 'Colombia' },
+        ],
+      }),
+      makeCoffeeRow({ id: 'cf2', name: 'Mystery Lot' }),
+    ])
+
+    const { container } = render(<Coffee />, { wrapper: Wrapper })
+
+    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')
+    expect(cards?.textContent).toContain('Onyx · Ethiopia, Guji · Colombia')
+    expect(cards?.textContent).not.toContain('—')
+    expect(cards?.textContent).not.toContain('Roaster')
+
+    const mystery = within(
+      within(screen.getByRole('table')).getByRole('row', {
+        name: /Mystery Lot/,
+      }),
+    )
+    expect(mystery.getAllByText('—')).toHaveLength(3)
   })
 
   it('keeps only one desktop row expanded at a time (accordion)', () => {

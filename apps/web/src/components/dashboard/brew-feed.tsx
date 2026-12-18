@@ -269,7 +269,8 @@ export function BrewFeed<T extends BrewRow>({
                   row.original.sealed ? <SealedRowNotice /> : null
                 }
                 paginated
-                loadNextPage={loadingMore ? undefined : loadNextPage}
+                loadNextPage={loadNextPage}
+                loadingNextPage={loadingMore}
                 rowClassName={(row) =>
                   row.original.sealed
                     ? sealedRowClass

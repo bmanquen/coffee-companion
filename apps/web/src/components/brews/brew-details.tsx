@@ -44,7 +44,7 @@ export function BrewDetails({
       ? [
           {
             label: 'Days off roast',
-            value: daysOffRoast != null ? `${daysOffRoast}d` : '-',
+            value: daysOffRoast != null ? `${daysOffRoast}d` : null,
           },
         ]
       : []),
@@ -56,7 +56,7 @@ export function BrewDetails({
 // A legacy Brew may point at gear the reader cannot see; the API returns it as
 // null, which is missing data, not Sealing.
 function gearLabel(gear: { name: string; brand: string } | null) {
-  return gear ? `${gear.name} (${gear.brand})` : '-'
+  return gear ? `${gear.name} (${gear.brand})` : null
 }
 
 // The data a brew detail sub-row reads, kept structural so any surface's row type
@@ -125,15 +125,15 @@ export function dialedInCoffeeColumn<
       id: 'coffee',
       header: 'Coffee',
       cell: (info) => (
-        <span className="flex items-center gap-1.5">
+        <>
           {info.row.original.isDialedIn && (
             <Crosshair
               aria-label="Dialed in"
-              className="h-4 w-4 shrink-0 text-primary"
+              className="mr-1.5 inline h-4 w-4 align-[-3px] text-primary"
             />
           )}
           {info.getValue()}
-        </span>
+        </>
       ),
       meta: { cardTitle: true },
     },

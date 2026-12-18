@@ -21,18 +21,21 @@ describe('CoffeeDetails', () => {
     expect(screen.getByText('jammy and bright')).toBeTruthy()
   })
 
-  it('shows a dash for missing fields and a dimmed placeholder for empty notes', () => {
+  it('leaves out missing fields and shows a dimmed placeholder for empty notes', () => {
     render(
       <CoffeeDetails
         process={null}
-        roastLevel={null}
+        roastLevel="Light"
         varieties={[]}
-        dialedIn="-"
+        dialedIn={null}
         notes={null}
       />,
     )
-    // Process, Roast level, Varieties, and Dialed in all fall back to "-".
-    expect(screen.getAllByText('-')).toHaveLength(4)
+    expect(screen.getByText('Roast level')).toBeTruthy()
+    expect(screen.queryByText('Process')).toBeNull()
+    expect(screen.queryByText('Varieties')).toBeNull()
+    expect(screen.queryByText('Dialed in')).toBeNull()
+    expect(screen.queryByText('-')).toBeNull()
     // Empty notes show a dimmed "No notes..." placeholder, not a dash.
     expect(screen.getByText('No notes...')).toBeTruthy()
     const notesValue = screen.getByText('Notes').closest('div')

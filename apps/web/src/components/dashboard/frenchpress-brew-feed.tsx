@@ -31,24 +31,23 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor('grindSetting', {
     header: 'Grind',
-    cell: (info) => info.getValue() ?? '-',
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true },
   }),
   columnHelper.accessor('dose', {
     header: 'Dose',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}g`,
+    meta: { cardSummary: true, numeric: true },
   }),
   columnHelper.accessor('water', {
     header: 'Water',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}g`,
+    meta: { cardSummary: true, numeric: true },
   }),
   ratioColumn((row: FrenchpressBrewWithRelations) => row.water),
   columnHelper.accessor('steepTime', {
     header: 'Steep',
     cell: (info) => formatBrewSeconds(info.getValue()),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true, numeric: true },
   }),
   expanderColumn<FrenchpressBrewWithRelations>(),
 ])

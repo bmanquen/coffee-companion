@@ -90,18 +90,13 @@ declare module '@tanstack/react-table' {
     // Render this column's value in the always-visible summary line (the
     // minimal, pre-expand info). Everything else is detail, hidden until expand.
     cardSummary?: boolean
-    // Within the summary line, prefix this column's value with its label
-    // (e.g. "Grind 12", "Dose 18g"); omit where the value already identifies
-    // itself (a method-variant or origin name).
-    cardSummaryLabel?: boolean
     // Render this column as its own full-width row in the detail region, with
     // the label above the value (e.g. long free-text notes).
     cardFullWidth?: boolean
     // Omit this column from the card layout entirely.
     cardHidden?: boolean
-    // Skip this summary cell on the card when its value is empty. Used for
-    // derived fields (Ratio) that are absent, not a dash.
-    cardSkipEmpty?: boolean
+    cardActions?: boolean
+    numeric?: boolean
   }
 }
 
@@ -133,11 +128,46 @@ export function expanderColumn<T extends RowData>() {
 function isControlColumn<T extends RowData>(
   column: Column<AppFeatures, T, unknown>,
 ): boolean {
-  const meta = column.columnDef.meta
-  return Boolean(meta?.cardHideLabel || meta?.cardHidden)
+  return column.accessorFn == null
 }
 
 const controlColumnClass = 'w-px whitespace-nowrap'
+
+function columnCellClass<T extends RowData>(
+  column: Column<AppFeatures, T, unknown>,
+) {
+  if (isControlColumn(column)) return controlColumnClass
+  if (column.columnDef.meta?.numeric) return 'text-right tabular-nums'
+  return undefined
+}
+
+function isMissing<T extends RowData>(cell: Cell<AppFeatures, T, unknown>) {
+  return cell.column.accessorFn != null && !hasValue(cell.getValue())
+}
+
+function TableValue<T extends RowData>({
+  cell,
+}: {
+  cell: Cell<AppFeatures, T, unknown>
+}) {
+  'use no memo'
+  if (isMissing(cell)) {
+    return <span className="text-muted-foreground">—</span>
+  }
+  const content = flexRender(cell.column.columnDef.cell, cell.getContext())
+  if (isControlColumn(cell.column) || cell.column.columnDef.meta?.numeric) {
+    return content
+  }
+  const value = cell.getValue()
+  return (
+    <div
+      className="line-clamp-2 min-w-16 whitespace-normal wrap-anywhere"
+      title={typeof value === 'string' ? value : undefined}
+    >
+      {content}
+    </div>
+  )
+}
 
 // The card layout has no header row, so derive a label from the column's
 // header when it's a plain string, falling back to the column id.
@@ -148,7 +178,7 @@ function cardLabel<T extends RowData>(
   return typeof header === 'string' ? header : column.id
 }
 
-function hasSummaryValue(value: unknown): boolean {
+function hasValue(value: unknown): boolean {
   return value != null && value !== false && value !== ''
 }
 
@@ -189,26 +219,22 @@ function DataCard<T extends RowData>({
   row,
   renderSubComponent,
   replaceRow,
+  renderSubtitle,
   className,
 }: {
   row: Row<AppFeatures, T>
   renderSubComponent?: (row: Row<AppFeatures, T>) => ReactNode
   replaceRow?: (row: Row<AppFeatures, T>) => ReactNode | null
+  renderSubtitle?: (row: Row<AppFeatures, T>) => ReactNode
   className?: string
 }) {
   'use no memo'
-  const cells = row.getAllCells()
+  const cells = row.getAllCells().filter((cell) => !isMissing(cell))
   const titleCells = cells.filter(
     (cell) => cell.column.columnDef.meta?.cardTitle,
   )
-  const summaryCells = cells.filter((cell) => {
-    const meta = cell.column.columnDef.meta
-    if (!meta?.cardSummary) return false
-    if (meta.cardSkipEmpty && !hasSummaryValue(cell.getValue())) return false
-    return true
-  })
-  const actionCells = cells.filter(
-    (cell) => cell.column.columnDef.meta?.cardHideLabel,
+  const summaryCells = cells.filter(
+    (cell) => cell.column.columnDef.meta?.cardSummary,
   )
   const fullWidthCells = cells.filter(
     (cell) => cell.column.columnDef.meta?.cardFullWidth,
@@ -219,12 +245,14 @@ function DataCard<T extends RowData>({
       !meta?.cardTitle &&
       !meta?.cardSummary &&
       !meta?.cardHideLabel &&
+      !meta?.cardActions &&
       !meta?.cardFullWidth &&
       !meta?.cardHidden
     )
   })
 
   const replacement = replaceRow?.(row) ?? null
+  const subtitle = replacement == null ? renderSubtitle?.(row) : null
 
   const hasDetail =
     detailCells.length > 0 ||
@@ -238,6 +266,14 @@ function DataCard<T extends RowData>({
     (renderSubComponent == null || row.getCanExpand())
   const isExpanded = expandable && row.getIsExpanded()
 
+  const headerControls = cells.filter((cell) => {
+    const meta = cell.column.columnDef.meta
+    return meta?.cardHideLabel || (meta?.cardActions && !expandable)
+  })
+  const footerActions = cells.filter(
+    (cell) => expandable && cell.column.columnDef.meta?.cardActions,
+  )
+
   return (
     <div
       className={cn(
@@ -250,7 +286,7 @@ function DataCard<T extends RowData>({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {titleCells.length > 0 && (
-            <div className="font-medium">
+            <div className="font-medium break-words">
               {titleCells.map((cell, index) => (
                 <Fragment key={cell.id}>
                   {index > 0 && ' '}
@@ -259,36 +295,20 @@ function DataCard<T extends RowData>({
               ))}
             </div>
           )}
+          {subtitle ? (
+            <p className="text-sm break-words text-muted-foreground">
+              {subtitle}
+            </p>
+          ) : null}
           {replacement}
-          {replacement == null && summaryCells.length > 0 && (
-            // Each stat is a small centred block — label above its value —
-            // spread evenly across the row (no separators between them).
-            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 text-sm">
-              {summaryCells.map((cell) => (
-                <div
-                  key={cell.id}
-                  className="flex flex-col items-center text-center leading-tight"
-                >
-                  {cell.column.columnDef.meta?.cardSummaryLabel && (
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {cardLabel(cell.column)}
-                    </span>
-                  )}
-                  <span className="text-foreground">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {replacement == null && actionCells.length > 0 && (
+          {replacement == null && headerControls.length > 0 && (
             <div
               className="flex items-center gap-1"
               onClick={(e) => e.stopPropagation()}
             >
-              {actionCells.map((cell) => (
+              {headerControls.map((cell) => (
                 <Fragment key={cell.id}>
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </Fragment>
@@ -296,25 +316,54 @@ function DataCard<T extends RowData>({
             </div>
           )}
           {expandable && (
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                'h-4 w-4 text-muted-foreground transition-transform duration-200',
-                isExpanded && 'rotate-180',
-              )}
-            />
+            <button
+              type="button"
+              aria-label="Details"
+              aria-expanded={isExpanded}
+              className="flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  'h-4 w-4 text-muted-foreground transition-transform duration-200',
+                  isExpanded && 'rotate-180',
+                )}
+              />
+            </button>
           )}
         </div>
       </div>
+      {replacement == null && summaryCells.length > 0 && (
+        <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-x-4 gap-y-2 text-sm">
+          {summaryCells.map((cell) => (
+            <div key={cell.id} className="flex min-w-0 flex-col leading-tight">
+              <dt className="text-xs text-muted-foreground">
+                {cardLabel(cell.column)}
+              </dt>
+              <dd
+                className={cn(
+                  'text-foreground wrap-anywhere',
+                  cell.column.columnDef.meta?.numeric && 'tabular-nums',
+                )}
+              >
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {expandable && (
         // Grid-rows 1fr↔0fr animates the detail's height without measuring it.
         <div
           className={cn(
             'grid transition-all duration-200 ease-out',
-            isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            isExpanded
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'grid-rows-[0fr] opacity-0',
           )}
+          inert={!isExpanded}
         >
-          <div className="min-h-0 overflow-hidden">
+          <div className="-m-1 min-h-0 overflow-hidden p-1">
             <div className="mt-3 border-t pt-3">
               {detailCells.length > 0 && <CardRows cells={detailCells} />}
               {fullWidthCells.length > 0 && (
@@ -342,6 +391,21 @@ function DataCard<T extends RowData>({
                   )}
                 >
                   {renderSubComponent(row)}
+                </div>
+              )}
+              {footerActions.length > 0 && (
+                <div
+                  className="mt-3 flex justify-end gap-1 border-t pt-3"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {footerActions.map((cell) => (
+                    <Fragment key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </Fragment>
+                  ))}
                 </div>
               )}
             </div>
@@ -372,6 +436,8 @@ interface DataTableProps<T extends RowData> {
   // When provided, Next stays enabled on the last page and calls this instead,
   // for a table whose rows continue past what is loaded.
   loadNextPage?: () => void
+  loadingNextPage?: boolean
+  renderCardSubtitle?: (row: Row<AppFeatures, T>) => ReactNode
 }
 
 export function DataTable<T extends RowData>({
@@ -381,6 +447,8 @@ export function DataTable<T extends RowData>({
   paginated,
   rowClassName,
   loadNextPage,
+  loadingNextPage = false,
+  renderCardSubtitle,
 }: DataTableProps<T>) {
   // TanStack Table's instance is a stable, mutable object; React Compiler would
   // otherwise memoize getHeaderGroups()/getRowModel() and never re-derive rows
@@ -404,12 +472,18 @@ export function DataTable<T extends RowData>({
                       key={header.id}
                       className={cn(
                         canSort && 'cursor-pointer select-none',
-                        isControlColumn(header.column) && controlColumnClass,
+                        columnCellClass(header.column),
                       )}
                       onClick={header.column.getToggleSortingHandler()}
                     >
                       {header.isPlaceholder ? null : (
-                        <div className="flex items-center justify-center gap-1">
+                        <div
+                          className={cn(
+                            'flex items-center gap-1',
+                            header.column.columnDef.meta?.numeric &&
+                              'justify-end',
+                          )}
+                        >
                           {flexRender(
                             header.column.columnDef.header,
                             header.getContext(),
@@ -475,25 +549,21 @@ export function DataTable<T extends RowData>({
                     {leadingCells.map((cell) => (
                       <TableCell
                         key={cell.id}
-                        className={cn(
-                          isControlColumn(cell.column) && controlColumnClass,
-                        )}
+                        className={columnCellClass(cell.column)}
                         // Control cells (actions, dialed-in toggle) stop the
                         // click so activating them doesn't also toggle the
                         // row's expansion — mirrors the mobile card (above).
                         onClick={
-                          cell.column.columnDef.meta?.cardHideLabel
+                          cell.column.columnDef.meta?.cardHideLabel ||
+                          cell.column.columnDef.meta?.cardActions
                             ? (e) => e.stopPropagation()
                             : undefined
                         }
                       >
                         {replacement != null &&
-                        !cell.column.columnDef.meta?.cardTitle
-                          ? null
-                          : flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
+                        !cell.column.columnDef.meta?.cardTitle ? null : (
+                          <TableValue cell={cell} />
+                        )}
                       </TableCell>
                     ))}
                     {replacement != null && (
@@ -548,12 +618,13 @@ export function DataTable<T extends RowData>({
               row={row}
               renderSubComponent={renderSubComponent}
               replaceRow={replaceRow}
+              renderSubtitle={renderCardSubtitle}
               className={rowClassName?.(row)}
             />
           ))
         )}
       </div>
-      {paginated && (
+      {paginated && (table.getPageCount() > 1 || loadNextPage != null) && (
         <div className="flex items-center justify-between px-2 pt-4">
           <p className="text-sm text-muted-foreground">
             Page {table.store.state.pagination.pageIndex + 1} of{' '}
@@ -577,7 +648,9 @@ export function DataTable<T extends RowData>({
               onClick={() =>
                 table.getCanNextPage() ? table.nextPage() : loadNextPage?.()
               }
-              disabled={!table.getCanNextPage() && !loadNextPage}
+              disabled={
+                !table.getCanNextPage() && (!loadNextPage || loadingNextPage)
+              }
               aria-label="Next page"
             >
               <ChevronRight className="h-4 w-4" />
