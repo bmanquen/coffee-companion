@@ -34,6 +34,7 @@ import {
   makeRecentShot,
 } from '@/test/factories'
 import { createTestProviders } from '@/test/providers'
+import { cardList } from '@/test/card-list'
 import { Dashboard, DashboardContainer, Route } from './dashboard'
 import type { DashboardMethod } from '@/components/dashboard/methods'
 import type { ReactNode } from 'react'
@@ -1133,10 +1134,10 @@ describe('Dashboard', () => {
     expect(table.getByText('4m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('—'),
+      within(table.getByRole('row', { name: /Brazil Cerrado/ })).getByText('—'),
     ).toBeTruthy()
 
-    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
+    const cards = cardList(container)
     expect(within(cards).getByText('2m 45s')).toBeTruthy()
     expect(within(cards).getByText('4m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()
@@ -1184,10 +1185,10 @@ describe('Dashboard', () => {
     expect(table.getByText('4m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Colombia Huila').closest('tr')!).getByText('—'),
+      within(table.getByRole('row', { name: /Colombia Huila/ })).getByText('—'),
     ).toBeTruthy()
 
-    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
+    const cards = cardList(container)
     expect(within(cards).getByText('3m 30s')).toBeTruthy()
     expect(within(cards).getByText('4m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestProviders } from '@/test/providers'
 import { makeAeropressBrew, makeRecentCoffee } from '@/test/factories'
+import { cardList } from '@/test/card-list'
 import { AeropressBrewFeed } from './aeropress-brew-feed'
 import type * as ReactRouter from '@tanstack/react-router'
 
@@ -61,10 +62,10 @@ describe('AeropressBrewFeed', () => {
     expect(table.getByText('2m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('—'),
+      within(table.getByRole('row', { name: /Brazil Cerrado/ })).getByText('—'),
     ).toBeTruthy()
 
-    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
+    const cards = cardList(container)
     expect(within(cards).getByText('1m 30s')).toBeTruthy()
     expect(within(cards).getByText('2m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()

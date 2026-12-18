@@ -27,7 +27,8 @@ export function DialedInToggleCell({
           variant={dialedIn ? 'default' : 'ghost'}
           size={dialedIn ? 'sm' : 'icon-sm'}
           className={cn(
-            dialedIn && 'rounded-full lg:size-8 lg:rounded-md lg:px-0',
+            dialedIn &&
+              'rounded-full lg:size-8 lg:rounded-md lg:has-[>svg]:px-0',
           )}
           aria-label={dialedIn ? onLabel : offLabel}
           aria-pressed={dialedIn}

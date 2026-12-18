@@ -161,7 +161,7 @@ function TableValue<T extends RowData>({
   const value = cell.getValue()
   return (
     <div
-      className="line-clamp-2 min-w-24 whitespace-normal wrap-anywhere"
+      className="line-clamp-2 whitespace-normal wrap-break-word"
       title={typeof value === 'string' ? value : undefined}
     >
       {content}
@@ -316,13 +316,20 @@ function DataCard<T extends RowData>({
             </div>
           )}
           {expandable && (
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                'h-4 w-4 text-muted-foreground transition-transform duration-200',
-                isExpanded && 'rotate-180',
-              )}
-            />
+            <button
+              type="button"
+              aria-label="Details"
+              aria-expanded={isExpanded}
+              className="flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  'h-4 w-4 text-muted-foreground transition-transform duration-200',
+                  isExpanded && 'rotate-180',
+                )}
+              />
+            </button>
           )}
         </div>
       </div>
@@ -429,6 +436,7 @@ interface DataTableProps<T extends RowData> {
   // When provided, Next stays enabled on the last page and calls this instead,
   // for a table whose rows continue past what is loaded.
   loadNextPage?: () => void
+  loadingNextPage?: boolean
   renderCardSubtitle?: (row: Row<AppFeatures, T>) => ReactNode
 }
 
@@ -439,6 +447,7 @@ export function DataTable<T extends RowData>({
   paginated,
   rowClassName,
   loadNextPage,
+  loadingNextPage = false,
   renderCardSubtitle,
 }: DataTableProps<T>) {
   // TanStack Table's instance is a stable, mutable object; React Compiler would
@@ -639,7 +648,9 @@ export function DataTable<T extends RowData>({
               onClick={() =>
                 table.getCanNextPage() ? table.nextPage() : loadNextPage?.()
               }
-              disabled={!table.getCanNextPage() && !loadNextPage}
+              disabled={
+                !table.getCanNextPage() && (!loadNextPage || loadingNextPage)
+              }
               aria-label="Next page"
             >
               <ChevronRight className="h-4 w-4" />

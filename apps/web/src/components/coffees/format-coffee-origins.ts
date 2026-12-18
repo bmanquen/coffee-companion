@@ -6,8 +6,7 @@ export function formatOriginNames(
   }>,
   key: 'country' | 'region' | 'process',
 ) {
-  return origins
-    .map((origin) => origin[key]?.name)
-    .filter(Boolean)
-    .join(', ')
+  const names = origins.map((origin) => origin[key]?.name)
+  if (names.every((name) => !name)) return ''
+  return names.map((name) => name || '—').join(', ')
 }

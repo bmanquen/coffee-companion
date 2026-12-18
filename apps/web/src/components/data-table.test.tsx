@@ -7,6 +7,7 @@ import {
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
+import { cardList } from '@/test/card-list'
 import { DataTable, appFeatures, withRowModels } from './data-table'
 import type { ColumnDef, Row } from '@tanstack/react-table'
 import type { AppFeatures } from './data-table'
@@ -43,13 +44,6 @@ function DataTableHarness({
     columns: cols,
   })
   return <DataTable table={table} rowClassName={rowClassName} />
-}
-
-// The mobile card layout renders below `lg` and has no ARIA role, so scope
-// card assertions to the `lg:hidden` container to avoid matching the desktop
-// table that jsdom also renders (no CSS applied).
-function cardRegion(container: HTMLElement): HTMLElement {
-  return container.querySelector<HTMLElement>('div.lg\\:hidden')!
 }
 
 // Pagination is opt-in, and needs the paginated row model plus a page size the
@@ -101,6 +95,32 @@ describe('DataTable pagination', () => {
 
     expect(screen.queryByText(/Page \d+ of/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull()
+  })
+
+  it('keeps the pager with Next disabled while the next page loads', () => {
+    function LoadingHarness() {
+      const table = useTable({
+        features: pagedFeatures,
+        data: twoPages.slice(0, 1),
+        columns,
+        initialState: { pagination: { pageIndex: 0, pageSize: 1 } },
+      })
+      return (
+        <DataTable
+          table={table}
+          paginated
+          loadNextPage={() => {}}
+          loadingNextPage
+        />
+      )
+    }
+    render(<LoadingHarness />)
+
+    expect(screen.getByText(/Page 1 of 1/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveProperty(
+      'disabled',
+      true,
+    )
   })
 
   it('hides the pager when there are no rows', () => {
@@ -155,7 +175,7 @@ describe('DataTable missing values', () => {
     expect(row.getByText('—')).toBeTruthy()
     expect(row.queryByText('nulls')).toBeNull()
 
-    const card = within(cardRegion(container))
+    const card = within(cardList(container))
     expect(card.getByText('Dose')).toBeTruthy()
     expect(card.getByText('18g')).toBeTruthy()
     expect(card.queryByText('Time')).toBeNull()
@@ -236,7 +256,7 @@ describe('DataTable', () => {
           ]}
         />,
       )
-      const card = within(cardRegion(container))
+      const card = within(cardList(container))
 
       // The full-width column's label/value live in their own <dl>, separate
       // from the one holding the other detail fields.
@@ -269,7 +289,7 @@ describe('DataTable', () => {
           data={[{ name: 'Ethiopia Guji', roaster: 'Sey', notes: 'Bright.' }]}
         />,
       )
-      const card = within(cardRegion(container))
+      const card = within(cardList(container))
       expect(card.getByText('Notes')).toBeTruthy()
       expect(card.getByText('Bright.')).toBeTruthy()
     })
@@ -322,7 +342,7 @@ describe('DataTable', () => {
     // Each mobile card; the collapsible detail is the grid-rows wrapper inside.
     const cards = (container: HTMLElement) =>
       Array.from(
-        cardRegion(container).querySelectorAll<HTMLElement>(':scope > div'),
+        cardList(container).querySelectorAll<HTMLElement>(':scope > div'),
       )
     const detailRegion = (card: HTMLElement) =>
       card.querySelector<HTMLElement>('[class*="grid-rows-"]')
@@ -467,10 +487,13 @@ describe('DataTable', () => {
       )
       const [card] = cards(container)
       const edit = () => within(card).getByRole('button', { name: 'Edit' })
+      const details = within(card).getByRole('button', { name: 'Details' })
       expect(detailRegion(card)?.contains(edit())).toBe(true)
       expect(edit().closest('[inert]')).not.toBeNull()
+      expect(details.getAttribute('aria-expanded')).toBe('false')
 
-      fireEvent.click(within(card).getByText('Ethiopia Guji'))
+      fireEvent.click(details)
+      expect(details.getAttribute('aria-expanded')).toBe('true')
       expect(edit().closest('[inert]')).toBeNull()
       fireEvent.click(edit())
 

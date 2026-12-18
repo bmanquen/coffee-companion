@@ -23,13 +23,10 @@ import {
   seedCoffees,
   seedEspressoShotPage,
 } from '@/test/espresso-shots'
-import {
-  makeCoffee,
-  makeRecentCoffee,
-  makeRecentShot,
-} from '@/test/factories'
+import { makeCoffee, makeRecentCoffee, makeRecentShot } from '@/test/factories'
 import { createTestProviders } from '@/test/providers'
 import { trpcBatchSuccess, trpcSuccess } from '@/test/trpc-response'
+import { cardList } from '@/test/card-list'
 import { EspressoBrewsSection } from './espresso-brews-section'
 import type * as ReactRouter from '@tanstack/react-router'
 
@@ -38,7 +35,9 @@ const mocks = vi.hoisted(() => ({ track: vi.fn() }))
 vi.mock('@/lib/analytics', () => ({ track: mocks.track }))
 
 vi.mock('@/components/ui/command', () => ({
-  Command: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Command: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
   CommandList: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
@@ -170,9 +169,7 @@ describe('EspressoBrewsSection', () => {
   })
 
   it('retries a failed coffee-library load without hiding shots', async () => {
-    const coffees = [
-      makeCoffee({ id: 'c1', name: 'Ethiopia Guji' }),
-    ]
+    const coffees = [makeCoffee({ id: 'c1', name: 'Ethiopia Guji' })]
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockRejectedValueOnce(new Error('Network request failed'))
@@ -258,9 +255,7 @@ describe('EspressoBrewsSection', () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockRejectedValueOnce(new Error('Network request failed'))
-      .mockResolvedValue(
-        trpcSuccess({ items: [], total: 0, nextCursor: null }),
-      )
+      .mockResolvedValue(trpcSuccess({ items: [], total: 0, nextCursor: null }))
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       seedCoffees(queryClient, trpc, [])
@@ -273,9 +268,7 @@ describe('EspressoBrewsSection', () => {
       expect(screen.queryByText(/No espresso shots yet/i)).toBeNull()
 
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-      expect(
-        await screen.findByText(/No espresso shots yet/i),
-      ).toBeTruthy()
+      expect(await screen.findByText(/No espresso shots yet/i)).toBeTruthy()
     } finally {
       fetchSpy.mockRestore()
     }
@@ -295,7 +288,9 @@ describe('EspressoBrewsSection', () => {
     expect(table.getByText('36g')).toBeTruthy()
     expect(table.getByText('1:2')).toBeTruthy()
     expect(table.getByText('Ratio')).toBeTruthy()
-    expect(within(table.getByText('36g').closest('td')!).queryByText('1:2')).toBeNull()
+    expect(
+      within(table.getByText('36g').closest('td')!).queryByText('1:2'),
+    ).toBeNull()
   })
 
   it('filters shots by the free-text filter', async () => {
@@ -311,7 +306,9 @@ describe('EspressoBrewsSection', () => {
       coffee: makeRecentCoffee({ id: 'c2', name: 'Colombia Huila' }),
     })
     seedLog(queryClient, trpc, [guji, huila])
-    seedEspressoShotPage(queryClient, trpc, [huila], 1, undefined, { q: 'Huila' })
+    seedEspressoShotPage(queryClient, trpc, [huila], 1, undefined, {
+      q: 'Huila',
+    })
 
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
@@ -358,9 +355,11 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1', dose: '18', yield: '36' }),
     ])
 
-    const { container } = render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
+    const { container } = render(<EspressoBrewsSection picker={null} />, {
+      wrapper: Wrapper,
+    })
 
-    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
+    const cards = cardList(container)
     const yieldStat = within(cards).getByText('Yield').closest('div')!
     expect(within(yieldStat).getByText('36g')).toBeTruthy()
     expect(within(yieldStat).queryByText('1:2')).toBeNull()
@@ -387,9 +386,11 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1', dose: null, yield: '36' }),
     ])
 
-    const { container } = render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
+    const { container } = render(<EspressoBrewsSection picker={null} />, {
+      wrapper: Wrapper,
+    })
 
-    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
+    const cards = cardList(container)
     expect(within(cards).queryByText('Ratio')).toBeNull()
     const yieldStat = within(cards).getByText('Yield').closest('div')!
     expect(within(yieldStat).getByText('36g')).toBeTruthy()
@@ -456,9 +457,7 @@ describe('EspressoBrewsSection', () => {
 
   it('links each row to its edit page and the header to the new-shot form', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
-    seedLog(queryClient, trpc, [
-      makeRecentShot({ id: 's1' }),
-    ])
+    seedLog(queryClient, trpc, [makeRecentShot({ id: 's1' })])
 
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
@@ -613,7 +612,9 @@ describe('EspressoBrewsSection', () => {
   })
 
   it('deletes the shot when the confirmation dialog is confirmed', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(trpcSuccess())
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(trpcSuccess())
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       const shot = makeRecentShot({ id: 's1' })
@@ -863,9 +864,7 @@ describe('EspressoBrewsSection', () => {
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     fireEvent.click(screen.getByRole('button', { name: 'All coffees' }))
     fireEvent.click(screen.getByRole('option', { name: 'Colombia Huila' }))
-    await waitFor(() =>
-      expect(screen.queryByText('Ethiopia Guji')).toBeNull(),
-    )
+    await waitFor(() => expect(screen.queryByText('Ethiopia Guji')).toBeNull())
 
     // A failed refresh says nothing about Huila, so the pick stands.
     await failCatalogRefresh()
@@ -977,225 +976,244 @@ describe('EspressoBrewsSection', () => {
     expect(table.getByText('Ethiopia Guji · Onyx')).toBeTruthy()
   })
 
-  it('re-enables Load more when the filter changes during a load-more', async () => {
-    let settleLoadMore = () => {}
-    const pendingLoadMore = new Promise<Response>((resolve) => {
-      settleLoadMore = () =>
-        resolve(
-          trpcSuccess({
-            items: [
-              makeRecentShot({
-                id: espressoShotFixtureId(999),
-                coffeeId: 'c-stale',
-                coffee: makeRecentCoffee({
-                  id: 'c-stale',
-                  name: 'Stale extra',
+  it(
+    're-enables Load more when the filter changes during a load-more',
+    async () => {
+      let settleLoadMore = () => {}
+      const pendingLoadMore = new Promise<Response>((resolve) => {
+        settleLoadMore = () =>
+          resolve(
+            trpcSuccess({
+              items: [
+                makeRecentShot({
+                  id: espressoShotFixtureId(999),
+                  coffeeId: 'c-stale',
+                  coffee: makeRecentCoffee({
+                    id: 'c-stale',
+                    name: 'Stale extra',
+                  }),
                 }),
-              }),
-            ],
-            total: ESPRESSO_SHOT_PAGE_SIZE + 1,
-            nextCursor: null,
-          }),
-        )
-    })
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation((input, init) => {
-        if (isEspressoCursorRequest(input, init)) return pendingLoadMore
-        return Promise.resolve(trpcSuccess())
-      })
-    try {
-      const { queryClient, trpc, Wrapper } = createTestProviders()
-      const first = Array.from({ length: ESPRESSO_SHOT_PAGE_SIZE }, (_, index) =>
-        makeRecentShot({
-          id: espressoShotFixtureId(index),
-          coffeeId: `c${index}`,
-          coffee: makeRecentCoffee({
-            id: `c${index}`,
-            name: `Coffee ${index}`,
-          }),
-        }),
-      )
-      const huilaPage = Array.from(
-        { length: ESPRESSO_SHOT_PAGE_SIZE },
-        (_, index) =>
-          makeRecentShot({
-            id: espressoShotFixtureId(100 + index),
-            coffeeId: 'c-huila',
-            coffee: makeRecentCoffee({
-              id: 'c-huila',
-              name: index === 0 ? 'Colombia Huila' : `Huila ${index}`,
+              ],
+              total: ESPRESSO_SHOT_PAGE_SIZE + 1,
+              nextCursor: null,
             }),
-          }),
-      )
-      seedLog(queryClient, trpc, first, first.length + 1, {
-        coffees: [
-          ...coffeesFromShots(first),
-          makeCoffee({ id: 'c-huila', name: 'Colombia Huila' }),
-        ],
+          )
       })
-      seedEspressoShotPage(
-        queryClient,
-        trpc,
-        huilaPage,
-        huilaPage.length + 1,
-        undefined,
-        { q: 'Huila' },
-      )
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation((input, init) => {
+          if (isEspressoCursorRequest(input, init)) return pendingLoadMore
+          return Promise.resolve(trpcSuccess())
+        })
+      try {
+        const { queryClient, trpc, Wrapper } = createTestProviders()
+        const first = Array.from(
+          { length: ESPRESSO_SHOT_PAGE_SIZE },
+          (_, index) =>
+            makeRecentShot({
+              id: espressoShotFixtureId(index),
+              coffeeId: `c${index}`,
+              coffee: makeRecentCoffee({
+                id: `c${index}`,
+                name: `Coffee ${index}`,
+              }),
+            }),
+        )
+        const huilaPage = Array.from(
+          { length: ESPRESSO_SHOT_PAGE_SIZE },
+          (_, index) =>
+            makeRecentShot({
+              id: espressoShotFixtureId(100 + index),
+              coffeeId: 'c-huila',
+              coffee: makeRecentCoffee({
+                id: 'c-huila',
+                name: index === 0 ? 'Colombia Huila' : `Huila ${index}`,
+              }),
+            }),
+        )
+        seedLog(queryClient, trpc, first, first.length + 1, {
+          coffees: [
+            ...coffeesFromShots(first),
+            makeCoffee({ id: 'c-huila', name: 'Colombia Huila' }),
+          ],
+        })
+        seedEspressoShotPage(
+          queryClient,
+          trpc,
+          huilaPage,
+          huilaPage.length + 1,
+          undefined,
+          { q: 'Huila' },
+        )
 
-      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
-      // Text queries, not role queries: role queries walk every row on each
-      // waitFor poll, which nears the timeout under CI coverage.
-      fireEvent.click(screen.getByText('Load more'))
-      await waitFor(() =>
+        render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
+        // Text queries, not role queries: role queries walk every row on each
+        // waitFor poll, which nears the timeout under CI coverage.
+        fireEvent.click(screen.getByText('Load more'))
+        await waitFor(() =>
+          expect(
+            screen.getByText('Load more').getAttribute('aria-disabled'),
+          ).toBe('true'),
+        )
+
+        fireEvent.change(screen.getByPlaceholderText('Filter shots...'), {
+          target: { value: 'Huila' },
+        })
+        expect(screen.getByPlaceholderText('Filter shots...')).toHaveProperty(
+          'value',
+          'Huila',
+        )
         expect(
           screen.getByText('Load more').getAttribute('aria-disabled'),
-        ).toBe('true'),
-      )
+        ).toBe('true')
 
-      fireEvent.change(screen.getByPlaceholderText('Filter shots...'), {
-        target: { value: 'Huila' },
-      })
-      expect(screen.getByPlaceholderText('Filter shots...')).toHaveProperty(
-        'value',
-        'Huila',
-      )
-      expect(
-        screen.getByText('Load more').getAttribute('aria-disabled'),
-      ).toBe('true')
-
-      await waitFor(
-        () => {
+        await waitFor(
+          () => {
+            expect(
+              within(screen.getByRole('table')).getByText('Colombia Huila'),
+            ).toBeTruthy()
+            expect(
+              screen.getByText('Load more').getAttribute('aria-disabled'),
+            ).toBe('false')
+          },
+          { timeout: FILTER_SETTLE_TIMEOUT_MS },
+        )
+        settleLoadMore()
+        await act(async () => {
+          await pendingLoadMore
+        })
+        await waitFor(() => {
           expect(
             within(screen.getByRole('table')).getByText('Colombia Huila'),
           ).toBeTruthy()
           expect(
             screen.getByText('Load more').getAttribute('aria-disabled'),
           ).toBe('false')
-        },
-        { timeout: FILTER_SETTLE_TIMEOUT_MS },
-      )
-      settleLoadMore()
-      await act(async () => {
-        await pendingLoadMore
-      })
-      await waitFor(() => {
+        })
         expect(
-          within(screen.getByRole('table')).getByText('Colombia Huila'),
-        ).toBeTruthy()
-        expect(
-          screen.getByText('Load more').getAttribute('aria-disabled'),
-        ).toBe('false')
-      })
-      expect(
-        within(screen.getByRole('table')).queryByText('Stale extra'),
-      ).toBeNull()
-    } finally {
-      settleLoadMore()
-      fetchSpy.mockRestore()
-    }
-  }, LOAD_MORE_DURING_FILTER_TIMEOUT_MS)
+          within(screen.getByRole('table')).queryByText('Stale extra'),
+        ).toBeNull()
+      } finally {
+        settleLoadMore()
+        fetchSpy.mockRestore()
+      }
+    },
+    LOAD_MORE_DURING_FILTER_TIMEOUT_MS,
+  )
 
-  it('keeps a deleted shot out of a history page that was loading', async () => {
-    let settleLoadMore = () => {}
-    const pendingLoadMore = new Promise<Response>((resolve) => {
-      settleLoadMore = () =>
-        resolve(
-          trpcSuccess({ items: [], total: ESPRESSO_SHOT_PAGE_SIZE, nextCursor: null }),
-        )
-    })
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation((input, init) => {
-        if (isEspressoCursorRequest(input, init)) return pendingLoadMore
-        // The delete's refresh can batch these, so each keeps its own slot.
-        return Promise.resolve(
-          trpcBatchSuccess(input, (procedure) =>
-            procedure === 'espressoShot.getRecent'
-              ? { items: [], total: 0, nextCursor: null }
-              : procedure === 'coffee.getAll'
-                ? coffeesFromShots(first)
-                : {},
-          ),
-        )
+  it(
+    'keeps a deleted shot out of a history page that was loading',
+    async () => {
+      let settleLoadMore = () => {}
+      const pendingLoadMore = new Promise<Response>((resolve) => {
+        settleLoadMore = () =>
+          resolve(
+            trpcSuccess({
+              items: [],
+              total: ESPRESSO_SHOT_PAGE_SIZE,
+              nextCursor: null,
+            }),
+          )
       })
-    const first = Array.from({ length: ESPRESSO_SHOT_PAGE_SIZE }, (_, index) =>
-      makeRecentShot({
-        id: espressoShotFixtureId(index),
-        coffeeId: `c${index}`,
-        coffee: makeRecentCoffee({
-          id: `c${index}`,
-          name: index === 0 ? 'Colombia Huila' : `Coffee ${index}`,
-        }),
-      }),
-    )
-    try {
-      const { queryClient, trpc, Wrapper } = createTestProviders()
-      seedLog(queryClient, trpc, first, first.length + 1)
-      seedEspressoShotPage(queryClient, trpc, [first[0]], 1, undefined, {
-        q: 'Huila',
-      })
-      queryClient.setQueryData(trpc.dialedInBrew.list.queryKey(), [])
-
-      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
-      fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
-      await waitFor(() =>
-        expect(
-          screen
-            .getByRole('button', { name: 'Load more' })
-            .getAttribute('aria-disabled'),
-        ).toBe('true'),
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation((input, init) => {
+          if (isEspressoCursorRequest(input, init)) return pendingLoadMore
+          // The delete's refresh can batch these, so each keeps its own slot.
+          return Promise.resolve(
+            trpcBatchSuccess(input, (procedure) =>
+              procedure === 'espressoShot.getRecent'
+                ? { items: [], total: 0, nextCursor: null }
+                : procedure === 'coffee.getAll'
+                  ? coffeesFromShots(first)
+                  : {},
+            ),
+          )
+        })
+      const first = Array.from(
+        { length: ESPRESSO_SHOT_PAGE_SIZE },
+        (_, index) =>
+          makeRecentShot({
+            id: espressoShotFixtureId(index),
+            coffeeId: `c${index}`,
+            coffee: makeRecentCoffee({
+              id: `c${index}`,
+              name: index === 0 ? 'Colombia Huila' : `Coffee ${index}`,
+            }),
+          }),
       )
-      fireEvent.change(screen.getByPlaceholderText('Filter shots...'), {
-        target: { value: 'Huila' },
-      })
-      await waitFor(
-        () =>
+      try {
+        const { queryClient, trpc, Wrapper } = createTestProviders()
+        seedLog(queryClient, trpc, first, first.length + 1)
+        seedEspressoShotPage(queryClient, trpc, [first[0]], 1, undefined, {
+          q: 'Huila',
+        })
+        queryClient.setQueryData(trpc.dialedInBrew.list.queryKey(), [])
+
+        render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
+        fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+        await waitFor(() =>
           expect(
-            within(screen.getByRole('table')).queryByText('Coffee 1'),
+            screen
+              .getByRole('button', { name: 'Load more' })
+              .getAttribute('aria-disabled'),
+          ).toBe('true'),
+        )
+        fireEvent.change(screen.getByPlaceholderText('Filter shots...'), {
+          target: { value: 'Huila' },
+        })
+        await waitFor(
+          () =>
+            expect(
+              within(screen.getByRole('table')).queryByText('Coffee 1'),
+            ).toBeNull(),
+          { timeout: FILTER_SETTLE_TIMEOUT_MS },
+        )
+
+        fireEvent.click(
+          within(screen.getByRole('table')).getByRole('button', {
+            name: 'Delete shot',
+          }),
+        )
+        fireEvent.click(
+          within(screen.getByRole('dialog')).getByRole('button', {
+            name: 'Delete',
+          }),
+        )
+        await waitFor(() =>
+          expect(
+            within(screen.getByRole('table')).queryByText('Colombia Huila'),
           ).toBeNull(),
-        { timeout: FILTER_SETTLE_TIMEOUT_MS },
-      )
+        )
+        settleLoadMore()
+        await act(async () => {
+          await pendingLoadMore
+        })
+        // The held page's reply is processed after the fetch resolves; read the
+        // cache only once nothing can still write it.
+        await waitFor(() =>
+          expect(
+            queryClient.getQueryState(
+              espressoShotInfiniteOptions(trpc).queryKey,
+            )?.fetchStatus,
+          ).toBe('idle'),
+        )
 
-      fireEvent.click(
-        within(screen.getByRole('table')).getByRole('button', {
-          name: 'Delete shot',
-        }),
-      )
-      fireEvent.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
-          name: 'Delete',
-        }),
-      )
-      await waitFor(() =>
-        expect(
-          within(screen.getByRole('table')).queryByText('Colombia Huila'),
-        ).toBeNull(),
-      )
-      settleLoadMore()
-      await act(async () => {
-        await pendingLoadMore
-      })
-      // The held page's reply is processed after the fetch resolves; read the
-      // cache only once nothing can still write it.
-      await waitFor(() =>
-        expect(
-          queryClient.getQueryState(espressoShotInfiniteOptions(trpc).queryKey)
-            ?.fetchStatus,
-        ).toBe('idle'),
-      )
-
-      const history = queryClient.getQueryData(
-        espressoShotInfiniteOptions(trpc).queryKey,
-      )
-      const ids = history?.pages.flatMap((page) => page.items.map((s) => s.id))
-      // Only the deleted shot is gone; the held page added nothing.
-      expect(ids).toEqual(first.slice(1).map((shot) => shot.id))
-    } finally {
-      settleLoadMore()
-      fetchSpy.mockRestore()
-    }
-  }, LOAD_MORE_DURING_FILTER_TIMEOUT_MS)
+        const history = queryClient.getQueryData(
+          espressoShotInfiniteOptions(trpc).queryKey,
+        )
+        const ids = history?.pages.flatMap((page) =>
+          page.items.map((s) => s.id),
+        )
+        // Only the deleted shot is gone; the held page added nothing.
+        expect(ids).toEqual(first.slice(1).map((shot) => shot.id))
+      } finally {
+        settleLoadMore()
+        fetchSpy.mockRestore()
+      }
+    },
+    LOAD_MORE_DURING_FILTER_TIMEOUT_MS,
+  )
 
   it('retries a failed load-more from the error', async () => {
     const extra = makeRecentShot({
@@ -1252,12 +1270,14 @@ describe('EspressoBrewsSection', () => {
   })
 
   it('keeps remaining shots visible when a refetch after delete fails', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
-      if (String(input).includes('espressoShot.delete')) {
-        return Promise.resolve(trpcSuccess())
-      }
-      return Promise.reject(new Error('Network request failed'))
-    })
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) => {
+        if (String(input).includes('espressoShot.delete')) {
+          return Promise.resolve(trpcSuccess())
+        }
+        return Promise.reject(new Error('Network request failed'))
+      })
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       const first = makeRecentShot({
@@ -1306,23 +1326,27 @@ describe('EspressoBrewsSection', () => {
   })
 
   it('removes a loaded-more shot when refetch after delete fails', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
-      if (String(input).includes('espressoShot.delete')) {
-        return Promise.resolve(trpcSuccess())
-      }
-      return Promise.reject(new Error('Network request failed'))
-    })
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) => {
+        if (String(input).includes('espressoShot.delete')) {
+          return Promise.resolve(trpcSuccess())
+        }
+        return Promise.reject(new Error('Network request failed'))
+      })
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
-      const first = Array.from({ length: ESPRESSO_SHOT_PAGE_SIZE }, (_, index) =>
-        makeRecentShot({
-          id: espressoShotFixtureId(index),
-          coffeeId: `c${index}`,
-          coffee: makeRecentCoffee({
-            id: `c${index}`,
-            name: `Coffee ${index}`,
+      const first = Array.from(
+        { length: ESPRESSO_SHOT_PAGE_SIZE },
+        (_, index) =>
+          makeRecentShot({
+            id: espressoShotFixtureId(index),
+            coffeeId: `c${index}`,
+            coffee: makeRecentCoffee({
+              id: `c${index}`,
+              name: `Coffee ${index}`,
+            }),
           }),
-        }),
       )
       const kept = makeRecentShot({
         id: espressoShotFixtureId(100),
@@ -1479,16 +1503,20 @@ describe('EspressoBrewsSection', () => {
       cursor,
     )
     seedCoffees(queryClient, trpc, coffeesFromShots(first))
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      trpcSuccess({ items: [], total: first.length, nextCursor: null }),
-    )
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        trpcSuccess({ items: [], total: first.length, nextCursor: null }),
+      )
     try {
       render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       // Text queries, not role queries: role queries walk all 20 rows on every
       // waitFor poll, which nears the timeout under CI coverage.
       fireEvent.click(screen.getByText('Load more'))
       await waitFor(() => expect(screen.queryByText('Load more')).toBeNull())
-      expect(within(screen.getByRole('table')).getByText('Coffee 0')).toBeTruthy()
+      expect(
+        within(screen.getByRole('table')).getByText('Coffee 0'),
+      ).toBeTruthy()
       // A failed request also hides Load more, behind its retry.
       expect(
         screen.queryByText("We couldn't load more shots. Try again."),

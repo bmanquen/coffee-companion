@@ -122,8 +122,9 @@ function ActionsCell({ row }: CellContext<AppFeatures, Shot, unknown>) {
 // The dial-in summary (see ADR-0002): coffee identity, then the levers you turn
 // dialing in — Grind · Dose · Yield · Time. Grinder, device, days off roast and
 // notes are demoted to the expander (BrewDetails), reached on both the mobile
-// card and the desktop sub-row (see ADR-0003). Leading dialed-in toggle and
-// trailing edit/delete are cardActions controls; the chevron is desktop-only.
+// card and the desktop sub-row (see ADR-0003). The leading dialed-in toggle is a
+// cardHideLabel control, trailing edit/delete are cardActions, and the chevron
+// is desktop-only.
 const columns = columnHelper.columns([
   columnHelper.display({
     id: 'dialedIn',

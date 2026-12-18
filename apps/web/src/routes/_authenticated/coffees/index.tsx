@@ -89,13 +89,12 @@ function CoffeeNameCell({ row }: CellContext<AppFeatures, CoffeeRow, string>) {
   const coffee = row.original
   return (
     <>
-      {coffee.name}
       {shelf && !shelf.coffeeIds.includes(coffee.id) && (
         <>
-          {' '}
-          <OffShelfBadge />
+          <OffShelfBadge />{' '}
         </>
       )}
+      {coffee.name}
     </>
   )
 }

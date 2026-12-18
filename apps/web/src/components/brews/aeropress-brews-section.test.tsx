@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestProviders } from '@/test/providers'
 import { trpcSuccess } from '@/test/trpc-response'
 import { makeAeropressBrew, makeRecentCoffee } from '@/test/factories'
+import { cardList } from '@/test/card-list'
 import { AeropressBrewsSection } from './aeropress-brews-section'
 import type * as ReactRouter from '@tanstack/react-router'
 
@@ -143,12 +144,12 @@ describe('AeropressBrewsSection', () => {
     expect(table.getByText('2m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('—'),
+      within(table.getByRole('row', { name: /Brazil Cerrado/ })).getByText('—'),
     ).toBeTruthy()
 
     // The card summary uses the same formatter; scope to the mobile layout
     // so we don't match the desktop table jsdom also renders.
-    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
+    const cards = cardList(container)
     expect(within(cards).getByText('1m 30s')).toBeTruthy()
     expect(within(cards).getByText('2m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()
