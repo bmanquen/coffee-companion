@@ -4,22 +4,47 @@
 
 // The five methods the dashboard switches between, in the agreed tab order —
 // Espresso, Pour Over, French Press, AeroPress, Cold Brew.
+import type { LinkProps } from '@tanstack/react-router'
+
 export type DashboardMethod =
-  | 'espresso'
-  | 'pourover'
-  | 'frenchpress'
-  | 'aeropress'
-  | 'coldbrew'
+  'espresso' | 'pourover' | 'frenchpress' | 'aeropress' | 'coldbrew'
 
 export const dashboardMethods: Array<{
   value: DashboardMethod
   label: string
+  newTo: LinkProps['to']
+  logLabel: string
 }> = [
-  { value: 'espresso', label: 'Espresso' },
-  { value: 'pourover', label: 'Pour Over' },
-  { value: 'frenchpress', label: 'French Press' },
-  { value: 'aeropress', label: 'AeroPress' },
-  { value: 'coldbrew', label: 'Cold Brew' },
+  {
+    value: 'espresso',
+    label: 'Espresso',
+    newTo: '/espresso/new',
+    logLabel: 'Log Shot',
+  },
+  {
+    value: 'pourover',
+    label: 'Pour Over',
+    newTo: '/pourover/new',
+    logLabel: 'Log Brew',
+  },
+  {
+    value: 'frenchpress',
+    label: 'French Press',
+    newTo: '/frenchpress/new',
+    logLabel: 'Log Brew',
+  },
+  {
+    value: 'aeropress',
+    label: 'AeroPress',
+    newTo: '/aeropress/new',
+    logLabel: 'Log Brew',
+  },
+  {
+    value: 'coldbrew',
+    label: 'Cold Brew',
+    newTo: '/cold-brew/new',
+    logLabel: 'Log Brew',
+  },
 ]
 
 // A method paired with its newest-first Brew history — what the recency and

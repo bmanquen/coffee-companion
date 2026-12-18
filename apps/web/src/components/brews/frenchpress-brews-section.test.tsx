@@ -55,7 +55,7 @@ describe('FrenchpressBrewsSection', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
     queryClient.setQueryData(trpc.frenchpressBrew.getAll.queryKey(), [])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     expect(screen.getByText(/No french press brews yet/i)).toBeTruthy()
   })
@@ -71,7 +71,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Ethiopia Guji')).toBeTruthy()
@@ -92,7 +92,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('30g')).toBeTruthy() // dose
@@ -138,7 +138,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    const { container } = render(<FrenchpressBrewsSection />, {
+    const { container } = render(<FrenchpressBrewsSection picker={null} />, {
       wrapper: Wrapper,
     })
 
@@ -179,7 +179,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     // Empty grind/dose/water/steep summary columns render as "-"; empty notes
@@ -205,7 +205,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const dialedRow = table.getByText('Ethiopia Guji').closest('tr')!
@@ -220,7 +220,7 @@ describe('FrenchpressBrewsSection', () => {
       makeFrenchpressBrew({ id: 'f1' }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     // The edit control is an icon button wrapped in a Link; walk to the anchor.
@@ -250,7 +250,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Ethiopia Guji')).toBeTruthy()
@@ -288,7 +288,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const search = (value: string) =>
@@ -329,7 +329,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const dialed = table.getByRole('button', {
@@ -351,7 +351,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     fireEvent.click(table.getByRole('button', { name: 'Delete brew' }))
@@ -380,7 +380,7 @@ describe('FrenchpressBrewsSection', () => {
         }),
       ])
 
-      render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+      render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(
         table.getByRole('button', {
@@ -419,7 +419,7 @@ describe('FrenchpressBrewsSection', () => {
         }),
       ])
 
-      render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+      render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(
         table.getByRole('button', {
@@ -452,7 +452,7 @@ describe('FrenchpressBrewsSection', () => {
         makeFrenchpressBrew({ id: 'f1' }),
       ])
 
-      render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+      render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(table.getByRole('button', { name: 'Delete brew' }))
       const dialog = within(screen.getByRole('dialog'))
@@ -490,7 +490,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const row = within(screen.getByRole('table'))
       .getByText('Ethiopia Guji')
@@ -529,7 +529,7 @@ describe('FrenchpressBrewsSection', () => {
       }),
     ])
 
-    render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+    render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const row1 = table.getByText('Ethiopia Guji').closest('tr')!
@@ -563,7 +563,7 @@ describe('FrenchpressBrewsSection', () => {
         }),
       ])
 
-      render(<FrenchpressBrewsSection />, { wrapper: Wrapper })
+      render(<FrenchpressBrewsSection picker={null} />, { wrapper: Wrapper })
 
       const table = within(screen.getByRole('table'))
       const region = detailRegionFor('Ethiopia Guji')

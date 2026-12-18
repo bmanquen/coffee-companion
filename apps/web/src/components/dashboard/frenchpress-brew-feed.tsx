@@ -63,14 +63,12 @@ export function FrenchpressBrewFeed() {
 
   return (
     <BrewFeed
-      title="French Press"
       brews={brews}
       columns={columns}
       renderDetails={(row) =>
         renderBrewDetails(row.original, waterTempExtra(row.original.waterTemp))
       }
       newTo="/frenchpress/new"
-      logLabel="Log Brew"
       emptyMessage="No french press brews yet."
       emptyLinkLabel="Log your first french press brew"
     />

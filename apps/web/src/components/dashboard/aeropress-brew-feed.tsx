@@ -62,12 +62,10 @@ export function AeropressBrewFeed() {
 
   return (
     <BrewFeed
-      title="AeroPress"
       brews={brews}
       columns={columns}
       renderDetails={(row) => renderBrewDetails(row.original)}
       newTo="/aeropress/new"
-      logLabel="Log Brew"
       emptyMessage="No aeropress brews yet."
       emptyLinkLabel="Log your first aeropress brew"
     />

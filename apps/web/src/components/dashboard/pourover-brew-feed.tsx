@@ -63,14 +63,12 @@ export function PouroverBrewFeed() {
 
   return (
     <BrewFeed
-      title="Pour Over"
       brews={brews}
       columns={columns}
       renderDetails={(row) =>
         renderBrewDetails(row.original, waterTempExtra(row.original.waterTemp))
       }
       newTo="/pourover/new"
-      logLabel="Log Brew"
       emptyMessage="No pour over brews yet."
       emptyLinkLabel="Log your first pour over brew"
     />

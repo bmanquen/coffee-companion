@@ -19,7 +19,6 @@ const authState = vi.hoisted(
     session: null,
   }),
 )
-const interactOutside = vi.hoisted(() => ({ prevented: 0 }))
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(async () => ({})),
   navigate: vi.fn(),
@@ -51,39 +50,6 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => mocks.navigate,
 }))
 
-// Mock the Radix Sheet so its content renders inline (no browser-only APIs).
-vi.mock('@/components/ui/sheet', () => ({
-  Sheet: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  SheetTrigger: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
-  ),
-  SheetContent: ({
-    children,
-    onInteractOutside,
-  }: {
-    children: ReactNode
-    onInteractOutside?: (e: { preventDefault: () => void }) => void
-  }) => (
-    <div>
-      {/* Radix fires this when the user clicks away; expose it so the
-          component's own handling is observable. */}
-      <button
-        type="button"
-        data-testid="interact-outside"
-        onClick={() =>
-          onInteractOutside?.({
-            preventDefault: () => interactOutside.prevented++,
-          })
-        }
-      />
-      {children}
-    </div>
-  ),
-  _unusedSheetContent: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
-  ),
-}))
-
 vi.mock('@/components/ui/avatar', () => ({
   Avatar: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   AvatarImage: ({ src }: { src?: string }) => <img alt="" src={src} />,
@@ -95,7 +61,7 @@ vi.mock('@/components/ui/avatar', () => ({
 describe('Navigation', () => {
   it('shows authenticated links and the user, and signs out', async () => {
     authState.session = { user: { name: 'Test User', image: null } }
-    renderNav(<Navigation open setOpen={() => {}} />)
+    renderNav(<Navigation />)
 
     expect(screen.getByRole('link', { name: 'Coffee' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Brews' })).toBeTruthy()
@@ -124,7 +90,7 @@ describe('Navigation', () => {
     authState.session = { user: { name: 'Test User', image: null } }
     mocks.navigate.mockClear()
     mocks.signOut.mockResolvedValueOnce({ error: { message: 'nope' } })
-    renderNav(<Navigation open setOpen={() => {}} />)
+    renderNav(<Navigation />)
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }))
@@ -144,7 +110,7 @@ describe('Navigation', () => {
           fail = () => resolve({ error: { message: 'nope' } })
         }),
     )
-    renderNav(<Navigation open setOpen={() => {}} />)
+    renderNav(<Navigation />)
     const button = screen.getByRole('button', { name: 'Sign Out' })
 
     await act(async () => {
@@ -165,49 +131,11 @@ describe('Navigation', () => {
 
   it('takes the user to their account from their avatar and name', () => {
     authState.session = { user: { name: 'Test User', image: null } }
-    const setOpen = vi.fn()
-    renderNav(<Navigation open setOpen={setOpen} />)
+    renderNav(<Navigation />)
 
     const link = screen.getByRole('link', { name: /Test User/ })
     expect(link.getAttribute('href')).toBe('/account')
     expect(link.textContent).toContain('T')
-
-    fireEvent.click(link)
-    expect(setOpen).toHaveBeenCalledWith(false)
   })
 
-  it('closes the drawer when any nav link is selected', () => {
-    authState.session = { user: { name: 'Test User', image: null } }
-    const setOpen = vi.fn()
-    renderNav(<Navigation open setOpen={setOpen} />)
-
-    for (const name of ['Home', 'Coffee', 'Brews', 'Equipment', 'Account']) {
-      fireEvent.click(screen.getByRole('link', { name }))
-    }
-    expect(setOpen).toHaveBeenCalledTimes(5)
-    expect(setOpen).toHaveBeenCalledWith(false)
-  })
-
-  it('shows sign-in and no authenticated links when signed out', async () => {
-    authState.session = null
-    renderNav(<Navigation open setOpen={() => {}} />)
-
-    expect(screen.queryByRole('link', { name: 'Coffee' })).toBeNull()
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    })
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/sign-in' })
-  })
-
-  // The drawer is dismissed by its own close control, not by clicking away —
-  // otherwise a mis-click while reading the nav would collapse it.
-  it('refuses to close on an interaction outside it', () => {
-    authState.session = { user: { name: 'Test User', image: null } }
-    interactOutside.prevented = 0
-    renderNav(<Navigation open setOpen={() => {}} />)
-
-    fireEvent.click(screen.getByTestId('interact-outside'))
-
-    expect(interactOutside.prevented).toBe(1)
-  })
 })

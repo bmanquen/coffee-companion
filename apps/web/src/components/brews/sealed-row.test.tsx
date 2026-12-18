@@ -46,7 +46,7 @@ describe('a Sealed row', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     // The desktop table and the mobile cards both render, so each appears twice.
     expect((await screen.findAllByText(/^Sealed —/)).length).toBeGreaterThan(0)
@@ -74,7 +74,7 @@ describe('a Sealed row', () => {
       makeRecentShot({ id: 'readable', coffee, coffeeId: 'c1' }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     // The control: without this, the assertions above would pass on a row that
     // simply failed to render.
@@ -98,7 +98,7 @@ describe('the table header', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     await screen.findAllByText(/^Sealed —/)
 
     const headerRow = document.querySelector('thead tr')
@@ -131,7 +131,7 @@ describe('column alignment', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     await screen.findAllByText(/^Sealed —/)
 
     const columnOf = (name: string) => {

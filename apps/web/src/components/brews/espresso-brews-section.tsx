@@ -43,6 +43,7 @@ import {
 import { useTRPC } from '@/integrations/trpc/react'
 import type { CellContext, SortingState } from '@tanstack/react-table'
 import type { AppFeatures } from '@/components/data-table'
+import type { ReactNode } from 'react'
 
 const features = withRowModels({
   expandedRowModel: createExpandedRowModel(),
@@ -173,7 +174,7 @@ const columns = columnHelper.columns([
 
 // The Espresso brew log on /brews. Mirrors the equipment
 // page's section components (heading + add button + filters + table).
-export function EspressoBrewsSection() {
+export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
   'use no memo'
   const { coffeesQuery, coffees, coffeeOptions, coffeeId, setCoffeeId } =
     useEspressoCoffeeFilter()
@@ -220,8 +221,8 @@ export function EspressoBrewsSection() {
   return (
     <RemoveShotContext.Provider value={removeShot}>
       <Card className="flex flex-col gap-4 w-full bg-white p-6">
-        <div className="flex justify-between items-center w-full">
-          <h2 className="text-lg font-semibold">Espresso</h2>
+        <div className="flex w-full items-center justify-between gap-3">
+          {picker}
           <Link to="/espresso/new">
             <Button>
               <Plus />

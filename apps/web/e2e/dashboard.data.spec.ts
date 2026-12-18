@@ -9,7 +9,10 @@ import type { Page } from '@playwright/test'
 // The method switcher is a picker: a trigger button whose label is the current
 // method, opening a listbox of every method. Open it, then click a row.
 function methodTrigger(page: Page, method: string) {
-  return page.getByRole('button', { name: method, exact: true })
+  return page.getByRole('button', {
+    name: `Brewing method ${method}`,
+    exact: true,
+  })
 }
 async function pickMethod(page: Page, current: string, next: RegExp) {
   await pickOption(
@@ -48,10 +51,10 @@ test('signed-in pages carry the navigation chrome, with Home on the dashboard', 
 
   // The chrome hangs off the authenticated layout, so it renders on every
   // signed-in page.
-  await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible()
-  await page.getByRole('button', { name: 'Open menu' }).click()
   await expect(
-    page.getByRole('link', { name: 'Home', exact: true }),
+    page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Home', exact: true }),
   ).toHaveAttribute('href', '/dashboard')
 })
 
@@ -103,7 +106,9 @@ test('the picker is keyboard-navigable', async ({ page }) => {
   await expect(page).toHaveURL(/[?&]method=/)
 })
 
-test('deep-linking a method via the URL opens that method', async ({ page }) => {
+test('deep-linking a method via the URL opens that method', async ({
+  page,
+}) => {
   // Cold Brew has no seeded data, so the URL param — not recency — is what
   // selects it. The picker trigger reflects the selected method.
   await page.goto('/dashboard?method=coldbrew')

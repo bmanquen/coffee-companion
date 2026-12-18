@@ -10,8 +10,12 @@ import type { AppFeatures } from '@/components/data-table'
 vi.mock('@/components/ui/command', () => ({
   Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   CommandList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CommandGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CommandEmpty: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  CommandGroup: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  CommandEmpty: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
   CommandInput: ({ placeholder }: { placeholder?: string }) => (
     <input placeholder={placeholder} />
   ),
@@ -50,7 +54,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 const BREW_FEED_PAGE_SIZE = 5
 const SHOTS_PER_COFFEE = 6
 
-const columns: Array<ColumnDef<AppFeatures, ReturnType<typeof makeRecentShot>, unknown>> = [
+const columns: Array<
+  ColumnDef<AppFeatures, ReturnType<typeof makeRecentShot>, unknown>
+> = [
   {
     accessorFn: (row) => row.coffee.name,
     id: 'coffee',
@@ -60,7 +66,9 @@ const columns: Array<ColumnDef<AppFeatures, ReturnType<typeof makeRecentShot>, u
 ]
 
 function renderFeed(
-  props: Partial<Parameters<typeof BrewFeed<ReturnType<typeof makeRecentShot>>>[0]> = {},
+  props: Partial<
+    Parameters<typeof BrewFeed<ReturnType<typeof makeRecentShot>>>[0]
+  > = {},
 ) {
   const guji = makeRecentShot({
     id: 's1',
@@ -75,12 +83,10 @@ function renderFeed(
   })
   return render(
     <BrewFeed
-      title="Espresso"
       brews={[guji, kenya]}
       columns={columns}
       renderDetails={() => null}
       newTo="/espresso/new"
-      logLabel="Log Shot"
       emptyMessage="No espresso shots yet."
       emptyLinkLabel="Log your first shot"
       {...props}
@@ -120,7 +126,9 @@ describe('BrewFeed', () => {
   it('still shows the coffee-load banner in the empty state', () => {
     renderFeed({
       brews: [],
-      banner: <p role="alert">We couldn&apos;t load your coffees. Try again.</p>,
+      banner: (
+        <p role="alert">We couldn&apos;t load your coffees. Try again.</p>
+      ),
     })
     expect(screen.getByText(/No espresso shots yet/i)).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toBe(
@@ -224,12 +232,10 @@ describe('BrewFeed', () => {
     )
     const feed = (brews: Array<ReturnType<typeof makeRecentShot>>) => (
       <BrewFeed
-        title="Espresso"
         brews={brews}
         columns={columns}
         renderDetails={() => null}
         newTo="/espresso/new"
-        logLabel="Log Shot"
         emptyMessage="No espresso shots yet."
         emptyLinkLabel="Log your first shot"
         pageSize={BREW_FEED_PAGE_SIZE}
@@ -280,20 +286,20 @@ describe('BrewFeed', () => {
     })
     const feed = (brews: Array<ReturnType<typeof makeRecentShot>>) => (
       <BrewFeed
-        title="Espresso"
         brews={brews}
         columns={columns}
         renderDetails={(row) =>
           row.getIsExpanded() ? <p>Open: {row.original.coffee.name}</p> : null
         }
         newTo="/espresso/new"
-        logLabel="Log Shot"
         emptyMessage="No espresso shots yet."
         emptyLinkLabel="Log your first shot"
       />
     )
     const { rerender } = render(feed([guji]))
-    fireEvent.click(within(screen.getByRole('table')).getByText('Ethiopia Guji'))
+    fireEvent.click(
+      within(screen.getByRole('table')).getByText('Ethiopia Guji'),
+    )
     expect(screen.getAllByText('Open: Ethiopia Guji')).not.toHaveLength(0)
 
     // A refetch hands back equal brews in a new array.

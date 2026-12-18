@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-router'
 import { shelfSizes } from '@coffee-companion/api/lib/plan'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import BottomNav from '@/components/BottomNav'
 import MobileHeader from '@/components/MobileHeader'
@@ -48,10 +48,8 @@ const SEAL_TOAST_SEEN = 'coffee-companion:seal-toast-seen'
 
 // The signed-in app's chrome. It hangs off this layout rather than the root
 // shell so public routes never mount it — the root document is now bare, and
-// each layout brings its own <main>. The nav drawer's open state lives here
-// because it shifts the main column on desktop.
+// each layout brings its own <main>.
 export function AuthenticatedLayout() {
-  const [navOpen, setNavOpen] = useState(false)
   const trpc = useTRPC()
   // Not suspended on: a failing renewal is worth saying wherever the user is,
   // but never worth holding the whole app up for.
@@ -107,11 +105,9 @@ export function AuthenticatedLayout() {
 
   return (
     <>
-      <Navigation open={navOpen} setOpen={setNavOpen} />
+      <Navigation />
       <MobileHeader />
-      <main
-        className={`transition-all duration-300 ${navOpen ? 'lg:ml-64' : ''} px-3 pb-20 lg:pb-0`}
-      >
+      <main className="px-3 pt-4 pb-20 lg:ml-60 lg:px-6 lg:pt-8 lg:pb-8">
         {plan?.renewalFailing && (
           <div className="pt-3">
             <RenewalFailedNotice />

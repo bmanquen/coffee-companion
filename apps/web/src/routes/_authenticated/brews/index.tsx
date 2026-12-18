@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useRef } from 'react'
 import { AeropressBrewsSection } from '@/components/brews/aeropress-brews-section'
 import { BrewsMethodSelect } from '@/components/brews/brews-method-select'
 import { ColdBrewBrewsSection } from '@/components/brews/cold-brew-brews-section'
@@ -66,20 +67,26 @@ export function Brews({
   selectedMethod: BrewMethod
   onSelectMethod: (method: BrewMethod) => void
 }) {
+  const focusPickerOnMount = useRef(false)
+  const picker = (
+    <BrewsMethodSelect
+      selectedMethod={selectedMethod}
+      onSelectMethod={onSelectMethod}
+      focusOnMountRef={focusPickerOnMount}
+    />
+  )
   return (
     <div className="flex flex-col items-center w-full max-w-6xl mx-auto gap-8">
       <H1 className="w-full">Brews</H1>
-      <div className="flex flex-col w-full gap-3">
-        <BrewsMethodSelect
-          selectedMethod={selectedMethod}
-          onSelectMethod={onSelectMethod}
-        />
-        {selectedMethod === 'espresso' && <EspressoBrewsSection />}
-        {selectedMethod === 'aeropress' && <AeropressBrewsSection />}
-        {selectedMethod === 'pourover' && <PouroverBrewsSection />}
-        {selectedMethod === 'frenchpress' && <FrenchpressBrewsSection />}
-        {selectedMethod === 'coldbrew' && <ColdBrewBrewsSection />}
-      </div>
+      {selectedMethod === 'espresso' && <EspressoBrewsSection picker={picker} />}
+      {selectedMethod === 'aeropress' && (
+        <AeropressBrewsSection picker={picker} />
+      )}
+      {selectedMethod === 'pourover' && <PouroverBrewsSection picker={picker} />}
+      {selectedMethod === 'frenchpress' && (
+        <FrenchpressBrewsSection picker={picker} />
+      )}
+      {selectedMethod === 'coldbrew' && <ColdBrewBrewsSection picker={picker} />}
     </div>
   )
 }

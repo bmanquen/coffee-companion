@@ -1,5 +1,5 @@
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   Command,
   CommandEmpty,
@@ -30,6 +30,8 @@ export function MethodPicker({
 }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const labelId = useId()
+  const valueId = useId()
 
   const items = methodPickerItems(feeds)
   const selected = items.find((i) => i.method === selectedMethod)
@@ -49,18 +51,22 @@ export function MethodPicker({
         }
       }}
     >
+      <span id={labelId} className="sr-only">
+        Brewing method
+      </span>
       <button
         type="button"
+        aria-labelledby={`${labelId} ${valueId}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         className="flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm font-medium text-foreground"
         onClick={() => setOpen(!open)}
       >
-        {selected?.label}
+        <span id={valueId}>{selected?.label}</span>
         <ChevronDownIcon className="size-4 opacity-50" />
       </button>
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-md">
+        <div className="absolute z-50 mt-1 w-full min-w-64 rounded-md border bg-popover shadow-md">
           <Command>
             {/* The autofocused input moves focus into the Command on open, so
                 cmdk's arrow-key/Enter/Escape handling (bound to the Command

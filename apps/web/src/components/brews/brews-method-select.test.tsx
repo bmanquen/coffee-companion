@@ -50,6 +50,7 @@ function renderSelect(selectedMethod: BrewMethod = 'espresso') {
     <BrewsMethodSelect
       selectedMethod={selectedMethod}
       onSelectMethod={onSelectMethod}
+      focusOnMountRef={{ current: false }}
     />,
   )
   const trigger = screen.getByLabelText('Brewing method')
@@ -146,5 +147,31 @@ describe('BrewsMethodSelect', () => {
     })
 
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('focuses the picker that replaces it after a method is chosen', () => {
+    const focusOnMountRef = { current: false }
+    const { unmount } = render(
+      <BrewsMethodSelect
+        selectedMethod="espresso"
+        onSelectMethod={() => {}}
+        focusOnMountRef={focusOnMountRef}
+      />,
+    )
+    fireEvent.click(screen.getByLabelText('Brewing method'))
+    fireEvent.click(screen.getByRole('option', { name: 'Cold Brew' }))
+    unmount()
+
+    render(
+      <BrewsMethodSelect
+        selectedMethod="coldbrew"
+        onSelectMethod={() => {}}
+        focusOnMountRef={focusOnMountRef}
+      />,
+    )
+
+    expect(document.activeElement).toBe(
+      screen.getByLabelText('Brewing method'),
+    )
   })
 })

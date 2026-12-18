@@ -1,17 +1,14 @@
-import { Link } from '@tanstack/react-router'
 import {
   createExpandedRowModel,
   createPaginatedRowModel,
   useTable,
 } from '@tanstack/react-table'
-import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrewsEmptyState } from '@/components/brews/brews-empty-state'
 import { SealedRowNotice, sealedRowClass } from '@/components/brews/sealed-row'
 import { CoffeeFilter } from '@/components/coffee-filter'
 import { DataTable, withRowModels } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import type { CoffeeFilterOption } from '@/components/coffee-filter'
 import type { ReactNode } from 'react'
@@ -41,12 +38,10 @@ export type BrewFeedFilter<T> = {
 
 // Filters run client-side unless the parent owns them (espresso filters on the server).
 export function BrewFeed<T extends BrewRow>({
-  title,
   brews,
   columns,
   renderDetails,
   newTo,
-  logLabel,
   emptyMessage,
   emptyLinkLabel,
   pageSize = 5,
@@ -63,13 +58,11 @@ export function BrewFeed<T extends BrewRow>({
   onExpand,
   onPageChange,
 }: {
-  title: string
   brews: Array<T>
   // TanStack itself types its columns option with `any` for the cell value.
   columns: Array<ColumnDef<AppFeatures, T, any>>
   renderDetails: (row: Row<AppFeatures, T>) => ReactNode
   newTo: LinkProps['to']
-  logLabel: string
   emptyMessage: string
   emptyLinkLabel: string
   pageSize?: number
@@ -236,16 +229,7 @@ export function BrewFeed<T extends BrewRow>({
   })
 
   return (
-    <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex justify-between items-center w-full">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <Link to={newTo}>
-          <Button>
-            <Plus />
-            {logLabel}
-          </Button>
-        </Link>
-      </div>
+    <div className="flex w-full flex-col gap-4">
       {showEmpty ? (
         <>
           {banner}
@@ -311,6 +295,6 @@ export function BrewFeed<T extends BrewRow>({
           ) : null}
         </>
       )}
-    </Card>
+    </div>
   )
 }

@@ -60,7 +60,6 @@ export function ColdBrewBrewFeed() {
 
   return (
     <BrewFeed
-      title="Cold Brew"
       brews={brews}
       columns={columns}
       renderDetails={(row) =>
@@ -70,7 +69,6 @@ export function ColdBrewBrewFeed() {
         )
       }
       newTo="/cold-brew/new"
-      logLabel="Log Brew"
       emptyMessage="No cold brews yet."
       emptyLinkLabel="Log your first cold brew"
     />

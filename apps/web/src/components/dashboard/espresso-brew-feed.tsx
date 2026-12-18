@@ -82,12 +82,10 @@ export function EspressoBrewFeed({ onChoose }: { onChoose?: () => void } = {}) {
 
   return (
     <BrewFeed
-      title="Espresso"
       brews={items}
       columns={columns}
       renderDetails={(row) => renderBrewDetails(row.original)}
       newTo="/espresso/new"
-      logLabel="Log Shot"
       emptyMessage="No espresso shots yet."
       emptyLinkLabel="Log your first shot"
       coffeeOptions={
