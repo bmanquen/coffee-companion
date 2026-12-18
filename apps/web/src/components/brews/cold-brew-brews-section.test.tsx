@@ -122,11 +122,10 @@ describe('ColdBrewBrewsSection', () => {
     render(<ColdBrewBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
-    // Exactly five "-": the grind/dose/water/steep summary columns, plus the
-    // Days off roast row in the expander (BrewDetails). Brew Environment is
-    // omitted when unset (no `extra` row) and empty notes show the "No notes..."
-    // placeholder — so a 6th dash means a regression.
-    expect(table.getAllByText('-')).toHaveLength(5)
+    expect(table.getAllByText('—')).toHaveLength(5)
+    expect(table.queryByText('-')).toBeNull()
+    expect(table.queryByText('Days off roast')).toBeNull()
+    expect(table.queryByText('Brew Environment')).toBeNull()
     expect(table.getByText('No notes...')).toBeTruthy()
   })
 
@@ -470,7 +469,6 @@ describe('ColdBrewBrewsSection', () => {
     const detail = within(region)
     expect(detail.getByText('Grinder')).toBeTruthy()
     expect(detail.getByText('Device')).toBeTruthy()
-    expect(detail.getByText('Days off roast')).toBeTruthy()
     // Cold Brew's method-specific expander field.
     expect(detail.getByText('Brew Environment')).toBeTruthy()
     expect(detail.getByText('Fridge')).toBeTruthy()

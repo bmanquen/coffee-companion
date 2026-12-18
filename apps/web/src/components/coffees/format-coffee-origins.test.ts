@@ -14,7 +14,7 @@ describe('formatOriginNames', () => {
     ).toBe('Ethiopia, Colombia')
   })
 
-  it('joins region names and keeps a dash for a missing region', () => {
+  it('joins region names and leaves out a missing region', () => {
     expect(
       formatOriginNames(
         [
@@ -23,14 +23,14 @@ describe('formatOriginNames', () => {
         ],
         'region',
       ),
-    ).toBe('Guji, -')
+    ).toBe('Guji')
   })
 
-  it('returns a dash when a coffee has no origins', () => {
-    expect(formatOriginNames([], 'country')).toBe('-')
+  it('returns nothing when a coffee has no origins', () => {
+    expect(formatOriginNames([], 'country')).toBe('')
   })
 
-  it('returns a single dash when every origin is missing that place', () => {
+  it('returns nothing when every origin is missing that place', () => {
     expect(
       formatOriginNames(
         [
@@ -39,10 +39,10 @@ describe('formatOriginNames', () => {
         ],
         'region',
       ),
-    ).toBe('-')
+    ).toBe('')
   })
 
-  it('joins process names in origin order and collapses all-empty to a dash', () => {
+  it('joins process names in origin order and collapses all-empty to nothing', () => {
     expect(
       formatOriginNames(
         [
@@ -57,6 +57,6 @@ describe('formatOriginNames', () => {
         [{ process: null }, { process: null }],
         'process',
       ),
-    ).toBe('-')
+    ).toBe('')
   })
 })

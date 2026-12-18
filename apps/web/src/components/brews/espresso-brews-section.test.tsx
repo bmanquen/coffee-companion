@@ -360,7 +360,7 @@ describe('EspressoBrewsSection', () => {
 
     const { container } = render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
-    const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
+    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
     const yieldStat = within(cards).getByText('Yield').closest('div')!
     expect(within(yieldStat).getByText('36g')).toBeTruthy()
     expect(within(yieldStat).queryByText('1:2')).toBeNull()
@@ -389,7 +389,7 @@ describe('EspressoBrewsSection', () => {
 
     const { container } = render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
-    const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
+    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
     expect(within(cards).queryByText('Ratio')).toBeNull()
     const yieldStat = within(cards).getByText('Yield').closest('div')!
     expect(within(yieldStat).getByText('36g')).toBeTruthy()
@@ -424,9 +424,7 @@ describe('EspressoBrewsSection', () => {
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
-    // Empty grind/dose/yield/time summary columns render as "-"; empty notes
-    // show the "No notes..." placeholder in the expander (BrewDetails).
-    expect(table.getAllByText('-').length).toBeGreaterThanOrEqual(4)
+    expect(table.getAllByText('—').length).toBeGreaterThanOrEqual(4)
     expect(table.getByText('No notes...')).toBeTruthy()
   })
 
@@ -682,7 +680,6 @@ describe('EspressoBrewsSection', () => {
     const detail = within(region)
     expect(detail.getByText('Grinder')).toBeTruthy()
     expect(detail.getByText('Device')).toBeTruthy()
-    expect(detail.getByText('Days off roast')).toBeTruthy()
     expect(detail.getByText('tasted bright')).toBeTruthy()
 
     fireEvent.click(row)

@@ -1,6 +1,12 @@
 import { Crosshair } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { useDeviceDialedIn } from '@/hooks/use-device-dialed-in'
+import { cn } from '@/lib/utils'
 import type { BrewingMethod } from '@coffee-companion/api/lib/dialed-in-brew'
 
 export function DialedInToggleCell({
@@ -15,16 +21,26 @@ export function DialedInToggleCell({
   offLabel: string
 }) {
   return (
-    <Button
-      variant={dialedIn ? 'default' : 'ghost'}
-      size="icon"
-      className="h-8 w-8"
-      aria-label={dialedIn ? onLabel : offLabel}
-      aria-pressed={dialedIn}
-      onClick={onToggle}
-    >
-      <Crosshair className="h-4 w-4" />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant={dialedIn ? 'default' : 'ghost'}
+          size={dialedIn ? 'sm' : 'icon-sm'}
+          className={cn(
+            dialedIn && 'rounded-full lg:size-8 lg:rounded-md lg:px-0',
+          )}
+          aria-label={dialedIn ? onLabel : offLabel}
+          aria-pressed={dialedIn}
+          onClick={onToggle}
+        >
+          <Crosshair className="h-4 w-4" />
+          {dialedIn && <span className="lg:hidden">Dialed-in</span>}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {dialedIn ? 'Dialed-in. Click to clear.' : 'Mark as dialed-in'}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 

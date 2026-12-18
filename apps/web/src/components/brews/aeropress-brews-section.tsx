@@ -99,7 +99,7 @@ function ActionsCell({ row }: CellContext<AppFeatures, Brew, unknown>) {
 const columns = columnHelper.columns([
   columnHelper.display({
     id: 'dialedIn',
-    header: '',
+    header: 'Dialed-in',
     cell: DialedInCell,
     enableSorting: false,
     meta: { cardHideLabel: true },
@@ -114,35 +114,34 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor('grindSetting', {
     header: 'Grind',
-    cell: (info) => info.getValue() ?? '-',
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true },
   }),
   columnHelper.accessor('dose', {
     header: 'Dose',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
+    cell: (info) => `${info.getValue()}g`,
     sortFn: (a, b) =>
       Number(a.original.dose ?? 0) - Number(b.original.dose ?? 0),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true, numeric: true },
   }),
   columnHelper.accessor('water', {
     header: 'Water',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
+    cell: (info) => `${info.getValue()}g`,
     sortFn: (a, b) =>
       Number(a.original.water ?? 0) - Number(b.original.water ?? 0),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true, numeric: true },
   }),
   ratioColumn((row: Brew) => row.water),
   columnHelper.accessor('steepTime', {
     header: 'Steep',
     cell: (info) => formatBrewSeconds(info.getValue()),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true, numeric: true },
   }),
   columnHelper.display({
     id: 'actions',
     header: '',
     cell: ActionsCell,
     enableSorting: false,
-    meta: { cardHideLabel: true },
+    meta: { cardActions: true },
   }),
   expanderColumn<Brew>(),
 ])

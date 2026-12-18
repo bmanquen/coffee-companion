@@ -61,19 +61,16 @@ describe('AeropressBrewFeed', () => {
     expect(table.getByText('2m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('-'),
+      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('—'),
     ).toBeTruthy()
 
-    const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
+    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
     expect(within(cards).getByText('1m 30s')).toBeTruthy()
     expect(within(cards).getByText('2m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Brazil Cerrado')
       .closest<HTMLElement>('.rounded-lg')!
-    const steepStat = within(noneCard)
-      .getByText('Steep')
-      .closest<HTMLElement>('div')!
-    expect(within(steepStat).getByText('-')).toBeTruthy()
+    expect(within(noneCard).queryByText('Steep')).toBeNull()
   })
 })

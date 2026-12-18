@@ -18,12 +18,14 @@ export function DetailList({
 }) {
   return (
     <dl className="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm text-left lg:grid-cols-2">
-      {rows.map((row) => (
-        <div key={row.label} className="flex gap-3">
-          <dt className="w-32 shrink-0 text-muted-foreground">{row.label}</dt>
-          <dd className="min-w-0 text-foreground">{row.value}</dd>
-        </div>
-      ))}
+      {rows
+        .filter((row) => row.value != null && row.value !== '')
+        .map((row) => (
+          <div key={row.label} className="flex gap-3">
+            <dt className="w-32 shrink-0 text-muted-foreground">{row.label}</dt>
+            <dd className="min-w-0 text-foreground">{row.value}</dd>
+          </div>
+        ))}
       <div className="flex gap-3 lg:col-span-2">
         <dt className="w-32 shrink-0 text-muted-foreground">Notes</dt>
         <dd className="min-w-0 text-foreground whitespace-pre-wrap break-words">

@@ -1133,20 +1133,17 @@ describe('Dashboard', () => {
     expect(table.getByText('4m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('-'),
+      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('—'),
     ).toBeTruthy()
 
-    const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
+    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
     expect(within(cards).getByText('2m 45s')).toBeTruthy()
     expect(within(cards).getByText('4m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Brazil Cerrado')
       .closest<HTMLElement>('.rounded-lg')!
-    const brewStat = within(noneCard)
-      .getByText('Brew')
-      .closest<HTMLElement>('div')!
-    expect(within(brewStat).getByText('-')).toBeTruthy()
+    expect(within(noneCard).queryByText('Brew')).toBeNull()
   })
 
   it('renders the French Press feed', () => {
@@ -1187,20 +1184,17 @@ describe('Dashboard', () => {
     expect(table.getByText('4m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Colombia Huila').closest('tr')!).getByText('-'),
+      within(table.getByText('Colombia Huila').closest('tr')!).getByText('—'),
     ).toBeTruthy()
 
-    const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
+    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
     expect(within(cards).getByText('3m 30s')).toBeTruthy()
     expect(within(cards).getByText('4m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Colombia Huila')
       .closest<HTMLElement>('.rounded-lg')!
-    const steepStat = within(noneCard)
-      .getByText('Steep')
-      .closest<HTMLElement>('div')!
-    expect(within(steepStat).getByText('-')).toBeTruthy()
+    expect(within(noneCard).queryByText('Steep')).toBeNull()
   })
 
   it('renders the AeroPress feed', () => {

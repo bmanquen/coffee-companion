@@ -31,24 +31,23 @@ export const espressoSummaryColumns = columnHelper.columns([
   dialedInCoffeeColumn<EspressoShotWithRelations>(),
   columnHelper.accessor('grindSetting', {
     header: 'Grind',
-    cell: (info) => info.getValue() ?? '-',
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    meta: { cardSummary: true },
   }),
   columnHelper.accessor('dose', {
     header: 'Dose',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}g`,
+    meta: { cardSummary: true, numeric: true },
   }),
   columnHelper.accessor('yield', {
     header: 'Yield',
-    cell: (info) => (info.getValue() ? `${info.getValue()}g` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}g`,
+    meta: { cardSummary: true, numeric: true },
   }),
   ratioColumn((row: EspressoShotWithRelations) => row.yield),
   columnHelper.accessor('time', {
     header: 'Time',
-    cell: (info) => (info.getValue() ? `${info.getValue()}s` : '-'),
-    meta: { cardSummary: true, cardSummaryLabel: true },
+    cell: (info) => `${info.getValue()}s`,
+    meta: { cardSummary: true, numeric: true },
   }),
 ])
 

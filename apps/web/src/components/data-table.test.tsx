@@ -49,7 +49,7 @@ function DataTableHarness({
 // card assertions to the `lg:hidden` container to avoid matching the desktop
 // table that jsdom also renders (no CSS applied).
 function cardRegion(container: HTMLElement): HTMLElement {
-  return container.querySelector<HTMLElement>('.lg\\:hidden')!
+  return container.querySelector<HTMLElement>('div.lg\\:hidden')!
 }
 
 // Pagination is opt-in, and needs the paginated row model plus a page size the
@@ -96,10 +96,70 @@ describe('DataTable pagination', () => {
     expect(table().getByText('Ethiopia Guji')).toBeTruthy()
   })
 
-  it('reports one page rather than zero when there are no rows', () => {
+  it('hides the pager when every row fits on one page', () => {
+    render(<PaginatedHarness data={twoPages.slice(0, 1)} />)
+
+    expect(screen.queryByText(/Page \d+ of/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull()
+  })
+
+  it('hides the pager when there are no rows', () => {
     render(<PaginatedHarness data={[]} />)
 
-    expect(screen.getByText(/Page 1 of 1/)).toBeTruthy()
+    expect(screen.queryByText(/Page \d+ of/)).toBeNull()
+  })
+})
+
+describe('DataTable missing values', () => {
+  type Shot = { name: string; dose: string | null; time: number | null }
+  const shotHelper = createColumnHelper<AppFeatures, Shot>()
+  const shotColumns = shotHelper.columns([
+    shotHelper.accessor('name', {
+      header: 'Coffee',
+      meta: { cardTitle: true },
+    }),
+    shotHelper.accessor('dose', {
+      header: 'Dose',
+      cell: (info) => `${info.getValue()}g`,
+      meta: { cardSummary: true, numeric: true },
+    }),
+    shotHelper.accessor('time', {
+      header: 'Time',
+      cell: (info) => `${info.getValue()}s`,
+      meta: { cardSummary: true, numeric: true },
+    }),
+  ])
+
+  function ShotHarness({ data }: { data: Array<Shot> }) {
+    const table = useTable({
+      features: appFeatures,
+      data,
+      columns: shotColumns,
+    })
+    return <DataTable table={table} />
+  }
+
+  it('shows a dash in the table and leaves the field off the card', () => {
+    const { container } = render(
+      <ShotHarness
+        data={[{ name: 'Ethiopia Guji', dose: '18', time: null }]}
+      />,
+    )
+
+    const row = within(
+      within(screen.getByRole('table')).getByRole('row', {
+        name: /Ethiopia Guji/,
+      }),
+    )
+    expect(row.getByText('18g')).toBeTruthy()
+    expect(row.getByText('—')).toBeTruthy()
+    expect(row.queryByText('nulls')).toBeNull()
+
+    const card = within(cardRegion(container))
+    expect(card.getByText('Dose')).toBeTruthy()
+    expect(card.getByText('18g')).toBeTruthy()
+    expect(card.queryByText('Time')).toBeNull()
+    expect(card.queryByText('—')).toBeNull()
   })
 })
 
@@ -125,7 +185,9 @@ describe('DataTable', () => {
 
   it('shows an empty state when there are no rows', () => {
     render(<DataTableHarness data={[]} />)
-    expect(within(screen.getByRole('table')).getByText('No results.')).toBeTruthy()
+    expect(
+      within(screen.getByRole('table')).getByText('No results.'),
+    ).toBeTruthy()
   })
 
   it('applies rowClassName only to rows the predicate matches', () => {
@@ -180,7 +242,9 @@ describe('DataTable', () => {
       // from the one holding the other detail fields.
       const notesLabel = card.getByText('Notes')
       const notesDl = notesLabel.closest('dl')!
-      expect(within(notesDl).getByText('Juicy, floral, long finish.')).toBeTruthy()
+      expect(
+        within(notesDl).getByText('Juicy, floral, long finish.'),
+      ).toBeTruthy()
 
       // A normal detail field lives in a different <dl> than the full-width one.
       const roasterDl = card.getByText('Roaster').closest('dl')!
@@ -228,7 +292,7 @@ describe('DataTable', () => {
       }),
       brewHelper.accessor('grind', {
         header: 'Grind',
-        meta: { cardSummary: true, cardSummaryLabel: true },
+        meta: { cardSummary: true },
       }),
       brewHelper.accessor('grinder', { header: 'Grinder' }),
     ])
@@ -252,9 +316,7 @@ describe('DataTable', () => {
         onExpandedChange: expansion.onExpandedChange,
         getRowCanExpand: () => true,
       })
-      return (
-        <DataTable table={table} renderSubComponent={renderSubComponent} />
-      )
+      return <DataTable table={table} renderSubComponent={renderSubComponent} />
     }
 
     // Each mobile card; the collapsible detail is the grid-rows wrapper inside.
@@ -264,60 +326,6 @@ describe('DataTable', () => {
       )
     const detailRegion = (card: HTMLElement) =>
       card.querySelector<HTMLElement>('[class*="grid-rows-"]')
-
-    it('omits a summary cell whose renderer returns nothing', () => {
-      type BrewWithRatio = BrewLike & { ratio: string | null }
-      const helper = createColumnHelper<AppFeatures, BrewWithRatio>()
-      const columnsWithRatio = helper.columns([
-        helper.accessor('name', {
-          header: 'Coffee',
-          meta: { cardTitle: true },
-        }),
-        helper.accessor('grind', {
-          header: 'Grind',
-          meta: { cardSummary: true, cardSummaryLabel: true },
-        }),
-        helper.accessor('ratio', {
-          header: 'Ratio',
-          cell: (info) => info.getValue(),
-          meta: {
-            cardSummary: true,
-            cardSummaryLabel: true,
-            cardSkipEmpty: true,
-          },
-        }),
-      ])
-
-      function RatioHarness({ data }: { data: Array<BrewWithRatio> }) {
-        const expansion = useAccordionExpansion()
-        const table = useTable({
-          features: expandingFeatures,
-          data,
-          columns: columnsWithRatio,
-          state: { expanded: expansion.expanded },
-          onExpandedChange: expansion.onExpandedChange,
-          getRowCanExpand: () => true,
-        })
-        return <DataTable table={table} />
-      }
-
-      const { container } = render(
-        <RatioHarness
-          data={[
-            {
-              name: 'Ethiopia Guji',
-              grind: '12',
-              grinder: 'Niche',
-              ratio: null,
-            },
-          ]}
-        />,
-      )
-      const [card] = cards(container)
-      expect(within(card).getByText('Grind')).toBeTruthy()
-      expect(within(card).getByText('12')).toBeTruthy()
-      expect(within(card).queryByText('Ratio')).toBeNull()
-    })
 
     it('shows summary cells up front and keeps detail cells in the collapsed region', () => {
       const { container } = render(
@@ -385,7 +393,7 @@ describe('DataTable', () => {
         }),
         brewHelper.accessor('grind', {
           header: 'Grind',
-          meta: { cardSummary: true, cardSummaryLabel: true },
+          meta: { cardSummary: true },
         }),
       ])
       const { container } = render(
@@ -430,6 +438,44 @@ describe('DataTable', () => {
       expect(onAction).toHaveBeenCalledTimes(1)
       // The card stayed collapsed — the action's click did not bubble to expand.
       expect(detailRegion(card)!.className).toContain('grid-rows-[0fr]')
+    })
+
+    it('keeps Edit and Delete out of the card header until the card is open', () => {
+      const onEdit = vi.fn()
+      const columnsWithActions = brewHelper.columns([
+        brewHelper.accessor('name', {
+          header: 'Coffee',
+          meta: { cardTitle: true },
+        }),
+        brewHelper.accessor('grinder', { header: 'Grinder' }),
+        brewHelper.display({
+          id: 'actions',
+          header: '',
+          cell: () => (
+            <button type="button" onClick={onEdit}>
+              Edit
+            </button>
+          ),
+          meta: { cardActions: true },
+        }),
+      ])
+      const { container } = render(
+        <ExpandableHarness
+          columns={columnsWithActions}
+          data={[{ name: 'Ethiopia Guji', grind: '12', grinder: 'Niche' }]}
+        />,
+      )
+      const [card] = cards(container)
+      const edit = () => within(card).getByRole('button', { name: 'Edit' })
+      expect(detailRegion(card)?.contains(edit())).toBe(true)
+      expect(edit().closest('[inert]')).not.toBeNull()
+
+      fireEvent.click(within(card).getByText('Ethiopia Guji'))
+      expect(edit().closest('[inert]')).toBeNull()
+      fireEvent.click(edit())
+
+      expect(onEdit).toHaveBeenCalledTimes(1)
+      expect(detailRegion(card)?.className).toContain('grid-rows-[1fr]')
     })
   })
 })

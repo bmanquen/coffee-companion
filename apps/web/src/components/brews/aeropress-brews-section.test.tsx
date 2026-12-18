@@ -143,22 +143,19 @@ describe('AeropressBrewsSection', () => {
     expect(table.getByText('2m')).toBeTruthy()
     expect(table.getByText('45s')).toBeTruthy()
     expect(
-      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('-'),
+      within(table.getByText('Brazil Cerrado').closest('tr')!).getByText('—'),
     ).toBeTruthy()
 
     // The card summary uses the same formatter; scope to the mobile layout
     // so we don't match the desktop table jsdom also renders.
-    const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
+    const cards = container.querySelector<HTMLElement>('div.lg\\:hidden')!
     expect(within(cards).getByText('1m 30s')).toBeTruthy()
     expect(within(cards).getByText('2m')).toBeTruthy()
     expect(within(cards).getByText('45s')).toBeTruthy()
     const noneCard = within(cards)
       .getByText('Brazil Cerrado')
       .closest<HTMLElement>('.rounded-lg')!
-    const steepStat = within(noneCard)
-      .getByText('Steep')
-      .closest<HTMLElement>('div')!
-    expect(within(steepStat).getByText('-')).toBeTruthy()
+    expect(within(noneCard).queryByText('Steep')).toBeNull()
   })
 
   it('falls back to a dash for missing recipe values', () => {
@@ -177,9 +174,7 @@ describe('AeropressBrewsSection', () => {
     render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
-    // Empty grind/dose/water/steep summary columns render as "-"; empty notes
-    // show the "No notes..." placeholder in the expander (BrewDetails).
-    expect(table.getAllByText('-').length).toBeGreaterThanOrEqual(4)
+    expect(table.getAllByText('—').length).toBeGreaterThanOrEqual(4)
     expect(table.getByText('No notes...')).toBeTruthy()
   })
 
@@ -498,7 +493,6 @@ describe('AeropressBrewsSection', () => {
     const detail = within(region)
     expect(detail.getByText('Grinder')).toBeTruthy()
     expect(detail.getByText('Device')).toBeTruthy()
-    expect(detail.getByText('Days off roast')).toBeTruthy()
     expect(detail.getByText('tasted clean')).toBeTruthy()
     // AeroPress has no water temp — no method-specific expander field.
     expect(detail.queryByText('Water temp')).toBeNull()

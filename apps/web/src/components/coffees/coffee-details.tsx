@@ -22,12 +22,9 @@ export function CoffeeDetails({
   notes: string | null
 }) {
   const rows: Array<{ label: string; value: ReactNode }> = [
-    { label: 'Process', value: process || '-' },
-    { label: 'Roast level', value: roastLevel || '-' },
-    {
-      label: 'Varieties',
-      value: varieties.length > 0 ? varieties.join(', ') : '-',
-    },
+    { label: 'Process', value: process },
+    { label: 'Roast level', value: roastLevel },
+    { label: 'Varieties', value: varieties.join(', ') },
     { label: 'Dialed in', value: dialedIn },
   ]
 

@@ -76,15 +76,27 @@ type CoffeeRow = {
 
 const columnHelper = createColumnHelper<AppFeatures, CoffeeRow>()
 
+function coffeeSubtitle(coffee: CoffeeRow) {
+  const origins = coffee.origins.map((origin) =>
+    [origin.country?.name, origin.region?.name].filter(Boolean).join(', '),
+  )
+  return [coffee.roaster?.name, ...origins].filter(Boolean).join(' · ')
+}
+
 function CoffeeNameCell({ row }: CellContext<AppFeatures, CoffeeRow, string>) {
   const trpc = useTRPC()
   const { data: shelf } = useQuery(trpc.coffee.shelf.queryOptions())
   const coffee = row.original
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+    <>
       {coffee.name}
-      {shelf && !shelf.coffeeIds.includes(coffee.id) && <OffShelfBadge />}
-    </span>
+      {shelf && !shelf.coffeeIds.includes(coffee.id) && (
+        <>
+          {' '}
+          <OffShelfBadge />
+        </>
+      )}
+    </>
   )
 }
 
@@ -143,27 +155,24 @@ const columns = columnHelper.columns([
   columnHelper.accessor((row) => row.roaster?.name ?? '', {
     id: 'roaster',
     header: 'Roaster',
-    cell: (info) => info.getValue() || '-',
-    meta: { cardSummary: true },
+    meta: { cardHidden: true },
   }),
   columnHelper.accessor((row) => formatOriginNames(row.origins, 'country'), {
     id: 'country',
     header: 'Country',
-    cell: (info) => info.getValue(),
-    meta: { cardSummary: true },
+    meta: { cardHidden: true },
   }),
   columnHelper.accessor((row) => formatOriginNames(row.origins, 'region'), {
     id: 'region',
     header: 'Region',
-    cell: (info) => info.getValue(),
-    meta: { cardSummary: true },
+    meta: { cardHidden: true },
   }),
   columnHelper.display({
     id: 'actions',
     header: '',
     cell: CoffeeActionsCell,
     enableSorting: false,
-    meta: { cardHideLabel: true },
+    meta: { cardActions: true },
   }),
   expanderColumn<CoffeeRow>(),
 ])
@@ -247,6 +256,7 @@ export function Coffee() {
         />
         <DataTable
           table={table}
+          renderCardSubtitle={(row) => coffeeSubtitle(row.original)}
           renderSubComponent={(row) => (
             <div className="flex flex-col gap-3">
               {shelf && !shelf.coffeeIds.includes(row.original.id) && (
@@ -258,7 +268,7 @@ export function Coffee() {
                 varieties={row.original.varieties.flatMap((v) =>
                   v ? [v.name] : [],
                 )}
-                dialedIn={row.original.isDialedIn ? 'Yes' : '-'}
+                dialedIn={row.original.isDialedIn ? 'Yes' : null}
                 notes={row.original.notes}
               />
             </div>
