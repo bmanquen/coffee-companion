@@ -161,7 +161,7 @@ function TableValue<T extends RowData>({
   const value = cell.getValue()
   return (
     <div
-      className="line-clamp-2 whitespace-normal wrap-break-word"
+      className="line-clamp-2 min-w-16 whitespace-normal wrap-anywhere"
       title={typeof value === 'string' ? value : undefined}
     >
       {content}
