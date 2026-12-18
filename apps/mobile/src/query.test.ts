@@ -36,16 +36,23 @@ describe('QueryProvider reads while the device reports offline', () => {
     await waitFor(() => expect(result.current.data).toBe('Ethiopia Guji'))
   })
 
-  it('reports a failed read instead of waiting for the connection', async () => {
+  it('reports a failed read after its retry instead of waiting for the connection', async () => {
+    let attempts = 0
     const { result } = await renderHook(
       () =>
         useQuery({
           queryKey: ['offline-failed-read'],
-          queryFn: () => Promise.reject(new Error('Network request failed')),
+          queryFn: () => {
+            attempts += 1
+            return Promise.reject(new Error('Network request failed'))
+          },
+          retry: 1,
+          retryDelay: 0,
         }),
       { wrapper },
     )
     await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(attempts).toBe(2)
   })
 })
 
