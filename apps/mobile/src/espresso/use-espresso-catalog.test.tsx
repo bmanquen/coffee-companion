@@ -1,8 +1,4 @@
-import {
-  QueryClient,
-  onlineManager,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { ESPRESSO_SHOT_PAGE_SIZE } from '@coffee-companion/api/lib/espresso'
 import { QueryProvider } from '../query'
@@ -540,115 +536,6 @@ describe('useEspressoCatalog', () => {
     expect(result.current.loadError).toBeNull()
   })
 
-  it('treats a Retry paused offline as running', async () => {
-    const saved = shot({ id: 'shot-saved', coffeeName: 'Saved' })
-    let rows = [shot({ id: 'shot-1', coffeeName: 'Shot 1' })]
-    let failNext = false
-    let reads = 0
-    const api: EspressoApi = {
-      load: () => Promise.resolve(catalog({ shots: [] })),
-      listShots: () => {
-        reads += 1
-        if (failNext) {
-          failNext = false
-          return Promise.reject(new Error('Network request failed'))
-        }
-        return Promise.resolve({
-          items: rows,
-          total: rows.length,
-          nextCursor: null,
-        })
-      },
-      loadPrefill: () => Promise.resolve(null),
-      create: async () => {
-        rows = [saved, ...rows]
-        failNext = true
-      },
-    }
-    const { result } = await renderCatalog(api)
-    await waitFor(() => expect(result.current.catalog?.shots).toHaveLength(1))
-    await act(async () => {
-      result.current.save(shotInput)
-    })
-    await waitFor(() => expect(result.current.loadError).not.toBeNull())
-    expect(result.current.retrying).toBe(false)
-
-    const readsBeforeRetry = reads
-    onlineManager.setOnline(false)
-    try {
-      await act(async () => {
-        result.current.reload()
-      })
-      // The Retry waits for the connection: Try again and Load more are busy,
-      // and a second press does not queue the read again.
-      expect(result.current.retrying).toBe(true)
-      expect(result.current.refreshing).toBe(true)
-      const readsWhilePaused = reads
-      // A paused read runs nothing yet, so only a cancel would show a
-      // replacement being queued.
-      const cancel = jest.spyOn(QueryClient.prototype, 'cancelQueries')
-      try {
-        await act(async () => {
-          result.current.reload()
-        })
-        expect(cancel).not.toHaveBeenCalled()
-      } finally {
-        cancel.mockRestore()
-      }
-      expect(reads).toBe(readsWhilePaused)
-    } finally {
-      onlineManager.setOnline(true)
-    }
-    await waitFor(() =>
-      expect(result.current.catalog?.shots[0]?.id).toBe(saved.id),
-    )
-    // The first Retry's read, run once on reconnect.
-    expect(reads).toBe(readsBeforeRetry + 1)
-  })
-
-  it('keeps Load more busy while the next page is paused offline', async () => {
-    const PAGE = ESPRESSO_SHOT_PAGE_SIZE
-    const rows = Array.from({ length: PAGE + 1 }, (_, index) =>
-      shot({ id: `shot-${index + 1}`, coffeeName: `Shot ${index + 1}` }),
-    )
-    const api: EspressoApi = {
-      load: () => Promise.resolve(catalog({ shots: [] })),
-      listShots: (cursor) =>
-        Promise.resolve(
-          cursor
-            ? { items: rows.slice(PAGE), total: rows.length, nextCursor: null }
-            : {
-                items: rows.slice(0, PAGE),
-                total: rows.length,
-                nextCursor: `after:${rows[PAGE - 1].id}`,
-              },
-        ),
-      loadPrefill: () => Promise.resolve(null),
-      create: async () => {},
-    }
-    const { result } = await renderCatalog(api)
-    await waitFor(() =>
-      expect(result.current.catalog?.shots).toHaveLength(PAGE),
-    )
-
-    onlineManager.setOnline(false)
-    try {
-      await act(async () => {
-        result.current.loadMore()
-      })
-      // The page waits for the connection: the footer is busy, not a
-      // whole-history refresh.
-      expect(result.current.loadingMore).toBe(true)
-      expect(result.current.refreshing).toBe(false)
-    } finally {
-      onlineManager.setOnline(true)
-    }
-    await waitFor(() =>
-      expect(result.current.catalog?.shots).toHaveLength(PAGE + 1),
-    )
-    expect(result.current.loadingMore).toBe(false)
-  })
-
   it('recovers a failed post-save read on reconnect while the cached page is still fresh', async () => {
     const saved = shot({ id: 'shot-saved', coffeeName: 'Saved' })
     let rows = [shot({ id: 'shot-1', coffeeName: 'Shot 1' })]
@@ -856,37 +743,6 @@ describe('useEspressoCatalog', () => {
     await waitFor(() => expect(result.current.loadError).not.toBeNull())
     // The Retry banner shows on its own, not over a spinner that never ends.
     expect(result.current.loading).toBe(false)
-  })
-
-  it('is loading, not empty, while an empty history read is paused offline', async () => {
-    const api: EspressoApi = {
-      load: () => Promise.resolve(catalog({ shots: [] })),
-      listShots: () =>
-        Promise.resolve({ items: [], total: 0, nextCursor: null }),
-      loadPrefill: () => Promise.resolve(null),
-      create: async () => {},
-    }
-    const { result } = await renderHook(
-      () => ({
-        catalog: useEspressoCatalog(api, USER),
-        client: useQueryClient(),
-      }),
-      { wrapper },
-    )
-    await waitFor(() => expect(result.current.catalog.loading).toBe(false))
-    expect(result.current.catalog.catalog?.shots).toEqual([])
-    onlineManager.setOnline(false)
-    try {
-      await act(async () => {
-        void result.current.client.invalidateQueries({
-          queryKey: [ESPRESSO_SHOTS_QUERY_KEY, USER],
-        })
-      })
-      // Offline, the read pauses: neither pending nor fetching.
-      expect(result.current.catalog.loading).toBe(true)
-    } finally {
-      onlineManager.setOnline(true)
-    }
   })
 
   it('aborts a history read when a save cancels it', async () => {

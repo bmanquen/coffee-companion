@@ -57,6 +57,8 @@ export function createMobileQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
+        networkMode: 'always',
+        refetchOnReconnect: true,
         retry: isTest ? false : 1,
         staleTime: 30_000,
         gcTime: isTest ? 0 : undefined,
