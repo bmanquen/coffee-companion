@@ -24,23 +24,37 @@ test('small screens show the bottom tab bar and header, not the sidebar', async 
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
 })
 
-test('the bottom tab bar hides while a text field has focus', async ({
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('the bottom tab bar hides while a text field has focus', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE)
+    await page.goto('/espresso/new')
+
+    const bottomNav = page.getByRole('navigation', { name: 'Primary' })
+    await expect(bottomNav).toBeVisible()
+
+    await page.getByLabel('Time (s)').focus()
+    await expect(bottomNav).toBeHidden()
+
+    await page.getByLabel('Notes').focus()
+    await expect(bottomNav).toBeHidden()
+
+    await page.getByRole('button', { name: 'Log', exact: true }).focus()
+    await expect(bottomNav).toBeVisible()
+  })
+})
+
+test('with a mouse, the bottom tab bar stays while a text field has focus', async ({
   page,
 }) => {
-  await page.setViewportSize(MOBILE)
+  await page.setViewportSize(TABLET)
   await page.goto('/espresso/new')
 
-  const bottomNav = page.getByRole('navigation', { name: 'Primary' })
-  await expect(bottomNav).toBeVisible()
-
   await page.getByLabel('Time (s)').focus()
-  await expect(bottomNav).toBeHidden()
-
-  await page.getByLabel('Notes').focus()
-  await expect(bottomNav).toBeHidden()
-
-  await page.getByRole('button', { name: 'Log', exact: true }).focus()
-  await expect(bottomNav).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
 })
 
 test('tablet-width screens still use the mobile bottom tab bar (< lg)', async ({
