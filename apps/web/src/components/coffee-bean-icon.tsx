@@ -9,6 +9,7 @@ export const CoffeeBean = createLucideIcon('coffee-bean', [
       rx: '9.5',
       ry: '7',
       transform: 'rotate(-45 12 12)',
+      key: 'outline',
     },
   ],
   [
@@ -16,6 +17,7 @@ export const CoffeeBean = createLucideIcon('coffee-bean', [
     {
       d: 'M4.9 13C8.4 10 15.6 14 19.1 11',
       transform: 'rotate(-45 12 12)',
+      key: 'crease',
     },
   ],
 ])
