@@ -16,6 +16,7 @@ import {
 import { useEspressoCoffeeFilter } from '@/hooks/use-espresso-coffee-filter'
 import type { EspressoShotWithRelations } from '@/types'
 import type { AppFeatures } from '@/components/data-table'
+import type { ReactNode } from 'react'
 
 const columnHelper = createColumnHelper<
   AppFeatures,
@@ -61,7 +62,13 @@ const columns = columnHelper.columns([
 
 // onChoose runs whenever the user changes a filter, pages on, or opens a
 // shot, which the dashboard takes as choosing Espresso.
-export function EspressoBrewFeed({ onChoose }: { onChoose?: () => void } = {}) {
+export function EspressoBrewFeed({
+  picker,
+  onChoose,
+}: {
+  picker: ReactNode
+  onChoose?: () => void
+}) {
   const { coffeesQuery, coffees, coffeeOptions, coffeeId, setCoffeeId } =
     useEspressoCoffeeFilter()
   const [dialedInOnly, setDialedInOnly] = useState(false)
@@ -82,7 +89,7 @@ export function EspressoBrewFeed({ onChoose }: { onChoose?: () => void } = {}) {
 
   return (
     <BrewFeed
-      title="Espresso"
+      picker={picker}
       brews={items}
       columns={columns}
       renderDetails={(row) => renderBrewDetails(row.original)}

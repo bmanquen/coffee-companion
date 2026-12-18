@@ -147,7 +147,7 @@ describe('EspressoBrewsSection', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
     seedLog(queryClient, trpc, [])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     expect(screen.getByText(/No espresso shots yet/i)).toBeTruthy()
   })
@@ -160,7 +160,7 @@ describe('EspressoBrewsSection', () => {
       queryFn: () => new Promise<never>(() => {}),
     })
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     expect(screen.getByRole('status')).toBeTruthy()
     expect(screen.getByText(ESPRESSO_LOADING_SHOTS)).toBeTruthy()
@@ -181,7 +181,7 @@ describe('EspressoBrewsSection', () => {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       seedEspressoShotPage(queryClient, trpc, [makeRecentShot({ id: 's1' })])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       expect(await screen.findByText(ESPRESSO_COFFEES_LOAD_FAILED)).toBeTruthy()
       expect(
         within(screen.getByRole('table')).getByText('Ethiopia Guji'),
@@ -224,7 +224,7 @@ describe('EspressoBrewsSection', () => {
       seedLog(queryClient, trpc, [guji], 1, { filters: { coffeeId: 'c1' } })
       seedCoffees(queryClient, trpc, coffees)
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       await act(() =>
         queryClient.invalidateQueries(trpc.coffee.getAll.queryFilter()),
       )
@@ -265,7 +265,7 @@ describe('EspressoBrewsSection', () => {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       seedCoffees(queryClient, trpc, [])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
       expect(await screen.findByText(ESPRESSO_LOAD_FAILED)).toBeTruthy()
       expect(screen.getByRole('button', { name: 'All coffees' })).toBeTruthy()
@@ -287,7 +287,7 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1', dose: '18', yield: '36' }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Ethiopia Guji')).toBeTruthy()
@@ -313,7 +313,7 @@ describe('EspressoBrewsSection', () => {
     seedLog(queryClient, trpc, [guji, huila])
     seedEspressoShotPage(queryClient, trpc, [huila], 1, undefined, { q: 'Huila' })
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Ethiopia Guji')).toBeTruthy()
@@ -341,7 +341,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('18g')).toBeTruthy() // dose
@@ -358,7 +358,7 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1', dose: '18', yield: '36' }),
     ])
 
-    const { container } = render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    const { container } = render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
     const yieldStat = within(cards).getByText('Yield').closest('div')!
@@ -374,7 +374,7 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1', dose: null, yield: '36' }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('36g')).toBeTruthy()
@@ -387,7 +387,7 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1', dose: null, yield: '36' }),
     ])
 
-    const { container } = render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    const { container } = render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const cards = container.querySelector<HTMLElement>('.lg\\:hidden')!
     expect(within(cards).queryByText('Ratio')).toBeNull()
@@ -401,7 +401,7 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1', dose: '18', yield: null }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('18g')).toBeTruthy()
@@ -421,7 +421,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     // Empty grind/dose/yield/time summary columns render as "-"; empty notes
@@ -447,7 +447,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const dialedRow = table.getByText('Ethiopia Guji').closest('tr')!
@@ -462,7 +462,7 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({ id: 's1' }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     // The edit control is an icon button wrapped in a Link; walk to the anchor.
@@ -494,7 +494,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const dialed = table.getByRole('button', {
@@ -516,7 +516,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     fireEvent.click(table.getByRole('button', { name: 'Delete shot' }))
@@ -544,7 +544,7 @@ describe('EspressoBrewsSection', () => {
         }),
       ])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(
         table.getByRole('button', { name: 'Mark Ethiopia Guji as dialed in' }),
@@ -588,7 +588,7 @@ describe('EspressoBrewsSection', () => {
         }),
       ])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(
         table.getByRole('button', { name: 'Dialed in Ethiopia Guji — clear' }),
@@ -622,7 +622,7 @@ describe('EspressoBrewsSection', () => {
       seedLog(queryClient, trpc, [shot])
       queryClient.setQueryData(trpc.dialedInBrew.list.queryKey(), [])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(table.getByRole('button', { name: 'Delete shot' }))
       const dialog = within(screen.getByRole('dialog'))
@@ -668,7 +668,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const row = within(screen.getByRole('table'))
       .getByText('Ethiopia Guji')
@@ -704,7 +704,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const row1 = table.getByText('Ethiopia Guji').closest('tr')!
@@ -738,7 +738,7 @@ describe('EspressoBrewsSection', () => {
         }),
       ])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
       const table = within(screen.getByRole('table'))
       const region = detailRegionFor('Ethiopia Guji')
@@ -785,7 +785,7 @@ describe('EspressoBrewsSection', () => {
     )
     seedLog(queryClient, trpc, first, first.length + 1)
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Coffee 0')).toBeTruthy()
@@ -814,7 +814,7 @@ describe('EspressoBrewsSection', () => {
       coffeeId: 'c-unloaded',
     })
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     fireEvent.click(screen.getByRole('button', { name: 'All coffees' }))
     fireEvent.click(screen.getByRole('option', { name: 'Kenya Nyeri' }))
 
@@ -863,7 +863,7 @@ describe('EspressoBrewsSection', () => {
       }
     }
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     fireEvent.click(screen.getByRole('button', { name: 'All coffees' }))
     fireEvent.click(screen.getByRole('option', { name: 'Colombia Huila' }))
     await waitFor(() =>
@@ -914,7 +914,7 @@ describe('EspressoBrewsSection', () => {
         trpcSuccess({ items: [serverOnly], total: 1, nextCursor: null }),
       )
     try {
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       fireEvent.click(screen.getByRole('button', { name: 'All coffees' }))
       fireEvent.click(screen.getByRole('option', { name: 'Colombia Huila' }))
 
@@ -974,7 +974,7 @@ describe('EspressoBrewsSection', () => {
       }),
     ])
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Ethiopia Guji · Sey')).toBeTruthy()
     expect(table.getByText('Ethiopia Guji · Onyx')).toBeTruthy()
@@ -1046,7 +1046,7 @@ describe('EspressoBrewsSection', () => {
         { q: 'Huila' },
       )
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       // Text queries, not role queries: role queries walk every row on each
       // waitFor poll, which nears the timeout under CI coverage.
       fireEvent.click(screen.getByText('Load more'))
@@ -1140,7 +1140,7 @@ describe('EspressoBrewsSection', () => {
       })
       queryClient.setQueryData(trpc.dialedInBrew.list.queryKey(), [])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
       await waitFor(() =>
         expect(
@@ -1227,7 +1227,7 @@ describe('EspressoBrewsSection', () => {
       }),
     )
     seedLog(queryClient, trpc, first, first.length + 1)
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     expect(
@@ -1275,7 +1275,7 @@ describe('EspressoBrewsSection', () => {
       seedLog(queryClient, trpc, [first, second])
       queryClient.setQueryData(trpc.dialedInBrew.list.queryKey(), [])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       expect(table.getByText('Ethiopia Guji')).toBeTruthy()
       expect(table.getByText('Kenya AA')).toBeTruthy()
@@ -1343,7 +1343,7 @@ describe('EspressoBrewsSection', () => {
       })
       queryClient.setQueryData(trpc.dialedInBrew.list.queryKey(), [])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       expect(await table.findByText('Coffee kept')).toBeTruthy()
       expect(table.getByText('Coffee removed')).toBeTruthy()
@@ -1388,7 +1388,7 @@ describe('EspressoBrewsSection', () => {
       seedLog(queryClient, trpc, [first, second])
       queryClient.setQueryData(trpc.dialedInBrew.list.queryKey(), [])
 
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       const kenyaRow = table.getByText('Kenya AA').closest('tr')
       expect(kenyaRow).toBeTruthy()
@@ -1443,7 +1443,7 @@ describe('EspressoBrewsSection', () => {
       queryFn: () => new Promise<never>(() => {}),
     })
 
-    render(<EspressoBrewsSection />, { wrapper: Wrapper })
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     expect(screen.getAllByText('Ethiopia Guji').length).toBeGreaterThan(0)
 
     fireEvent.change(screen.getByPlaceholderText('Filter shots...'), {
@@ -1486,7 +1486,7 @@ describe('EspressoBrewsSection', () => {
       trpcSuccess({ items: [], total: first.length, nextCursor: null }),
     )
     try {
-      render(<EspressoBrewsSection />, { wrapper: Wrapper })
+      render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
       // Text queries, not role queries: role queries walk all 20 rows on every
       // waitFor poll, which nears the timeout under CI coverage.
       fireEvent.click(screen.getByText('Load more'))

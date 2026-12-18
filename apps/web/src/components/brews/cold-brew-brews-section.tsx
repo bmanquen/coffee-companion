@@ -40,6 +40,7 @@ import { formatSteepMinutes } from '@/lib/brew'
 import type { ColdBrewBrewWithRelations } from '@/types'
 import type { CellContext, SortingState } from '@tanstack/react-table'
 import type { AppFeatures } from '@/components/data-table'
+import type { ReactNode } from 'react'
 
 const features = withRowModels({
   expandedRowModel: createExpandedRowModel(),
@@ -147,7 +148,7 @@ const columns = columnHelper.columns([
 // The Cold Brew log on /brews. Mirrors the other brew
 // sections: a per-coffee dialed-in toggle, the recipe columns, and per-row
 // edit/delete actions.
-export function ColdBrewBrewsSection() {
+export function ColdBrewBrewsSection({ picker }: { picker: ReactNode }) {
   'use no memo'
   const trpc = useTRPC()
   const { data: brews } = useSuspenseQuery(
@@ -204,8 +205,8 @@ export function ColdBrewBrewsSection() {
 
   return (
     <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex justify-between items-center w-full">
-        <h2 className="text-lg font-semibold">Cold Brew</h2>
+      <div className="flex w-full items-center justify-between gap-3">
+        {picker}
         <Link to="/cold-brew/new">
           <Button>
             <Plus />

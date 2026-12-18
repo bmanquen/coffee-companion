@@ -55,7 +55,7 @@ describe('AeropressBrewsSection', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
     queryClient.setQueryData(trpc.aeropressBrew.getAll.queryKey(), [])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     expect(screen.getByText(/No aeropress brews yet/i)).toBeTruthy()
   })
@@ -71,7 +71,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Ethiopia Guji')).toBeTruthy()
@@ -91,7 +91,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('15g')).toBeTruthy() // dose
@@ -134,7 +134,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    const { container } = render(<AeropressBrewsSection />, {
+    const { container } = render(<AeropressBrewsSection picker={null} />, {
       wrapper: Wrapper,
     })
 
@@ -174,7 +174,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     // Empty grind/dose/water/steep summary columns render as "-"; empty notes
@@ -200,7 +200,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const dialedRow = table.getByText('Ethiopia Guji').closest('tr')!
@@ -215,7 +215,7 @@ describe('AeropressBrewsSection', () => {
       makeAeropressBrew({ id: 'a1' }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     // The edit control is an icon button wrapped in a Link; walk to the anchor.
@@ -245,7 +245,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Ethiopia Guji')).toBeTruthy()
@@ -283,7 +283,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const search = (value: string) =>
@@ -324,7 +324,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const dialed = table.getByRole('button', {
@@ -346,7 +346,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     fireEvent.click(table.getByRole('button', { name: 'Delete brew' }))
@@ -375,7 +375,7 @@ describe('AeropressBrewsSection', () => {
         }),
       ])
 
-      render(<AeropressBrewsSection />, { wrapper: Wrapper })
+      render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(
         table.getByRole('button', {
@@ -414,7 +414,7 @@ describe('AeropressBrewsSection', () => {
         }),
       ])
 
-      render(<AeropressBrewsSection />, { wrapper: Wrapper })
+      render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(
         table.getByRole('button', {
@@ -447,7 +447,7 @@ describe('AeropressBrewsSection', () => {
         makeAeropressBrew({ id: 'a1' }),
       ])
 
-      render(<AeropressBrewsSection />, { wrapper: Wrapper })
+      render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
       const table = within(screen.getByRole('table'))
       fireEvent.click(table.getByRole('button', { name: 'Delete brew' }))
       const dialog = within(screen.getByRole('dialog'))
@@ -484,7 +484,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const row = within(screen.getByRole('table'))
       .getByText('Ethiopia Guji')
@@ -522,7 +522,7 @@ describe('AeropressBrewsSection', () => {
       }),
     ])
 
-    render(<AeropressBrewsSection />, { wrapper: Wrapper })
+    render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     const row1 = table.getByText('Ethiopia Guji').closest('tr')!
@@ -556,7 +556,7 @@ describe('AeropressBrewsSection', () => {
         }),
       ])
 
-      render(<AeropressBrewsSection />, { wrapper: Wrapper })
+      render(<AeropressBrewsSection picker={null} />, { wrapper: Wrapper })
 
       const table = within(screen.getByRole('table'))
       const region = detailRegionFor('Ethiopia Guji')

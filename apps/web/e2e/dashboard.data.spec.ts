@@ -48,10 +48,10 @@ test('signed-in pages carry the navigation chrome, with Home on the dashboard', 
 
   // The chrome hangs off the authenticated layout, so it renders on every
   // signed-in page.
-  await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible()
-  await page.getByRole('button', { name: 'Open menu' }).click()
   await expect(
-    page.getByRole('link', { name: 'Home', exact: true }),
+    page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Home', exact: true }),
   ).toHaveAttribute('href', '/dashboard')
 })
 

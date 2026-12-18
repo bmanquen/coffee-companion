@@ -54,7 +54,7 @@ describe('AeropressBrewFeed', () => {
       }),
     ])
 
-    const { container } = render(<AeropressBrewFeed />, { wrapper: Wrapper })
+    const { container } = render(<AeropressBrewFeed picker={null} />, { wrapper: Wrapper })
 
     const table = within(screen.getByRole('table'))
     expect(table.getByText('1m 30s')).toBeTruthy()

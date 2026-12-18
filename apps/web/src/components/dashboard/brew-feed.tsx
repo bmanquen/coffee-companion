@@ -41,7 +41,7 @@ export type BrewFeedFilter<T> = {
 
 // Filters run client-side unless the parent owns them (espresso filters on the server).
 export function BrewFeed<T extends BrewRow>({
-  title,
+  picker,
   brews,
   columns,
   renderDetails,
@@ -63,7 +63,7 @@ export function BrewFeed<T extends BrewRow>({
   onExpand,
   onPageChange,
 }: {
-  title: string
+  picker: ReactNode
   brews: Array<T>
   // TanStack itself types its columns option with `any` for the cell value.
   columns: Array<ColumnDef<AppFeatures, T, any>>
@@ -237,8 +237,8 @@ export function BrewFeed<T extends BrewRow>({
 
   return (
     <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex justify-between items-center w-full">
-        <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="flex w-full items-center justify-between gap-3">
+        {picker}
         <Link to={newTo}>
           <Button>
             <Plus />

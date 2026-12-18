@@ -1,23 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { clickUntil } from './helpers'
 
-// Navigation's slide-out menu uses a real Radix Sheet, so it's covered here in
-// a real browser rather than jsdom. Runs as the authenticated (data) user.
-test('nav menu shows the authenticated links', async ({ page }) => {
+test('the desktop sidebar shows the authenticated links without opening anything', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/dashboard')
 
-  // The slide-out menu is non-modal, so the page behind it stays in the DOM;
-  // match the nav links exactly to avoid colliding with page actions like the
-  // dashboard's "Add Coffee" link.
-  const coffeeLink = page.getByRole('link', { name: 'Coffee', exact: true })
-  await clickUntil(page.getByRole('button', { name: 'Open menu' }), coffeeLink)
-
-  await expect(coffeeLink).toBeVisible()
-  await expect(
-    page.getByRole('link', { name: 'Brews', exact: true }),
-  ).toBeVisible()
-  await expect(
-    page.getByRole('link', { name: 'Equipment', exact: true }),
-  ).toBeVisible()
+  const sidebar = page.getByRole('navigation', { name: 'Main' })
+  for (const name of ['Home', 'Coffee', 'Brews', 'Equipment', 'Account']) {
+    await expect(
+      sidebar.getByRole('link', { name, exact: true }),
+    ).toBeVisible()
+  }
   await expect(page.getByRole('button', { name: 'Sign Out' })).toBeVisible()
 })

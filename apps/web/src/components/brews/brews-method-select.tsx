@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { brewMethods } from './methods'
 import type { BrewMethod } from './methods'
+import type { RefObject } from 'react'
 
 // Searchable method switcher for /brews. Same Command dropdown as the
 // dashboard MethodPicker and CoffeeFilter; labelled so the control has a name
@@ -20,9 +21,11 @@ import type { BrewMethod } from './methods'
 export function BrewsMethodSelect({
   selectedMethod,
   onSelectMethod,
+  focusOnMountRef,
 }: {
   selectedMethod: BrewMethod
   onSelectMethod: (method: BrewMethod) => void
+  focusOnMountRef: RefObject<boolean>
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -42,19 +45,26 @@ export function BrewsMethodSelect({
   }
 
   useLayoutEffect(() => {
+    if (!focusOnMountRef.current) return
+    focusOnMountRef.current = false
+    triggerRef.current?.focus()
+  }, [focusOnMountRef])
+
+  useLayoutEffect(() => {
     if (open || !restoreFocusRef.current) return
     restoreFocusRef.current = false
     triggerRef.current?.focus()
   }, [open])
 
   const handleSelect = (next: BrewMethod) => {
+    if (next !== selectedMethod) focusOnMountRef.current = true
     onSelectMethod(next)
     close(true)
   }
 
   return (
     <div className="flex w-full flex-col gap-2 sm:w-72">
-      <Label id={labelId} htmlFor={triggerId}>
+      <Label id={labelId} htmlFor={triggerId} className="sr-only">
         Brewing method
       </Label>
       <div

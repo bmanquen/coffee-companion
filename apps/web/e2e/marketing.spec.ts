@@ -133,7 +133,7 @@ test('marketing pages render none of the authenticated app chrome', async ({
     // <header>, so a leak shows up as two rather than as a missing element,
     // which a toHaveCount(0) would never catch.
     await expect(page.getByRole('banner')).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(
       0,
     )

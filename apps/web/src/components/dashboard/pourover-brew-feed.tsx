@@ -12,6 +12,7 @@ import { useTRPC } from '@/integrations/trpc/react'
 import { formatBrewSeconds } from '@/lib/brew'
 import type { PouroverBrewWithRelations } from '@/types'
 import type { AppFeatures } from '@/components/data-table'
+import type { ReactNode } from 'react'
 
 const columnHelper = createColumnHelper<
   AppFeatures,
@@ -55,7 +56,7 @@ const columns = columnHelper.columns([
 
 // The Pour Over tab of the dashboard: the full pour over history as a
 // reference-only feed. Loads the method's getAll and hands it to BrewFeed.
-export function PouroverBrewFeed() {
+export function PouroverBrewFeed({ picker }: { picker: ReactNode }) {
   const trpc = useTRPC()
   const { data: brews } = useSuspenseQuery(
     trpc.pouroverBrew.getAll.queryOptions(),
@@ -63,7 +64,7 @@ export function PouroverBrewFeed() {
 
   return (
     <BrewFeed
-      title="Pour Over"
+      picker={picker}
       brews={brews}
       columns={columns}
       renderDetails={(row) =>

@@ -153,24 +153,26 @@ export function Dashboard({
   feeds: Array<MethodFeed>
   now: Date
 }) {
+  const picker = (
+    <MethodPicker
+      selectedMethod={selectedMethod}
+      onSelectMethod={onSelectMethod}
+      feeds={feeds}
+      now={now}
+    />
+  )
   return (
-    <div className="flex flex-col w-full max-w-4xl mx-auto gap-8 py-6">
+    <div className="flex flex-col w-full max-w-4xl mx-auto gap-8">
       <H1>Dashboard</H1>
-      <div className="flex flex-col w-full gap-3">
-        <MethodPicker
-          selectedMethod={selectedMethod}
-          onSelectMethod={onSelectMethod}
-          feeds={feeds}
-          now={now}
-        />
-        {selectedMethod === 'espresso' && (
-          <EspressoBrewFeed onChoose={onChooseEspresso} />
-        )}
-        {selectedMethod === 'pourover' && <PouroverBrewFeed />}
-        {selectedMethod === 'frenchpress' && <FrenchpressBrewFeed />}
-        {selectedMethod === 'aeropress' && <AeropressBrewFeed />}
-        {selectedMethod === 'coldbrew' && <ColdBrewBrewFeed />}
-      </div>
+      {selectedMethod === 'espresso' && (
+        <EspressoBrewFeed picker={picker} onChoose={onChooseEspresso} />
+      )}
+      {selectedMethod === 'pourover' && <PouroverBrewFeed picker={picker} />}
+      {selectedMethod === 'frenchpress' && (
+        <FrenchpressBrewFeed picker={picker} />
+      )}
+      {selectedMethod === 'aeropress' && <AeropressBrewFeed picker={picker} />}
+      {selectedMethod === 'coldbrew' && <ColdBrewBrewFeed picker={picker} />}
     </div>
   )
 }

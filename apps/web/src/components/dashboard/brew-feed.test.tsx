@@ -75,7 +75,7 @@ function renderFeed(
   })
   return render(
     <BrewFeed
-      title="Espresso"
+      picker={null}
       brews={[guji, kenya]}
       columns={columns}
       renderDetails={() => null}
@@ -224,7 +224,7 @@ describe('BrewFeed', () => {
     )
     const feed = (brews: Array<ReturnType<typeof makeRecentShot>>) => (
       <BrewFeed
-        title="Espresso"
+        picker={null}
         brews={brews}
         columns={columns}
         renderDetails={() => null}
@@ -280,7 +280,7 @@ describe('BrewFeed', () => {
     })
     const feed = (brews: Array<ReturnType<typeof makeRecentShot>>) => (
       <BrewFeed
-        title="Espresso"
+        picker={null}
         brews={brews}
         columns={columns}
         renderDetails={(row) =>
