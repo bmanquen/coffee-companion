@@ -12,7 +12,6 @@ import { useTRPC } from '@/integrations/trpc/react'
 import { formatBrewSeconds } from '@/lib/brew'
 import type { FrenchpressBrewWithRelations } from '@/types'
 import type { AppFeatures } from '@/components/data-table'
-import type { ReactNode } from 'react'
 
 const columnHelper = createColumnHelper<
   AppFeatures,
@@ -56,7 +55,7 @@ const columns = columnHelper.columns([
 
 // The French Press tab of the dashboard: the full french press history as a
 // reference-only feed. Loads the method's getAll and hands it to BrewFeed.
-export function FrenchpressBrewFeed({ picker }: { picker: ReactNode }) {
+export function FrenchpressBrewFeed() {
   const trpc = useTRPC()
   const { data: brews } = useSuspenseQuery(
     trpc.frenchpressBrew.getAll.queryOptions(),
@@ -64,14 +63,12 @@ export function FrenchpressBrewFeed({ picker }: { picker: ReactNode }) {
 
   return (
     <BrewFeed
-      picker={picker}
       brews={brews}
       columns={columns}
       renderDetails={(row) =>
         renderBrewDetails(row.original, waterTempExtra(row.original.waterTemp))
       }
       newTo="/frenchpress/new"
-      logLabel="Log Brew"
       emptyMessage="No french press brews yet."
       emptyLinkLabel="Log your first french press brew"
     />

@@ -26,14 +26,14 @@ export default function Navigation() {
   const [signingOut, setSigningOut] = useState(false)
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar px-3 py-4 text-sidebar-foreground lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-4 text-sidebar-foreground lg:flex">
       <span className="px-3 py-2 font-semibold">Coffee Companion</span>
       <nav aria-label="Main" className="mt-4 flex flex-col gap-1">
         {links.map(({ to, label, icon: Icon, exact }) => (
           <Link
             key={to}
             to={to}
-            activeOptions={{ exact }}
+            activeOptions={{ exact, includeSearch: false }}
             className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-sidebar-accent data-[status=active]:bg-primary data-[status=active]:font-medium data-[status=active]:text-primary-foreground"
           >
             <Icon className="h-5 w-5" aria-hidden="true" />

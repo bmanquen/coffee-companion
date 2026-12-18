@@ -64,8 +64,12 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 vi.mock('@/components/ui/command', () => ({
   Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   CommandList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CommandGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CommandEmpty: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  CommandGroup: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  CommandEmpty: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
   CommandInput: ({ placeholder }: { placeholder?: string }) => (
     <input placeholder={placeholder} />
   ),
@@ -157,7 +161,9 @@ function renderDashboard(
     (m) => m.value === selectedMethod,
   )!.label
   const openPicker = () =>
-    fireEvent.click(screen.getByRole('button', { name: currentLabel }))
+    fireEvent.click(
+      screen.getByRole('button', { name: `Brewing method ${currentLabel}` }),
+    )
   return { ...providers, ...utils, onSelectMethod, openPicker }
 }
 
@@ -166,7 +172,9 @@ describe('Dashboard', () => {
     renderDashboard('espresso', [makeRecentShot()])
 
     // The collapsed picker reflects the current method.
-    expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Brewing method Espresso' }),
+    ).toBeTruthy()
 
     // The eight previous stacked cards are gone.
     expect(screen.queryByText('Recent Espresso Shots')).toBeNull()
@@ -185,7 +193,9 @@ describe('Dashboard', () => {
     expect(table.getByText('36g')).toBeTruthy()
     expect(table.getByText('1:2')).toBeTruthy()
     expect(table.getByText('Ratio')).toBeTruthy()
-    expect(within(table.getByText('36g').closest('td')!).queryByText('1:2')).toBeNull()
+    expect(
+      within(table.getByText('36g').closest('td')!).queryByText('1:2'),
+    ).toBeNull()
     expect(table.getByText('28s')).toBeTruthy()
   })
 
@@ -266,9 +276,7 @@ describe('Dashboard', () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockRejectedValueOnce(new Error('Network request failed'))
-      .mockResolvedValue(
-        trpcSuccess({ items: [], total: 0, nextCursor: null }),
-      )
+      .mockResolvedValue(trpcSuccess({ items: [], total: 0, nextCursor: null }))
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       seedCoffees(queryClient, trpc, [])
@@ -295,9 +303,7 @@ describe('Dashboard', () => {
       expect(screen.queryByText(/No espresso shots yet/i)).toBeNull()
 
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-      expect(
-        await screen.findByText(/No espresso shots yet/i),
-      ).toBeTruthy()
+      expect(await screen.findByText(/No espresso shots yet/i)).toBeTruthy()
     } finally {
       fetchSpy.mockRestore()
     }
@@ -315,11 +321,16 @@ describe('Dashboard', () => {
       coffeeId: 'c2',
       coffee: makeRecentCoffee({ id: 'c2', name: 'Kenya AA' }),
     })
-    renderDashboard('espresso', [dialed, other], {}, ({ queryClient, trpc }) => {
-      seedEspressoShotPage(queryClient, trpc, [dialed], 1, undefined, {
-        dialedIn: true,
-      })
-    })
+    renderDashboard(
+      'espresso',
+      [dialed, other],
+      {},
+      ({ queryClient, trpc }) => {
+        seedEspressoShotPage(queryClient, trpc, [dialed], 1, undefined, {
+          dialedIn: true,
+        })
+      },
+    )
 
     let table = within(screen.getByRole('table'))
     expect(table.getByText('Kenya AA')).toBeTruthy()
@@ -446,7 +457,9 @@ describe('Dashboard', () => {
         fireEvent.click(screen.getByLabelText('Next page'))
       })
       expect(screen.getByText('Page 2 of 2')).toBeTruthy()
-      expect(within(screen.getByRole('table')).getByText('Coffee 6')).toBeTruthy()
+      expect(
+        within(screen.getByRole('table')).getByText('Coffee 6'),
+      ).toBeTruthy()
 
       expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
       // Page 2 holds one shot, so the loaded shots fill it before page 3.
@@ -455,7 +468,9 @@ describe('Dashboard', () => {
       expect(
         within(screen.getByRole('table')).getByText('Extra 1'),
       ).toBeTruthy()
-      expect(within(screen.getByRole('table')).getByText('Coffee 6')).toBeTruthy()
+      expect(
+        within(screen.getByRole('table')).getByText('Coffee 6'),
+      ).toBeTruthy()
 
       await act(async () => {
         fireEvent.click(screen.getByText('All coffees'))
@@ -467,7 +482,9 @@ describe('Dashboard', () => {
       expect(
         within(screen.getByRole('table')).getAllByText('Coffee 1'),
       ).toHaveLength(5)
-      expect(within(screen.getByRole('table')).queryByText('Coffee 6')).toBeNull()
+      expect(
+        within(screen.getByRole('table')).queryByText('Coffee 6'),
+      ).toBeNull()
     } finally {
       fetchSpy.mockRestore()
     }
@@ -1001,9 +1018,7 @@ describe('Dashboard', () => {
     renderDashboard('espresso', shots)
 
     expect(screen.getByText('Page 1 of 2')).toBeTruthy()
-    expect(
-      within(screen.getByRole('table')).queryByText('Coffee 6'),
-    ).toBeNull()
+    expect(within(screen.getByRole('table')).queryByText('Coffee 6')).toBeNull()
 
     await act(async () => {
       fireEvent.click(screen.getByLabelText('Next page'))
@@ -1011,6 +1026,35 @@ describe('Dashboard', () => {
 
     expect(screen.getByText('Page 2 of 2')).toBeTruthy()
     expect(within(screen.getByRole('table')).getByText('Coffee 6')).toBeTruthy()
+  })
+
+  it('keeps the open picker and its search when the selected method changes under it', () => {
+    const { openPicker, rerender, onSelectMethod } = renderDashboard(
+      'espresso',
+      [makeRecentShot()],
+    )
+    openPicker()
+    fireEvent.change(screen.getByPlaceholderText('Search methods...'), {
+      target: { value: 'pour' },
+    })
+
+    rerender(
+      <Dashboard
+        selectedMethod="pourover"
+        onSelectMethod={onSelectMethod}
+        feeds={[{ method: 'espresso', brews: [makeRecentShot()] }]}
+        now={NOW}
+      />,
+    )
+
+    expect(
+      screen
+        .getByRole('button', { name: 'Brewing method Pour Over' })
+        .getAttribute('aria-expanded'),
+    ).toBe('true')
+    expect(
+      screen.getByPlaceholderText<HTMLInputElement>('Search methods...').value,
+    ).toBe('pour')
   })
 
   it('lists every method alphabetically in the picker', () => {
@@ -1337,9 +1381,9 @@ describe('Dashboard', () => {
       ).toBe('fetching')
       failRequests()
       await waitFor(() => {
-        expect(queryClient.getQueryState(trpc.coffee.getAll.queryKey())?.status).toBe(
-          'error',
-        )
+        expect(
+          queryClient.getQueryState(trpc.coffee.getAll.queryKey())?.status,
+        ).toBe('error')
         expect(
           queryClient.getQueryState(espressoShotInfiniteOptions(trpc).queryKey)
             ?.status,
@@ -1441,7 +1485,9 @@ describe('Dashboard', () => {
           pageParams: [null],
         })
       })
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
       expect(detail().className).toContain('grid-rows-[1fr]')
       expect(
         within(screen.getByRole('table')).getByText(/Niche Zero/),
@@ -1499,12 +1545,17 @@ describe('Dashboard', () => {
   })
 
   it('keeps Espresso chosen while Next refreshes a feed whose refresh failed', async () => {
-    const pageOne = Array.from({ length: ESPRESSO_SHOT_PAGE_SIZE }, (_, index) =>
-      makeRecentShot({
-        id: espressoShotFixtureId(index),
-        coffee: makeRecentCoffee({ id: `c${index}`, name: `Coffee ${index}` }),
-        createdAt: new Date('2026-06-03T08:00:00.000Z'),
-      }),
+    const pageOne = Array.from(
+      { length: ESPRESSO_SHOT_PAGE_SIZE },
+      (_, index) =>
+        makeRecentShot({
+          id: espressoShotFixtureId(index),
+          coffee: makeRecentCoffee({
+            id: `c${index}`,
+            name: `Coffee ${index}`,
+          }),
+          createdAt: new Date('2026-06-03T08:00:00.000Z'),
+        }),
     )
     // After the refresh every shot is older than the Pour Over brew, so
     // recency alone would now pick Pour Over.
@@ -1574,14 +1625,18 @@ describe('Dashboard', () => {
       queryClient.setQueryData(trpc.aeropressBrew.getAll.queryKey(), [])
       queryClient.setQueryData(trpc.coldBrewBrew.getAll.queryKey(), [])
       const { rerender } = render(<DashboardContainer />, { wrapper: Wrapper })
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
 
       const shotKey = espressoShotInfiniteOptions(trpc).queryKey
       await act(() => queryClient.invalidateQueries({ queryKey: shotKey }))
       await waitFor(() =>
         expect(queryClient.getQueryState(shotKey)?.status).toBe('error'),
       )
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
 
       for (let step = 0; step < 3; step += 1) {
         fireEvent.click(screen.getByLabelText('Next page'))
@@ -1603,8 +1658,12 @@ describe('Dashboard', () => {
       expect(
         within(screen.getByRole('table')).getByText('Coffee extra'),
       ).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Pour Over' })).toBeNull()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
+      expect(
+        screen.queryByRole('button', { name: 'Brewing method Pour Over' }),
+      ).toBeNull()
     } finally {
       searchSpy.mockRestore()
       navigateSpy.mockRestore()
@@ -1652,7 +1711,9 @@ describe('Dashboard', () => {
         resolvePage?.({ items: [shot], total: 1, nextCursor: null })
       })
       expect(await screen.findAllByText('Ethiopia Guji')).not.toHaveLength(0)
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
       expect(screen.queryByText('Kenya AA')).toBeNull()
     } finally {
       searchSpy.mockRestore()
@@ -1716,7 +1777,9 @@ describe('Dashboard', () => {
       // No espresso shots at all: recency alone would pick Pour Over. The
       // open picker shows when the page has reached the dashboard.
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Espresso' }))
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Brewing method Espresso' }),
+        )
       })
       await act(async () => {
         resolvePage?.({ items: [], total: 0, nextCursor: null })
@@ -1724,8 +1787,12 @@ describe('Dashboard', () => {
       expect(
         await screen.findByRole('option', { name: /Espresso.*No brews yet/ }),
       ).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Pour Over' })).toBeNull()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
+      expect(
+        screen.queryByRole('button', { name: 'Brewing method Pour Over' }),
+      ).toBeNull()
       expect(screen.getByRole('button', { name: /Kenya AA/ })).toBeTruthy()
     } finally {
       fetchSpy.mockRestore()
@@ -1756,7 +1823,9 @@ describe('Dashboard', () => {
       })
       render(<DashboardContainer />, { wrapper: Wrapper })
       expect(await screen.findAllByText('Kenya AA')).not.toHaveLength(0)
-      expect(screen.getByRole('button', { name: 'Pour Over' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Pour Over' }),
+      ).toBeTruthy()
     } finally {
       searchSpy.mockRestore()
       navigateSpy.mockRestore()
@@ -1803,7 +1872,9 @@ describe('Dashboard', () => {
       )
       render(<DashboardContainer />, { wrapper: Wrapper })
       expect(await screen.findAllByText('Ethiopia Guji')).not.toHaveLength(0)
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
     } finally {
       searchSpy.mockRestore()
       navigateSpy.mockRestore()
@@ -1838,7 +1909,9 @@ describe('Dashboard', () => {
           .getAllByRole('option')
           .find((option) => option.textContent.startsWith('Espresso'))
           ?.textContent
-      fireEvent.click(screen.getByRole('button', { name: 'Pour Over' }))
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Brewing method Pour Over' }),
+      )
       expect(espressoRow()).toBe('EspressoLoading…')
 
       await act(async () => {
@@ -1897,7 +1970,9 @@ describe('Dashboard', () => {
       seedCoffees(queryClient, trpc, [])
       render(<DashboardContainer />, { wrapper: Wrapper })
       expect(await screen.findByText(ESPRESSO_LOAD_FAILED)).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Espresso' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Espresso' }),
+      ).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
       expect(screen.queryByText(/No espresso shots yet/i)).toBeNull()
     } finally {
@@ -1933,7 +2008,7 @@ describe('Dashboard', () => {
       })
       render(<DashboardContainer />, { wrapper: Wrapper })
       expect(
-        await screen.findByRole('button', { name: 'Pour Over' }),
+        await screen.findByRole('button', { name: 'Brewing method Pour Over' }),
       ).toBeTruthy()
       await act(() => queryClient.invalidateQueries({ queryKey: shotKey }))
       await waitFor(() =>
@@ -1943,7 +2018,9 @@ describe('Dashboard', () => {
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
       // The page already shown has no shots, so Pour Over stays chosen; a
       // failed refresh of it does not owe Espresso a retry.
-      expect(screen.getByRole('button', { name: 'Pour Over' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Brewing method Pour Over' }),
+      ).toBeTruthy()
       expect(screen.queryByText(ESPRESSO_LOAD_FAILED)).toBeNull()
     } finally {
       fetchSpy.mockRestore()
@@ -2072,4 +2149,3 @@ describe('Dashboard', () => {
     }
   })
 })
-

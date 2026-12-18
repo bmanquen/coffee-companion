@@ -12,7 +12,6 @@ import { useTRPC } from '@/integrations/trpc/react'
 import { formatSteepMinutes } from '@/lib/brew'
 import type { ColdBrewBrewWithRelations } from '@/types'
 import type { AppFeatures } from '@/components/data-table'
-import type { ReactNode } from 'react'
 
 const columnHelper = createColumnHelper<
   AppFeatures,
@@ -53,7 +52,7 @@ const columns = columnHelper.columns([
 
 // The Cold Brew tab of the dashboard: the full cold brew history as a
 // reference-only feed. Loads the method's getAll and hands it to BrewFeed.
-export function ColdBrewBrewFeed({ picker }: { picker: ReactNode }) {
+export function ColdBrewBrewFeed() {
   const trpc = useTRPC()
   const { data: brews } = useSuspenseQuery(
     trpc.coldBrewBrew.getAll.queryOptions(),
@@ -61,7 +60,6 @@ export function ColdBrewBrewFeed({ picker }: { picker: ReactNode }) {
 
   return (
     <BrewFeed
-      picker={picker}
       brews={brews}
       columns={columns}
       renderDetails={(row) =>
@@ -71,7 +69,6 @@ export function ColdBrewBrewFeed({ picker }: { picker: ReactNode }) {
         )
       }
       newTo="/cold-brew/new"
-      logLabel="Log Brew"
       emptyMessage="No cold brews yet."
       emptyLinkLabel="Log your first cold brew"
     />

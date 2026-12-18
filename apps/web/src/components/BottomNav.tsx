@@ -25,7 +25,7 @@ export default function BottomNav() {
           <li key={to} className="flex-1">
             <Link
               to={to}
-              activeOptions={{ exact }}
+              activeOptions={{ exact, includeSearch: false }}
               className="group flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-muted-foreground transition-colors data-[status=active]:text-primary"
             >
               <Icon className="h-5 w-5" aria-hidden="true" />

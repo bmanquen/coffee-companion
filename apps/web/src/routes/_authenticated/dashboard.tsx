@@ -1,5 +1,8 @@
 import { useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { H1 } from '@/components/typography/h1'
 import { EspressoBrewFeed } from '@/components/dashboard/espresso-brew-feed'
 import { PouroverBrewFeed } from '@/components/dashboard/pourover-brew-feed'
@@ -8,6 +11,7 @@ import { AeropressBrewFeed } from '@/components/dashboard/aeropress-brew-feed'
 import { ColdBrewBrewFeed } from '@/components/dashboard/cold-brew-brew-feed'
 import { MethodPicker } from '@/components/dashboard/method-picker'
 import {
+  dashboardMethods,
   isDashboardMethod,
   resolveSelectedMethod,
 } from '@/components/dashboard/methods'
@@ -28,8 +32,7 @@ export const Route = createFileRoute('/_authenticated/dashboard')({
   validateSearch: (
     search: Record<string, unknown>,
   ): { method?: DashboardMethod } => {
-    const method =
-      typeof search.method === 'string' ? search.method : undefined
+    const method = typeof search.method === 'string' ? search.method : undefined
     return isDashboardMethod(method) ? { method } : {}
   },
   // Warm every tab so selecting one renders server-side instead of flashing a spinner.
@@ -73,8 +76,7 @@ export function DashboardContainer() {
   const espressoQuery = useInfiniteQuery(espressoShotInfiniteOptions(trpc))
   // A delete can empty page one while a later cached page still has shots.
   const espresso =
-    espressoQuery.data?.pages.find((page) => page.items.length > 0)?.items ??
-    []
+    espressoQuery.data?.pages.find((page) => page.items.length > 0)?.items ?? []
   const { data: pourover } = useSuspenseQuery(
     trpc.pouroverBrew.getAll.queryOptions(),
   )
@@ -153,26 +155,35 @@ export function Dashboard({
   feeds: Array<MethodFeed>
   now: Date
 }) {
-  const picker = (
-    <MethodPicker
-      selectedMethod={selectedMethod}
-      onSelectMethod={onSelectMethod}
-      feeds={feeds}
-      now={now}
-    />
-  )
+  const selected = dashboardMethods.find((m) => m.value === selectedMethod)
   return (
     <div className="flex flex-col w-full max-w-4xl mx-auto gap-8">
       <H1>Dashboard</H1>
-      {selectedMethod === 'espresso' && (
-        <EspressoBrewFeed picker={picker} onChoose={onChooseEspresso} />
-      )}
-      {selectedMethod === 'pourover' && <PouroverBrewFeed picker={picker} />}
-      {selectedMethod === 'frenchpress' && (
-        <FrenchpressBrewFeed picker={picker} />
-      )}
-      {selectedMethod === 'aeropress' && <AeropressBrewFeed picker={picker} />}
-      {selectedMethod === 'coldbrew' && <ColdBrewBrewFeed picker={picker} />}
+      <Card className="flex flex-col gap-4 w-full bg-white p-6">
+        <div className="flex w-full items-center justify-between gap-3">
+          <MethodPicker
+            selectedMethod={selectedMethod}
+            onSelectMethod={onSelectMethod}
+            feeds={feeds}
+            now={now}
+          />
+          {selected && (
+            <Link to={selected.newTo}>
+              <Button>
+                <Plus />
+                {selected.logLabel}
+              </Button>
+            </Link>
+          )}
+        </div>
+        {selectedMethod === 'espresso' && (
+          <EspressoBrewFeed onChoose={onChooseEspresso} />
+        )}
+        {selectedMethod === 'pourover' && <PouroverBrewFeed />}
+        {selectedMethod === 'frenchpress' && <FrenchpressBrewFeed />}
+        {selectedMethod === 'aeropress' && <AeropressBrewFeed />}
+        {selectedMethod === 'coldbrew' && <ColdBrewBrewFeed />}
+      </Card>
     </div>
   )
 }

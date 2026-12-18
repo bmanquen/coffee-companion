@@ -11,7 +11,6 @@ import { useTRPC } from '@/integrations/trpc/react'
 import { formatBrewSeconds } from '@/lib/brew'
 import type { AeropressBrewWithRelations } from '@/types'
 import type { AppFeatures } from '@/components/data-table'
-import type { ReactNode } from 'react'
 
 const columnHelper = createColumnHelper<
   AppFeatures,
@@ -55,7 +54,7 @@ const columns = columnHelper.columns([
 
 // The AeroPress tab of the dashboard: the full aeropress history as a
 // reference-only feed. Loads the method's getAll and hands it to BrewFeed.
-export function AeropressBrewFeed({ picker }: { picker: ReactNode }) {
+export function AeropressBrewFeed() {
   const trpc = useTRPC()
   const { data: brews } = useSuspenseQuery(
     trpc.aeropressBrew.getAll.queryOptions(),
@@ -63,12 +62,10 @@ export function AeropressBrewFeed({ picker }: { picker: ReactNode }) {
 
   return (
     <BrewFeed
-      picker={picker}
       brews={brews}
       columns={columns}
       renderDetails={(row) => renderBrewDetails(row.original)}
       newTo="/aeropress/new"
-      logLabel="Log Brew"
       emptyMessage="No aeropress brews yet."
       emptyLinkLabel="Log your first aeropress brew"
     />
