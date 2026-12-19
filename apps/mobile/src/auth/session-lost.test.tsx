@@ -1,0 +1,229 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react-native'
+import { router } from 'expo-router'
+import * as SecureStore from 'expo-secure-store'
+import { renderApp } from '../test/render-app'
+import { App } from '../App'
+import { idleEspressoApi } from '../espresso/types'
+import { WELCOME_SCREEN_TEST_ID } from '../welcome'
+import { sessionAtom } from './auth-client'
+import { ERROR_SESSION_ENDED, ERROR_SESSION_NOT_KEPT } from './copy'
+import {
+  E2E_AUTH_HEADER,
+  E2E_SIGN_IN,
+  E2E_USER_ENV,
+  E2E_USER_WITH_DATA,
+} from './e2e'
+import { SIGN_IN_SCREEN_TEST_ID } from './SignInScreen'
+import { SESSION_COOKIE_KEY } from './session-store'
+
+jest.mock('@trpc/client', () => {
+  type MockLink = {
+    url: string
+    fetch: (url: string, init: RequestInit) => Promise<Response>
+  }
+  const call = (link: MockLink) => async () => {
+    const response = await link.fetch(link.url, { method: 'GET' })
+    if (!response.ok) throw new Error(`tRPC ${response.status}`)
+    return response.json()
+  }
+  const route = (link: MockLink): unknown =>
+    new Proxy(
+      {},
+      {
+        get: (_target, key) =>
+          key === 'query' || key === 'mutate' ? call(link) : route(link),
+      },
+    )
+  return {
+    httpBatchLink: (options: MockLink) => options,
+    createTRPCClient: ({ links }: { links: Array<MockLink> }) =>
+      route(links[0]),
+  }
+})
+
+const memory = new Map<string, string>()
+
+type Server = 'knows-session' | 'forgot-session' | 'unreachable'
+let server: Server = 'knows-session'
+let refuseData = false
+
+function json(body: unknown, status = 200) {
+  return Promise.resolve(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    }),
+  )
+}
+
+function sessionBody(userId: string) {
+  return {
+    user: { id: userId, name: 'E2E Tester', email: `${userId}@example.com` },
+    session: { id: `e2e-session-${userId}`, userId },
+  }
+}
+
+function respond(input: RequestInfo | URL, init?: RequestInit) {
+  const url =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url
+  if (url.includes('/api/trpc')) {
+    return refuseData
+      ? json(
+          {
+            error: {
+              message: 'UNAUTHORIZED',
+              code: -32001,
+              data: { code: 'UNAUTHORIZED', httpStatus: 401 },
+            },
+          },
+          401,
+        )
+      : json([])
+  }
+  if (url.includes('/get-session')) {
+    if (refuseData && server === 'unreachable') {
+      return Promise.reject(new TypeError('Network request failed'))
+    }
+    if (refuseData && server === 'forgot-session') return json(null)
+    const userId = new Headers(init?.headers).get(E2E_AUTH_HEADER)?.trim()
+    return json(userId ? sessionBody(userId) : null)
+  }
+  return json(null)
+}
+
+async function signInThenRefuseData() {
+  await renderApp(<App espresso={idleEspressoApi} />)
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: E2E_SIGN_IN })).toBeTruthy()
+  })
+  await fireEvent.press(screen.getByRole('button', { name: E2E_SIGN_IN }))
+  await waitFor(() => {
+    expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+  })
+  const checksBefore = sessionChecks()
+  refuseData = true
+  await openEquipment()
+  return checksBefore
+}
+
+async function openEquipment() {
+  await act(() => router.navigate('/equipment'))
+}
+
+function sessionChecks() {
+  return jest
+    .mocked(globalThis.fetch)
+    .mock.calls.filter(([input]) => String(input).includes('/get-session'))
+    .length
+}
+
+describe('a data request refused as signed out', () => {
+  const previousUser = process.env[E2E_USER_ENV]
+  const originalFetch = globalThis.fetch
+
+  beforeEach(() => {
+    memory.clear()
+    server = 'knows-session'
+    refuseData = false
+    process.env[E2E_USER_ENV] = E2E_USER_WITH_DATA
+    const atom = sessionAtom()
+    atom.set({
+      data: null,
+      error: null,
+      isPending: false,
+      isRefetching: false,
+      refetch: atom.get().refetch,
+    })
+    jest
+      .mocked(SecureStore.getItem)
+      .mockImplementation((key) => memory.get(key) ?? null)
+    jest
+      .mocked(SecureStore.getItemAsync)
+      .mockImplementation((key) => Promise.resolve(memory.get(key) ?? null))
+    jest.mocked(SecureStore.setItem).mockImplementation((key, value) => {
+      memory.set(key, value)
+    })
+    jest.mocked(SecureStore.setItemAsync).mockImplementation((key, value) => {
+      memory.set(key, value)
+      return Promise.resolve()
+    })
+    jest.mocked(SecureStore.deleteItemAsync).mockImplementation((key) => {
+      memory.delete(key)
+      return Promise.resolve()
+    })
+    globalThis.fetch = jest.fn(respond)
+  })
+
+  afterEach(() => {
+    cleanup()
+    globalThis.fetch = originalFetch
+    jest
+      .mocked(SecureStore.getItemAsync)
+      .mockImplementation(() => Promise.resolve(null))
+    jest
+      .mocked(SecureStore.setItemAsync)
+      .mockImplementation(() => Promise.resolve())
+    jest
+      .mocked(SecureStore.deleteItemAsync)
+      .mockImplementation(() => Promise.resolve())
+    if (previousUser === undefined) delete process.env[E2E_USER_ENV]
+    else process.env[E2E_USER_ENV] = previousUser
+  })
+
+  it('signs out and says the session ended when the server has no session', async () => {
+    server = 'forgot-session'
+    await signInThenRefuseData()
+
+    await waitFor(() => {
+      expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
+    })
+    expect(screen.getByText(ERROR_SESSION_ENDED)).toBeTruthy()
+    expect(memory.get(SESSION_COOKIE_KEY) ?? '').not.toContain(
+      E2E_USER_WITH_DATA,
+    )
+  }, 15_000)
+
+  it('says the device lost the sign-in when no session cookie was stored', async () => {
+    server = 'forgot-session'
+    await renderApp(<App espresso={idleEspressoApi} />)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: E2E_SIGN_IN })).toBeTruthy()
+    })
+    await fireEvent.press(screen.getByRole('button', { name: E2E_SIGN_IN }))
+    await waitFor(() => {
+      expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+    })
+    memory.delete(SESSION_COOKIE_KEY)
+    refuseData = true
+    await openEquipment()
+
+    await waitFor(() => {
+      expect(screen.getByText(ERROR_SESSION_NOT_KEPT)).toBeTruthy()
+    })
+  }, 15_000)
+
+  it.each<Server>(['knows-session', 'unreachable'])(
+    'stays signed in when the session check finds the server %s',
+    async (state) => {
+      server = state
+      const checksBefore = await signInThenRefuseData()
+
+      await waitFor(() => {
+        expect(sessionChecks()).toBeGreaterThan(checksBefore)
+      })
+      expect(screen.queryByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeNull()
+      expect(memory.get(SESSION_COOKIE_KEY)).toContain(E2E_USER_WITH_DATA)
+    },
+    15_000,
+  )
+})

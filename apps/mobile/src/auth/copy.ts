@@ -25,6 +25,10 @@ export const ERROR_SIGN_IN_CONFLICT_BODY =
   "Try signing in with the method you used when you created your account. If you're still stuck, contact support."
 export const ERROR_SIGN_IN_UNAVAILABLE =
   "Sign-in isn't available right now. Try again later."
+export const ERROR_SESSION_ENDED =
+  'Your sign-in ended. Sign in again to see your coffee.'
+export const ERROR_SESSION_NOT_KEPT =
+  "This phone didn't keep your sign-in. Sign in again to see your coffee."
 export const ERROR_PLAY_SERVICES =
   'To sign in with Google, this phone needs Google Play services.'
 
