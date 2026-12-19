@@ -9,6 +9,7 @@ import { router } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { renderApp } from '../test/render-app'
 import { App } from '../App'
+import { ERROR_LOAD_EQUIPMENT } from '../equipment/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { SIGN_OUT_TEST_ID, WELCOME_SCREEN_TEST_ID } from '../welcome'
 import { sessionAtom } from './auth-client'
@@ -25,10 +26,12 @@ import { SESSION_COOKIE_KEY } from './session-store'
 jest.mock('@trpc/client', () => {
   type MockLink = {
     url: string
+    headers: () => Promise<Record<string, string>>
     fetch: (url: string, init: RequestInit) => Promise<Response>
   }
   const call = (link: MockLink) => async () => {
-    const response = await link.fetch(link.url, { method: 'GET' })
+    const headers = await link.headers()
+    const response = await link.fetch(link.url, { method: 'GET', headers })
     if (!response.ok) throw new Error(`tRPC ${response.status}`)
     return response.json()
   }
@@ -231,13 +234,6 @@ describe('a data request refused as signed out', () => {
   it.each<[string, () => void]>([
     ['was deleted', () => mockMemory.delete(SESSION_COOKIE_KEY)],
     ['is an empty jar', () => mockMemory.set(SESSION_COOKIE_KEY, '{}')],
-    [
-      'cannot be read',
-      () =>
-        jest
-          .mocked(SecureStore.getItemAsync)
-          .mockRejectedValue(new Error('keychain unavailable')),
-    ],
   ])(
     'says the device lost the sign-in when its session cookie %s',
     async (_state, loseCookie) => {
@@ -261,6 +257,50 @@ describe('a data request refused as signed out', () => {
     },
     15_000,
   )
+
+  it('stays signed in and sends nothing when the session cookie cannot be read', async () => {
+    await signInThenRefuseData()
+    jest
+      .mocked(SecureStore.getItemAsync)
+      .mockRejectedValue(new Error('keychain unavailable'))
+    const checksBefore = sessionChecks()
+    await act(() => router.navigate('/'))
+    await openEquipment()
+
+    expect(await screen.findByText(ERROR_LOAD_EQUIPMENT)).toBeTruthy()
+    expect(screen.queryByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeNull()
+    expect(sessionChecks()).toBe(checksBefore)
+  }, 15_000)
+
+  it('says nothing about a lost sign-in when the user signs out during the cleanup', async () => {
+    server = 'forgot-session'
+    let releaseDelete = () => {}
+    jest.mocked(SecureStore.deleteItemAsync).mockImplementationOnce(
+      (key) =>
+        new Promise<void>((resolve) => {
+          releaseDelete = () => {
+            mockMemory.delete(key)
+            resolve()
+          }
+        }),
+    )
+    await signInThenRefuseData()
+    await waitFor(() => {
+      expect(jest.mocked(SecureStore.deleteItemAsync)).toHaveBeenCalled()
+    })
+    await act(() => router.navigate('/account'))
+    await fireEvent.press(await screen.findByTestId(SIGN_OUT_TEST_ID))
+    await act(() => {
+      releaseDelete()
+    })
+    await waitFor(() => {
+      expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
+    })
+
+    await expect(
+      screen.findByText(ERROR_SESSION_ENDED, {}, { timeout: 500 }),
+    ).rejects.toThrow()
+  }, 15_000)
 
   it('still signs out and says why when the stored session cannot be deleted', async () => {
     server = 'forgot-session'
