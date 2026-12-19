@@ -32,4 +32,24 @@ describe('SupportPage', () => {
       'https://apps.apple.com/account/subscriptions',
     )
   })
+
+  it("sends Google Play subscribers to Google Play's subscriptions page", () => {
+    render(<SupportPage />)
+
+    const link = within(
+      screen.getByRole('region', { name: 'Manage or cancel Pro' }),
+    ).getByRole('link', { name: /Google Play/ })
+    expect(link.getAttribute('href')).toBe(
+      'https://play.google.com/store/account/subscriptions',
+    )
+  })
+
+  it('warns that deleting the account cancels neither store subscription', () => {
+    render(<SupportPage />)
+
+    const section = within(
+      screen.getByRole('region', { name: 'Delete your account' }),
+    )
+    expect(section.getByText(/App Store or Google Play/)).toBeTruthy()
+  })
 })

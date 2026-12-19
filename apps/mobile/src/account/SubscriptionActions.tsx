@@ -17,13 +17,13 @@ import {
   MANAGE_SUBSCRIPTION,
   PRIVACY_POLICY,
   PURCHASE_PENDING,
-  RENEWAL_TERMS,
   RESTORE_PURCHASES,
   RESTORING_PURCHASES,
   SEE_PLANS,
   TERMS_OF_USE,
   accountBuyTestId,
   buyLabel,
+  renewalTerms,
 } from './copy'
 import type { AccountApi, AccountPlan, StoreOffer } from './types'
 
@@ -173,14 +173,16 @@ function Offer({
           ))}
           {pending ? <Text>{PURCHASE_PENDING}</Text> : null}
           {error ? <ErrorBanner message={error} /> : null}
-          <Text variant="muted">{RENEWAL_TERMS}</Text>
+          <Text variant="muted">{renewalTerms(offer.store)}</Text>
           <View style={styles.links}>
-            <Button
-              title={TERMS_OF_USE}
-              variant="link"
-              accessibilityRole="link"
-              onPress={() => void Linking.openURL(APPLE_TERMS_URL)}
-            />
+            {offer.store === 'appStore' ? (
+              <Button
+                title={TERMS_OF_USE}
+                variant="link"
+                accessibilityRole="link"
+                onPress={() => void Linking.openURL(APPLE_TERMS_URL)}
+              />
+            ) : null}
             <Button
               title={PRIVACY_POLICY}
               variant="link"

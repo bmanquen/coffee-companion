@@ -30,9 +30,9 @@ import {
   MANAGE_ON_WEB,
   PRIVACY_POLICY,
   PURCHASE_PENDING,
-  RENEWAL_TERMS,
   RESTORE_SCREEN_TEST_ID,
   RESTORE_TEST_ID,
+  TERMS_OF_USE,
   accountBuyTestId,
 } from './copy'
 import { AccountScreen } from './AccountScreen'
@@ -437,6 +437,7 @@ describe('Restore account', () => {
 
 const IN_APP: StoreOffer = {
   kind: 'inApp',
+  store: 'appStore',
   packages: [
     { id: '$rc_monthly', period: 'monthly', price: '€5,49' },
     { id: '$rc_annual', period: 'annual', price: '€49,99' },
@@ -495,7 +496,12 @@ describe('Selling Pro on Account', () => {
     expect(
       screen.getByTestId(accountBuyTestId('$rc_annual')),
     ).toHaveTextContent('Pro yearly · €49,99')
-    expect(screen.getByText(RENEWAL_TERMS)).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Pro renews automatically at the same price until you cancel it in your App Store subscriptions, at least a day before the period ends.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText(TERMS_OF_USE)).toBeTruthy()
     expect(screen.queryByTestId(ACCOUNT_SEE_PLANS_TEST_ID)).toBeNull()
 
     await fireEvent.press(screen.getByTestId(accountBuyTestId('$rc_annual')))
@@ -508,6 +514,41 @@ describe('Selling Pro on Account', () => {
       'Plan Pro',
     )
     expect(screen.queryByTestId(accountBuyTestId('$rc_annual'))).toBeNull()
+  })
+
+  it('sells Pro through Google Play on Android, with its renewal terms and no Apple terms', async () => {
+    const PRO_ON_PLAY: AccountPlan = {
+      ...PRO_IN_APP_STORE,
+      subscription: {
+        plan: 'pro',
+        endsAt: null,
+        billedBy: 'playStore',
+        alsoBilledBy: null,
+      },
+    }
+    const plan = jest
+      .fn<Promise<AccountPlan>, []>()
+      .mockResolvedValueOnce(FREE)
+      .mockResolvedValue(PRO_ON_PLAY)
+    const account = fakeAccount(FREE, {
+      ...offering({ ...IN_APP, store: 'playStore' }),
+      plan,
+    })
+    await openAccount(account)
+
+    expect(
+      await screen.findByText(
+        'Pro renews automatically at the same price until you cancel it in your Google Play subscriptions, at least a day before the period ends.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText(TERMS_OF_USE)).toBeNull()
+    expect(screen.getByText(PRIVACY_POLICY)).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId(accountBuyTestId('$rc_monthly')))
+
+    expect(await screen.findByText('Billed through Google Play.')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId(ACCOUNT_MANAGE_TEST_ID))
+    expect(account.manageInStore).toHaveBeenCalledWith('playStore')
   })
 
   it('opens the privacy policy from the purchase terms', async () => {
@@ -535,7 +576,7 @@ describe('Selling Pro on Account', () => {
     expect(screen.getByTestId(accountBuyTestId('$rc_monthly'))).toBeTruthy()
   })
 
-  it('says the purchase went through when the Plan has not caught up yet', async () => {
+  it('says the purchase is being processed when the Plan has not caught up yet', async () => {
     const plan = jest.fn<Promise<AccountPlan>, []>(() => Promise.resolve(FREE))
     const account = fakeAccount(FREE, {
       ...offering(IN_APP),

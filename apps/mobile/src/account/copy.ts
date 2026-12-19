@@ -1,6 +1,10 @@
 import { restoreDeadline } from '@coffee-companion/api/lib/account-restore-window'
 import { planName, storeDeleteLine } from '@coffee-companion/api/lib/plan'
-import type { CurrentGrant, EndedGrant } from '@coffee-companion/api/lib/plan'
+import type {
+  CurrentGrant,
+  EndedGrant,
+  Store,
+} from '@coffee-companion/api/lib/plan'
 import type { AccountPlan, StorePackage } from './types'
 
 export const TAB_ACCOUNT = 'Account'
@@ -35,14 +39,19 @@ export const RESTORING_PURCHASES = 'Restoring…'
 export const BUYING = 'Subscribing…'
 export const MANAGE_ON_WEB =
   'This Subscription is billed on the web, so you manage it there.'
-export const RENEWAL_TERMS =
-  'Pro renews automatically at the same price until you cancel it in your App Store subscriptions, at least a day before the period ends.'
+const subscriptionsName: Record<Store, string> = {
+  appStore: 'App Store',
+  playStore: 'Google Play',
+}
+export function renewalTerms(store: Store) {
+  return `Pro renews automatically at the same price until you cancel it in your ${subscriptionsName[store]} subscriptions, at least a day before the period ends.`
+}
 export const TERMS_OF_USE = 'Terms of Use'
 export const PRIVACY_POLICY = 'Privacy Policy'
 export const APPLE_TERMS_URL =
   'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 export const PURCHASE_PENDING =
-  'Your purchase went through. It can take a few minutes to show here.'
+  "Your purchase is being processed. Pro shows here once it's confirmed."
 export const ERROR_BUY = "We couldn't finish your purchase. Try again."
 export const ERROR_RESTORE_PURCHASES =
   "We couldn't restore your purchases. Try again."

@@ -29,6 +29,7 @@ describe('recipients', () => {
       'Google',
       'Apple',
       'Stripe',
+      'RevenueCat',
       'Resend',
     ])
   })

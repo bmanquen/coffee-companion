@@ -135,6 +135,27 @@ export const recipients: Array<Recipient> = [
     policyUrl: 'https://stripe.com/privacy',
   },
   {
+    name: 'RevenueCat',
+    slug: 'revenuecat',
+    purpose:
+      'Keeps track of Pro when you buy it in the iPhone or Android app. Apple or Google takes the payment, and RevenueCat tells us which Plan it bought and until when.',
+    receives: [
+      'A random id for your account, so a purchase belongs to you on every device you sign in on.',
+      'The purchase as the App Store or Google Play reports it: the plan, its price and currency, the store country, and when it started, renews, or ended.',
+      'What its library on your phone adds by itself: the app version, the device model and operating system, your language, and your IP address, from which it works out your country.',
+    ],
+    neverReceives: [
+      'Your name, your email address, or anything else that says who you are outside our own system.',
+      'Your card or bank details. Apple or Google holds those, and neither RevenueCat nor we ever see them.',
+      'Any coffee, brew, roaster, tasting note, or piece of equipment.',
+      'Anything at all, unless you open the Account tab in the app. Someone who only uses the website is never sent to RevenueCat.',
+    ],
+    retention:
+      'RevenueCat keeps the purchase record under its own policy, not under a setting of ours. Apple and Google keep their own record of the sale under theirs.',
+    lawfulBasis: CONTRACT_BASIS,
+    policyUrl: 'https://www.revenuecat.com/privacy/',
+  },
+  {
     name: 'Resend',
     slug: 'resend',
     purpose:

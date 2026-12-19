@@ -698,7 +698,7 @@ export function createLiveAccountApi(): AccountApi {
     storeOffer,
     async buy(userId, packageId) {
       const result = await buyPackage(userId, packageId)
-      if (result === 'cancelled') return result
+      if (result !== 'bought') return result
       try {
         await client.plan.syncStore.mutate()
         return result
