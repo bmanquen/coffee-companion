@@ -155,6 +155,12 @@ async function openEquipment() {
   await act(() => router.navigate('/equipment'))
 }
 
+function dataRequests() {
+  return jest
+    .mocked(globalThis.fetch)
+    .mock.calls.filter(([input]) => String(input).includes('/api/trpc')).length
+}
+
 function sessionChecks() {
   return jest
     .mocked(globalThis.fetch)
@@ -259,17 +265,30 @@ describe('a data request refused as signed out', () => {
   )
 
   it('stays signed in and sends nothing when the session cookie cannot be read', async () => {
-    await signInThenRefuseData()
+    await renderApp(<App espresso={idleEspressoApi} />)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: E2E_SIGN_IN })).toBeTruthy()
+    })
+    await fireEvent.press(screen.getByRole('button', { name: E2E_SIGN_IN }))
+    await waitFor(() => {
+      expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+    })
+    const readsBefore = jest.mocked(SecureStore.getItemAsync).mock.calls.length
+    const dataRequestsBefore = dataRequests()
+    const checksBefore = sessionChecks()
     jest
       .mocked(SecureStore.getItemAsync)
       .mockRejectedValue(new Error('keychain unavailable'))
-    const checksBefore = sessionChecks()
-    await act(() => router.navigate('/'))
+    refuseData = true
     await openEquipment()
 
     expect(await screen.findByText(ERROR_LOAD_EQUIPMENT)).toBeTruthy()
-    expect(screen.queryByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeNull()
+    expect(
+      jest.mocked(SecureStore.getItemAsync).mock.calls.length,
+    ).toBeGreaterThan(readsBefore)
+    expect(dataRequests()).toBe(dataRequestsBefore)
     expect(sessionChecks()).toBe(checksBefore)
+    expect(screen.queryByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeNull()
   }, 15_000)
 
   it('says nothing about a lost sign-in when the user signs out during the cleanup', async () => {
@@ -300,6 +319,40 @@ describe('a data request refused as signed out', () => {
     await expect(
       screen.findByText(ERROR_SESSION_ENDED, {}, { timeout: 500 }),
     ).rejects.toThrow()
+  }, 15_000)
+
+  it('keeps a new sign-in when the cleanup finishes after it', async () => {
+    server = 'forgot-session'
+    let releaseDelete = () => {}
+    jest.mocked(SecureStore.deleteItemAsync).mockImplementationOnce(
+      (key) =>
+        new Promise<void>((resolve) => {
+          releaseDelete = () => {
+            mockMemory.delete(key)
+            resolve()
+          }
+        }),
+    )
+    await signInThenRefuseData()
+    await waitFor(() => {
+      expect(jest.mocked(SecureStore.deleteItemAsync)).toHaveBeenCalled()
+    })
+    await act(() => router.navigate('/account'))
+    await fireEvent.press(await screen.findByTestId(SIGN_OUT_TEST_ID))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: E2E_SIGN_IN })).toBeTruthy()
+    })
+    server = 'knows-session'
+    refuseData = false
+    await fireEvent.press(screen.getByRole('button', { name: E2E_SIGN_IN }))
+    await act(() => {
+      releaseDelete()
+    })
+
+    await waitFor(() => {
+      expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+    })
+    expect(mockMemory.get(SESSION_COOKIE_KEY)).toContain(E2E_USER_WITH_DATA)
   }, 15_000)
 
   it('still signs out and says why when the stored session cannot be deleted', async () => {
