@@ -96,6 +96,7 @@ export function useAuth(): Auth {
   const [emailSentTo, setEmailSentTo] = useState<string | null>(null)
   const inFlight = useRef(false)
   const checkingSession = useRef(false)
+  const authChanges = useRef(0)
 
   useEffect(
     () =>
@@ -105,7 +106,9 @@ export function useAuth(): Auth {
         checkingSession.current = true
         try {
           const cookie = readSessionCookie()
+          const changesBefore = authChanges.current
           const checked = await authClient.getSession()
+          if (authChanges.current !== changesBefore) return
           if (checked.data || checked.error) return
           logAuthFailure('session-lost', {
             status: 401,
@@ -148,6 +151,7 @@ export function useAuth(): Auth {
   const run = async (action: () => Promise<void>) => {
     if (inFlight.current) return
     inFlight.current = true
+    authChanges.current += 1
     setError(null)
     setBusy(true)
     try {
@@ -241,6 +245,7 @@ export function useAuth(): Auth {
     signOut: async () => {
       if (inFlight.current) return
       inFlight.current = true
+      authChanges.current += 1
       setError(null)
       setBusy(true)
       try {
