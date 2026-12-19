@@ -86,3 +86,16 @@ export function clearClientSession() {
 export function getSessionCookie(): Promise<string> {
   return authClient.getCookie()
 }
+
+let dataRefusedListener: () => void = () => {}
+
+export function onDataRefused(listener: () => void) {
+  dataRefusedListener = listener
+  return () => {
+    if (dataRefusedListener === listener) dataRefusedListener = () => {}
+  }
+}
+
+export function reportDataRefused() {
+  dataRefusedListener()
+}

@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { appleSignInAvailable, signInWithApple } from './apple'
 import { apiBaseUrl } from './config'
 import {
   authClient,
   clearClientSession,
+  onDataRefused,
   refetchClientSession,
+  sessionAtom,
 } from './auth-client'
 import {
   ERROR_INVALID_EMAIL,
@@ -12,6 +14,8 @@ import {
   ERROR_PASSWORD_TOO_LONG,
   ERROR_PASSWORD_TOO_SHORT,
   ERROR_PLAY_SERVICES,
+  ERROR_SESSION_ENDED,
+  ERROR_SESSION_NOT_KEPT,
   ERROR_SIGN_IN_CONFLICT_BODY,
   ERROR_SIGN_IN_CONFLICT_TITLE,
   ERROR_SIGN_IN_FAILED,
@@ -91,6 +95,38 @@ export function useAuth(): Auth {
   const [busy, setBusy] = useState(false)
   const [emailSentTo, setEmailSentTo] = useState<string | null>(null)
   const inFlight = useRef(false)
+  const checkingSession = useRef(false)
+
+  useEffect(
+    () =>
+      onDataRefused(async () => {
+        if (checkingSession.current || inFlight.current) return
+        if (!sessionAtom().get().data) return
+        checkingSession.current = true
+        try {
+          const cookie = readSessionCookie()
+          const checked = await authClient.getSession()
+          if (checked.data || checked.error) return
+          logAuthFailure('session-lost', {
+            status: 401,
+            code: cookie ? 'SESSION_ENDED' : 'NO_SESSION_COOKIE',
+          })
+          await clearSessionStore()
+          clearClientSession()
+          setError({
+            title: cookie ? ERROR_SESSION_ENDED : ERROR_SESSION_NOT_KEPT,
+          })
+        } catch (caught) {
+          logAuthFailure('session-lost', {
+            ...serverFailureDetail(caught),
+            message: failureMessage(caught),
+          })
+        } finally {
+          checkingSession.current = false
+        }
+      }),
+    [],
+  )
 
   const emailFailure = (
     failed: { code?: string; message?: string } | null,
