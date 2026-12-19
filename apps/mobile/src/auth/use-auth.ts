@@ -4,6 +4,7 @@ import { apiBaseUrl } from './config'
 import {
   authClient,
   clearClientSession,
+  getSessionCookie,
   onDataRefused,
   refetchClientSession,
   sessionAtom,
@@ -105,8 +106,8 @@ export function useAuth(): Auth {
         if (!sessionAtom().get().data) return
         checkingSession.current = true
         try {
-          const cookie = readSessionCookie()
           const changesBefore = authChanges.current
+          const cookie = await getSessionCookie().catch(() => '')
           const checked = await authClient.getSession()
           if (authChanges.current !== changesBefore) return
           if (checked.data || checked.error) return
@@ -114,7 +115,12 @@ export function useAuth(): Auth {
             status: 401,
             code: cookie ? 'SESSION_ENDED' : 'NO_SESSION_COOKIE',
           })
-          await clearSessionStore()
+          await clearSessionStore().catch((caught: unknown) => {
+            logAuthFailure('session-lost', {
+              ...serverFailureDetail(caught),
+              message: failureMessage(caught),
+            })
+          })
           clearClientSession()
           setError({
             title: cookie ? ERROR_SESSION_ENDED : ERROR_SESSION_NOT_KEPT,
