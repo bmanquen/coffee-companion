@@ -121,6 +121,7 @@ export function useAuth(): Auth {
               message: failureMessage(caught),
             })
           })
+          if (authChanges.current !== changesBefore) return
           clearClientSession()
           setError({
             title: cookie ? ERROR_SESSION_ENDED : ERROR_SESSION_NOT_KEPT,
