@@ -39,12 +39,13 @@ export const RESTORING_PURCHASES = 'Restoring…'
 export const BUYING = 'Subscribing…'
 export const MANAGE_ON_WEB =
   'This Subscription is billed on the web, so you manage it there.'
-const subscriptionsName: Record<Store, string> = {
-  appStore: 'App Store',
-  playStore: 'Google Play',
+const RENEWS = 'Pro renews automatically at the same price until you cancel it'
+const renewalTermsIn: Record<Store, string> = {
+  appStore: `${RENEWS} in your App Store subscriptions, at least a day before the period ends.`,
+  playStore: `${RENEWS} in your Google Play subscriptions.`,
 }
 export function renewalTerms(store: Store) {
-  return `Pro renews automatically at the same price until you cancel it in your ${subscriptionsName[store]} subscriptions, at least a day before the period ends.`
+  return renewalTermsIn[store]
 }
 export const TERMS_OF_USE = 'Terms of Use'
 export const PRIVACY_POLICY = 'Privacy Policy'

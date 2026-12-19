@@ -166,8 +166,8 @@ function Offer({
               key={storePackage.id}
               testID={accountBuyTestId(storePackage.id)}
               title={buying ? BUYING : buyLabel(storePackage)}
-              accessibilityState={{ disabled: busy, busy: buying }}
-              disabled={busy}
+              accessibilityState={{ disabled: busy || pending, busy: buying }}
+              disabled={busy || pending}
               onPress={() => onBuy(storePackage.id)}
             />
           ))}

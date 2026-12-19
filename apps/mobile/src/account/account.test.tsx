@@ -538,7 +538,7 @@ describe('Selling Pro on Account', () => {
 
     expect(
       await screen.findByText(
-        'Pro renews automatically at the same price until you cancel it in your Google Play subscriptions, at least a day before the period ends.',
+        'Pro renews automatically at the same price until you cancel it in your Google Play subscriptions.',
       ),
     ).toBeTruthy()
     expect(screen.queryByText(TERMS_OF_USE)).toBeNull()
@@ -591,6 +591,7 @@ describe('Selling Pro on Account', () => {
 
     expect(await screen.findByText(PURCHASE_PENDING)).toBeTruthy()
     expect(screen.queryByText(ERROR_BUY)).toBeNull()
+    expect(screen.getByTestId(accountBuyTestId('$rc_annual'))).toBeDisabled()
     expect(account.buy).toHaveBeenCalledWith('user-ada', '$rc_monthly')
     await waitFor(() => expect(plan.mock.calls.length).toBeGreaterThan(1))
   })
