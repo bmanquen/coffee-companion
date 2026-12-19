@@ -28,6 +28,7 @@ jest.mock('superjson', () => ({
 const mockGetSessionCookie = jest.fn(() => Promise.resolve(''))
 jest.mock('./auth/auth-client', () => ({
   getSessionCookie: () => mockGetSessionCookie(),
+  reportDataRefused: () => {},
 }))
 
 describe('createLiveEspressoApi', () => {

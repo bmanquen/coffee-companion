@@ -16,7 +16,7 @@ import { isColdBrewDevice } from '@coffee-companion/api/lib/cold-brew'
 import { isFrenchPressDevice } from '@coffee-companion/api/lib/frenchpress'
 import { isPourOverDevice } from '@coffee-companion/api/lib/pourover'
 import { storeSubscriptionsUrl } from '@coffee-companion/api/lib/plan'
-import { getSessionCookie } from './auth/auth-client'
+import { getSessionCookie, reportDataRefused } from './auth/auth-client'
 import { SELECT_BREW_ENVIRONMENT_ERROR } from './method-brew/copy'
 import { apiBaseUrl } from './auth/config'
 import { espressoDevicesFrom } from './espresso/devices'
@@ -67,10 +67,15 @@ function fetchWithTimeout(url: RequestInfo | URL, init?: RequestInit) {
   if (caller?.aborted) controller.abort()
   const onAbort = () => controller.abort()
   caller?.addEventListener('abort', onAbort, { once: true })
-  return fetch(url, { ...init, signal: controller.signal }).finally(() => {
-    clearTimeout(timer)
-    caller?.removeEventListener('abort', onAbort)
-  })
+  return fetch(url, { ...init, signal: controller.signal })
+    .then((response) => {
+      if (response.status === 401) reportDataRefused()
+      return response
+    })
+    .finally(() => {
+      clearTimeout(timer)
+      caller?.removeEventListener('abort', onAbort)
+    })
 }
 
 function toShotRow(shot: ShotRecord): ShotRow {

@@ -68,6 +68,8 @@ jest.mock('./auth-client', () => ({
   },
   refetchClientSession: () => mocks.refetchClientSession(),
   clearClientSession: () => mocks.clearClientSession(),
+  onDataRefused: () => () => {},
+  getSessionCookie: () => Promise.resolve(''),
 }))
 
 describe('useAuth', () => {
