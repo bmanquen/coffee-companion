@@ -372,16 +372,25 @@ describe('a data request refused as signed out', () => {
       .mockImplementationOnce(() =>
         Promise.reject(new Error('keychain unavailable')),
       )
+    const deletesBefore = jest.mocked(SecureStore.deleteItemAsync).mock.calls
+      .length
     await signInThenRefuseData()
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: E2E_SIGN_IN })).toBeTruthy()
+      expect(jest.mocked(SecureStore.deleteItemAsync).mock.calls.length).toBe(
+        deletesBefore + 2,
+      )
     })
-    server = 'knows-session'
-    refuseData = false
-    await fireEvent.press(screen.getByRole('button', { name: E2E_SIGN_IN }))
+    await expect(
+      screen.findByRole('button', { name: E2E_SIGN_IN }, { timeout: 500 }),
+    ).rejects.toThrow()
     await act(() => {
       releaseCookieDelete()
     })
+    server = 'knows-session'
+    refuseData = false
+    await fireEvent.press(
+      await screen.findByRole('button', { name: E2E_SIGN_IN }),
+    )
 
     await waitFor(() => {
       expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
