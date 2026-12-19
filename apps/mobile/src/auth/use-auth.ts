@@ -98,6 +98,7 @@ export function useAuth(): Auth {
   const inFlight = useRef(false)
   const checkingSession = useRef(false)
   const authChanges = useRef(0)
+  const sessionCleanup = useRef(Promise.resolve())
 
   useEffect(
     () =>
@@ -115,12 +116,15 @@ export function useAuth(): Auth {
             status: 401,
             code: cookie ? 'SESSION_ENDED' : 'NO_SESSION_COOKIE',
           })
-          await clearSessionStore().catch((caught: unknown) => {
-            logAuthFailure('session-lost', {
-              ...serverFailureDetail(caught),
-              message: failureMessage(caught),
-            })
-          })
+          sessionCleanup.current = clearSessionStore().catch(
+            (caught: unknown) => {
+              logAuthFailure('session-lost', {
+                ...serverFailureDetail(caught),
+                message: failureMessage(caught),
+              })
+            },
+          )
+          await sessionCleanup.current
           if (authChanges.current !== changesBefore) return
           clearClientSession()
           setError({
@@ -162,6 +166,7 @@ export function useAuth(): Auth {
     setError(null)
     setBusy(true)
     try {
+      await sessionCleanup.current
       await action()
     } catch (caught) {
       if (caught instanceof SignInCancelled) return
