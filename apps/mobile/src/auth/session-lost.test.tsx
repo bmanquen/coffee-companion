@@ -355,6 +355,40 @@ describe('a data request refused as signed out', () => {
     expect(mockMemory.get(SESSION_COOKIE_KEY)).toContain(E2E_USER_WITH_DATA)
   }, 15_000)
 
+  it('keeps a new sign-in when one delete fails while the cookie delete is slow', async () => {
+    server = 'forgot-session'
+    let releaseCookieDelete = () => {}
+    jest
+      .mocked(SecureStore.deleteItemAsync)
+      .mockImplementationOnce(
+        (key) =>
+          new Promise<void>((resolve) => {
+            releaseCookieDelete = () => {
+              mockMemory.delete(key)
+              resolve()
+            }
+          }),
+      )
+      .mockImplementationOnce(() =>
+        Promise.reject(new Error('keychain unavailable')),
+      )
+    await signInThenRefuseData()
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: E2E_SIGN_IN })).toBeTruthy()
+    })
+    server = 'knows-session'
+    refuseData = false
+    await fireEvent.press(screen.getByRole('button', { name: E2E_SIGN_IN }))
+    await act(() => {
+      releaseCookieDelete()
+    })
+
+    await waitFor(() => {
+      expect(screen.getByTestId(WELCOME_SCREEN_TEST_ID)).toBeTruthy()
+    })
+    expect(mockMemory.get(SESSION_COOKIE_KEY)).toContain(E2E_USER_WITH_DATA)
+  }, 15_000)
+
   it('still signs out and says why when the stored session cannot be deleted', async () => {
     server = 'forgot-session'
     jest
