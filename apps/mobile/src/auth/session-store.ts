@@ -89,8 +89,10 @@ export const sessionStore = {
 }
 
 export async function clearSessionStore() {
-  await Promise.all([
+  const results = await Promise.allSettled([
     SecureStore.deleteItemAsync(SESSION_COOKIE_KEY),
     SecureStore.deleteItemAsync(SESSION_DATA_KEY),
   ])
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed) throw failed.reason
 }
