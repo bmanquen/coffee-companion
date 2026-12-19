@@ -10,7 +10,7 @@ import * as SecureStore from 'expo-secure-store'
 import { renderApp } from '../test/render-app'
 import { App } from '../App'
 import { idleEspressoApi } from '../espresso/types'
-import { WELCOME_SCREEN_TEST_ID } from '../welcome'
+import { SIGN_OUT_TEST_ID, WELCOME_SCREEN_TEST_ID } from '../welcome'
 import { sessionAtom } from './auth-client'
 import { ERROR_SESSION_ENDED, ERROR_SESSION_NOT_KEPT } from './copy'
 import {
@@ -52,6 +52,9 @@ const memory = new Map<string, string>()
 type Server = 'knows-session' | 'forgot-session' | 'unreachable'
 let server: Server = 'knows-session'
 let refuseData = false
+let holdSessionCheck = false
+let sessionCheckHeld = false
+let releaseSessionCheck = () => {}
 
 function json(body: unknown, status = 200) {
   return Promise.resolve(
@@ -96,6 +99,20 @@ function respond(input: RequestInfo | URL, init?: RequestInit) {
     }
     if (refuseData && server === 'forgot-session') return json(null)
     const userId = new Headers(init?.headers).get(E2E_AUTH_HEADER)?.trim()
+    if (refuseData && holdSessionCheck) {
+      holdSessionCheck = false
+      sessionCheckHeld = true
+      return new Promise<Response>((resolve) => {
+        releaseSessionCheck = () => {
+          resolve(
+            new Response(JSON.stringify(userId ? sessionBody(userId) : null), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+          )
+        }
+      })
+    }
     return json(userId ? sessionBody(userId) : null)
   }
   return json(null)
@@ -135,6 +152,9 @@ describe('a data request refused as signed out', () => {
     memory.clear()
     server = 'knows-session'
     refuseData = false
+    holdSessionCheck = false
+    sessionCheckHeld = false
+    releaseSessionCheck = () => {}
     process.env[E2E_USER_ENV] = E2E_USER_WITH_DATA
     const atom = sessionAtom()
     atom.set({
@@ -210,6 +230,28 @@ describe('a data request refused as signed out', () => {
     await waitFor(() => {
       expect(screen.getByText(ERROR_SESSION_NOT_KEPT)).toBeTruthy()
     })
+  }, 15_000)
+
+  it('says nothing about a lost sign-in when the user signs out during the check', async () => {
+    holdSessionCheck = true
+    await signInThenRefuseData()
+    await waitFor(() => {
+      expect(sessionCheckHeld).toBe(true)
+    })
+    await act(() => router.navigate('/account'))
+    await fireEvent.press(await screen.findByTestId(SIGN_OUT_TEST_ID))
+    await waitFor(() => {
+      expect(screen.getByTestId(SIGN_IN_SCREEN_TEST_ID)).toBeTruthy()
+    })
+
+    await act(() => {
+      releaseSessionCheck()
+    })
+
+    await expect(
+      screen.findByText(ERROR_SESSION_ENDED, {}, { timeout: 500 }),
+    ).rejects.toThrow()
+    expect(screen.queryByText(ERROR_SESSION_NOT_KEPT)).toBeNull()
   }, 15_000)
 
   it.each<Server>(['knows-session', 'unreachable'])(
