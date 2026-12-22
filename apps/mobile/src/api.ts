@@ -67,7 +67,11 @@ function fetchWithTimeout(url: RequestInfo | URL, init?: RequestInit) {
   if (caller?.aborted) controller.abort()
   const onAbort = () => controller.abort()
   caller?.addEventListener('abort', onAbort, { once: true })
-  return fetch(url, { ...init, signal: controller.signal })
+  return fetch(url, {
+    ...init,
+    credentials: 'omit',
+    signal: controller.signal,
+  })
     .then((response) => {
       if (response.status === 401) reportDataRefused()
       return response

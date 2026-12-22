@@ -73,7 +73,7 @@ describe('createLiveEspressoApi', () => {
     await expect(saved).rejects.toThrow()
   })
 
-  it('sends the stored session cookie once it resolves', async () => {
+  it('sends only the stored session cookie, never the system cookie jar', async () => {
     mockGetSessionCookie.mockReturnValueOnce(
       Promise.resolve('better-auth.session_token=abc'),
     )
@@ -86,6 +86,7 @@ describe('createLiveEspressoApi', () => {
     expect(new Headers(init?.headers).get('cookie')).toBe(
       'better-auth.session_token=abc',
     )
+    expect(init?.credentials).toBe('omit')
   })
 })
 
