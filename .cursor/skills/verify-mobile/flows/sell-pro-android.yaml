@@ -68,7 +68,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: account-delete
 - extendedWaitUntil:
-    visible: "Your account data is kept for 30 days, then deleted\\. You can restore it during that time\\. Deleting your account doesn't cancel your subscription with Google Play\\. Cancel it there so you aren't charged again\\..*"
+    visible: "Your account data is kept for 30 days, then deleted\\. You can restore it during that time\\. Deleting your account doesn't cancel your subscription with Google Play\\. Cancel it there so you aren't charged again\\.( Your PostHog profile is deleted when those 30 days end\\.)?"
     timeout: 15000
 - takeScreenshot: sell-pro-android-delete-warning
 - tapOn:

@@ -148,7 +148,7 @@ export const recipients: Array<Recipient> = [
       'Your name, your email address, or anything else that says who you are outside our own system.',
       'Your card or bank details. Apple or Google holds those, and neither RevenueCat nor we ever see them.',
       'Any coffee, brew, roaster, tasting note, or piece of equipment.',
-      'Anything at all, unless you open the Account tab in the app. Someone who only uses the website is never sent to RevenueCat.',
+      'Anything at all, unless you are signed in to the iPhone or Android app, which sends your random id to RevenueCat when it opens. Someone who only uses the website is never sent to RevenueCat.',
     ],
     retention:
       'RevenueCat keeps the purchase record under its own policy, not under a setting of ours. Apple and Google keep their own record of the sale under theirs.',

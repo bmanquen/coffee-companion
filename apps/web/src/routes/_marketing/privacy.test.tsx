@@ -49,6 +49,18 @@ describe('PrivacyPage', () => {
     }
   })
 
+  it('says RevenueCat hears from the app once someone is signed in to it', () => {
+    render(<PrivacyPage />)
+
+    const section = within(screen.getByRole('region', { name: 'RevenueCat' }))
+    expect(
+      section.getByText(
+        /unless you are signed in to the iPhone or Android app/i,
+      ),
+    ).toBeTruthy()
+    expect(section.queryByText(/open the Account tab/i)).toBeNull()
+  })
+
   it("links out to each recipient's own policy", () => {
     render(<PrivacyPage />)
 
