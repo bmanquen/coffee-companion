@@ -1,0 +1,89 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: "Pro yearly · .*"
+    timeout: 30000
+- assertVisible: "You don't have a subscription."
+- assertVisible: "Pro monthly · .*"
+- assertVisible: "Pro renews automatically at the same price until you cancel it in your Google Play subscriptions\\."
+- assertVisible:
+    id: account-restore-purchases
+- assertNotVisible:
+    id: account-see-plans
+- assertNotVisible: "Terms of Use"
+- takeScreenshot: sell-pro-android-offer
+- tapOn: "Pro yearly · .*"
+- extendedWaitUntil:
+    visible: "Test card, always approves"
+    timeout: 30000
+- assertVisible: "Pro Yearly"
+- assertVisible: "Subscribe"
+- takeScreenshot: sell-pro-android-sheet
+- tapOn: "Subscribe"
+- evalScript: ${output.playDialogsDeadlineMs = Date.now() + 90000}
+- repeat:
+    while:
+      notVisible: "Billed through Google Play\\."
+      true: ${Date.now() < output.playDialogsDeadlineMs}
+    commands:
+      - evalScript: ${output.playDialogsTick = Date.now()}
+      - runFlow:
+          label: Leave purchase authentication as it is
+          when:
+            visible: "Require authentication for purchases\\?"
+          commands:
+            - tapOn: "No, thanks"
+            - tapOn: "OK"
+      - runFlow:
+          label: Skip the Google Play Points offer
+          when:
+            visible: "Get Google Play Points from purchases like this"
+          commands:
+            - tapOn: "Not now"
+      - waitForAnimationToEnd:
+          timeout: 2000
+- assertVisible: "Billed through Google Play\\."
+- assertVisible: "Pro, renewing"
+- assertVisible: "Plan Pro"
+- assertVisible:
+    id: account-manage-subscription
+- assertNotVisible:
+    id: account-restore-purchases
+- takeScreenshot: sell-pro-android-subscribed
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+- tapOn:
+    id: account-delete
+- extendedWaitUntil:
+    visible: "Your account data is kept for 30 days, then deleted\\. You can restore it during that time\\. Deleting your account doesn't cancel your subscription with Google Play\\. Cancel it there so you aren't charged again\\..*"
+    timeout: 15000
+- takeScreenshot: sell-pro-android-delete-warning
+- tapOn:
+    id: account-cancel-delete
+- scrollUntilVisible:
+    element:
+      id: account-manage-subscription
+    direction: UP
+- tapOn:
+    id: account-manage-subscription
+- extendedWaitUntil:
+    visible: "Subscriptions"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Pro Yearly\\nNext payment.*"
+    direction: DOWN
+- assertVisible: "Test: dev\\.offbyonelabs\\.coffeecompanion.*"
+- takeScreenshot: sell-pro-android-manage
