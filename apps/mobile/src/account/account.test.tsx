@@ -27,6 +27,7 @@ import {
   ERROR_BUY,
   ERROR_LOAD_ACCOUNT,
   ERROR_RESTORE_ACCOUNT,
+  ERROR_RESTORE_PURCHASES,
   MANAGE_ON_WEB,
   PRIVACY_POLICY,
   PURCHASE_PENDING,
@@ -594,6 +595,27 @@ describe('Selling Pro on Account', () => {
     expect(screen.getByTestId(accountBuyTestId('$rc_annual'))).toBeDisabled()
     expect(account.buy).toHaveBeenCalledWith('user-ada', '$rc_monthly')
     await waitFor(() => expect(plan.mock.calls.length).toBeGreaterThan(1))
+  })
+
+  it('keeps the buy rows held while a purchase is pending, even after a failed restore', async () => {
+    const account = fakeAccount(FREE, {
+      ...offering(IN_APP),
+      buy: jest.fn(() => Promise.resolve<BuyResult>('pending')),
+      restorePurchases: jest.fn(() =>
+        Promise.reject(new Error('Store unreachable')),
+      ),
+    })
+    await openAccount(account)
+
+    await fireEvent.press(
+      await screen.findByTestId(accountBuyTestId('$rc_monthly')),
+    )
+    expect(await screen.findByText(PURCHASE_PENDING)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId(ACCOUNT_RESTORE_PURCHASES_TEST_ID))
+
+    expect(await screen.findByText(ERROR_RESTORE_PURCHASES)).toBeTruthy()
+    expect(screen.getByText(PURCHASE_PENDING)).toBeTruthy()
+    expect(screen.getByTestId(accountBuyTestId('$rc_annual'))).toBeDisabled()
   })
 
   it('shows an error and keeps the offer when a purchase fails', async () => {

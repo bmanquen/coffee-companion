@@ -94,7 +94,7 @@ export function SubscriptionActions({
         buy.mutate(packageId)
       }}
       onRestore={() => {
-        buy.reset()
+        if (buy.data !== 'pending') buy.reset()
         restore.mutate()
       }}
       onOpenPrivacy={() => void api.openWeb('/privacy')}

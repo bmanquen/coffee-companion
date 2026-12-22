@@ -106,6 +106,16 @@ describe('PrivacyPage', () => {
     ).toBeTruthy()
     expect(own.getByText(/unused prepaid time is not refunded/i)).toBeTruthy()
     expect(
+      own.getByText(
+        /cancels a live Subscription bought on this website immediately/i,
+      ),
+    ).toBeTruthy()
+    expect(
+      own.getByText(
+        /bought in the App Store or Google Play.*cancel it there/i,
+      ),
+    ).toBeTruthy()
+    expect(
       own.getByText(/no expiry until it is deleted in PostHog/i),
     ).toBeTruthy()
     expect(own.queryByText(/cannot be undone/i)).toBeNull()
