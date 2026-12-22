@@ -1,6 +1,7 @@
-import { PACKAGE_TYPE } from 'react-native-purchases'
+import { PACKAGE_TYPE, PURCHASES_ERROR_CODE } from 'react-native-purchases'
 import {
   buyPackage,
+  inAppStore,
   restoreStorePurchases,
   revenueCatKey,
   sellsOnWeb,
@@ -9,6 +10,7 @@ import {
 } from './purchases'
 
 const mockCalls: Array<string> = []
+const mockPurchaseFailures: Array<{ code: string }> = []
 
 jest.mock('react-native-purchases', () => {
   const actual = jest.requireActual('react-native-purchases')
@@ -33,7 +35,8 @@ jest.mock('react-native-purchases', () => {
         Promise.resolve({ current: { availablePackages: [annual] } }),
       purchasePackage: () => {
         mockCalls.push('purchase')
-        return Promise.resolve()
+        const failure = mockPurchaseFailures.shift()
+        return failure ? Promise.reject(failure) : Promise.resolve()
       },
       restorePurchases: () => {
         mockCalls.push('restore')
@@ -44,16 +47,21 @@ jest.mock('react-native-purchases', () => {
 })
 
 describe('sellsOnWeb', () => {
-  it('sends US store accounts to the web, in either store code', () => {
-    expect(sellsOnWeb('USA')).toBe(true)
-    expect(sellsOnWeb('US')).toBe(true)
-    expect(sellsOnWeb('usa')).toBe(true)
+  it('sends US App Store accounts to the web, in either store code', () => {
+    expect(sellsOnWeb('appStore', 'USA')).toBe(true)
+    expect(sellsOnWeb('appStore', 'US')).toBe(true)
+    expect(sellsOnWeb('appStore', 'usa')).toBe(true)
   })
 
   it('sells in the app everywhere else', () => {
-    expect(sellsOnWeb('CAN')).toBe(false)
-    expect(sellsOnWeb('GB')).toBe(false)
-    expect(sellsOnWeb('AUS')).toBe(false)
+    expect(sellsOnWeb('appStore', 'CAN')).toBe(false)
+    expect(sellsOnWeb('appStore', 'GB')).toBe(false)
+    expect(sellsOnWeb('appStore', 'AUS')).toBe(false)
+  })
+
+  it('sells through Google Play in the US too', () => {
+    expect(sellsOnWeb('playStore', 'USA')).toBe(false)
+    expect(sellsOnWeb('playStore', 'US')).toBe(false)
   })
 })
 
@@ -84,11 +92,28 @@ describe('storePackagesFrom', () => {
   })
 })
 
+describe('inAppStore', () => {
+  it('bills through the App Store on iOS and Google Play on Android', () => {
+    expect(inAppStore('ios')).toBe('appStore')
+    expect(inAppStore('android')).toBe('playStore')
+    expect(inAppStore('web')).toBeNull()
+  })
+})
+
 describe('revenueCatKey', () => {
-  it('uses the iOS key on iOS only', () => {
-    expect(revenueCatKey('ios', 'appl_fixture')).toBe('appl_fixture')
-    expect(revenueCatKey('android', 'appl_fixture')).toBeNull()
-    expect(revenueCatKey('ios', '')).toBeNull()
+  const keys = { appStore: 'appl_fixture', playStore: 'goog_fixture' }
+
+  it("uses each store's own key", () => {
+    expect(revenueCatKey('appStore', keys)).toBe('appl_fixture')
+    expect(revenueCatKey('playStore', keys)).toBe('goog_fixture')
+  })
+
+  it('starts nothing without a store or without its key', () => {
+    expect(revenueCatKey(null, keys)).toBeNull()
+    expect(revenueCatKey('playStore', { ...keys, playStore: '' })).toBeNull()
+    expect(
+      revenueCatKey('appStore', { appStore: undefined, playStore: 'goog_x' }),
+    ).toBeNull()
   })
 })
 
@@ -111,5 +136,29 @@ describe('buying for the signed-in account', () => {
       'logIn user-a',
       'restore',
     ])
+  })
+})
+
+describe('buyPackage', () => {
+  it('reports a purchase still waiting on payment as pending, not as a failure', async () => {
+    process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY = 'appl_fixture'
+    await storeOffer('user-a')
+    mockPurchaseFailures.push({
+      code: PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR,
+    })
+
+    await expect(buyPackage('user-a', '$rc_annual')).resolves.toBe('pending')
+  })
+
+  it('still fails a purchase the store refused', async () => {
+    process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY = 'appl_fixture'
+    await storeOffer('user-a')
+    mockPurchaseFailures.push({
+      code: PURCHASES_ERROR_CODE.PURCHASE_NOT_ALLOWED_ERROR,
+    })
+
+    await expect(buyPackage('user-a', '$rc_annual')).rejects.toEqual({
+      code: PURCHASES_ERROR_CODE.PURCHASE_NOT_ALLOWED_ERROR,
+    })
   })
 })

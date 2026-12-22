@@ -49,6 +49,18 @@ describe('PrivacyPage', () => {
     }
   })
 
+  it('says RevenueCat hears from the app once someone is signed in to it', () => {
+    render(<PrivacyPage />)
+
+    const section = within(screen.getByRole('region', { name: 'RevenueCat' }))
+    expect(
+      section.getByText(
+        /unless you are signed in to the iPhone or Android app/i,
+      ),
+    ).toBeTruthy()
+    expect(section.queryByText(/open the Account tab/i)).toBeNull()
+  })
+
   it("links out to each recipient's own policy", () => {
     render(<PrivacyPage />)
 
@@ -105,6 +117,16 @@ describe('PrivacyPage', () => {
       ),
     ).toBeTruthy()
     expect(own.getByText(/unused prepaid time is not refunded/i)).toBeTruthy()
+    expect(
+      own.getByText(
+        /cancels a live Subscription bought on this website immediately/i,
+      ),
+    ).toBeTruthy()
+    expect(
+      own.getByText(
+        /bought in the App Store or Google Play.*cancel it there/i,
+      ),
+    ).toBeTruthy()
     expect(
       own.getByText(/no expiry until it is deleted in PostHog/i),
     ).toBeTruthy()

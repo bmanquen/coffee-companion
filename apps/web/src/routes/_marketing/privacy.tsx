@@ -108,8 +108,10 @@ export function PrivacyPage({
           your account data for 30 days so you can restore it, then delete it.
           If you sign in with an email and password, we store the password only
           as a one-way hash, which can't be turned back into the password.
-          Deleting cancels a live Subscription immediately, and unused prepaid
-          time is not refunded.{' '}
+          Deleting cancels a live Subscription bought on this website
+          immediately, and unused prepaid time is not refunded. Deleting does
+          not cancel a Subscription bought in the App Store or Google Play, so
+          cancel it there to stop being charged.{' '}
           {personDeleteConfigured
             ? 'The PostHog profile is deleted when those 30 days end.'
             : 'The PostHog profile has no expiry until it is deleted in PostHog.'}

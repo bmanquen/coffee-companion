@@ -1,3 +1,4 @@
+import { storeSubscriptionsUrl } from '@coffee-companion/api/lib/plan'
 import { createFileRoute } from '@tanstack/react-router'
 import { H1 } from '@/components/typography/h1'
 import { marketingHead } from '@/lib/marketing-head'
@@ -6,7 +7,6 @@ const TITLE = 'Support — Coffee Companion'
 const DESCRIPTION =
   'How to reach Coffee Companion support, delete your account, and manage or cancel Pro.'
 const SUPPORT_EMAIL = 'support@coffeecompanion.app'
-const APPLE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions'
 
 export const Route = createFileRoute('/_marketing/support')({
   head: () =>
@@ -41,8 +41,8 @@ export function SupportPage() {
         </p>
         <p className="text-muted-foreground">
           Deleting your account doesn't cancel a subscription you bought through
-          the App Store. Cancel it with Apple, as below, so you aren't charged
-          again.
+          the App Store or Google Play. Cancel it with Apple or Google, as
+          below, so you aren't charged again.
         </p>
       </Section>
 
@@ -51,12 +51,22 @@ export function SupportPage() {
           If you bought Pro in the iPhone or iPad app, Apple bills it. Change or
           cancel it in{' '}
           <a
-            href={APPLE_SUBSCRIPTIONS_URL}
+            href={storeSubscriptionsUrl.appStore}
             target="_blank"
             rel="noreferrer noopener"
             className="underline hover:text-foreground"
           >
             your Apple subscriptions
+          </a>
+          . If you bought it in the Android app, Google Play bills it. Change or
+          cancel it in{' '}
+          <a
+            href={storeSubscriptionsUrl.playStore}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="underline hover:text-foreground"
+          >
+            your Google Play subscriptions
           </a>
           . On a new device, press Restore purchases on the app's Account tab.
         </p>

@@ -21,7 +21,7 @@ export type StorePackage = {
 
 export type StoreOffer =
   | { kind: 'web' }
-  | { kind: 'inApp'; packages: Array<StorePackage> }
+  | { kind: 'inApp'; store: Store; packages: Array<StorePackage> }
   | { kind: 'unavailable' }
 
 export type BuyResult = 'bought' | 'cancelled' | 'pending'
