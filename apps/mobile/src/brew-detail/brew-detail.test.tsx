@@ -48,7 +48,7 @@ import type { EspressoApi, ShotRow } from '../espresso/types'
 import type { MethodBrewApi, MethodBrewRow } from '../method-brew/types'
 import type { BrewDetail as Brew, BrewDetailApi } from './types'
 
-const LOGGED = new Date('2026-11-20T12:00:00Z')
+const LOGGED = new Date(2026, 10, 20, 12)
 
 function detail(overrides: Partial<Brew>): Brew {
   return {
