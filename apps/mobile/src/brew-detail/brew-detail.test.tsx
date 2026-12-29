@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { BackHandler } from 'react-native'
+import { BackHandler, Dimensions, StyleSheet } from 'react-native'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { selectOptionTestId, selectTriggerTestId } from '../ui/fields'
 import { COFFEE_ROW_TEST_ID_PREFIX, SEALED_BREW } from '../coffees/copy'
@@ -54,7 +54,8 @@ function detail(overrides: Partial<Brew>): Brew {
   return {
     id: 'brew',
     method: 'Pour Over',
-    coffeeName: 'Guji · Sey',
+    coffeeName: 'Guji',
+    roasterName: 'Sey',
     createdAt: LOGGED,
     sealed: false,
     isDialedIn: false,
@@ -201,9 +202,7 @@ describe('Brew detail', () => {
     expect(detailRow(LABEL_RATIO)).toBe('Ratio: 1:16.67')
     expect(detailRow(POUR_OVER.timeLabel)).toBe('Brew Time: 2m 45s')
     expect(detailRow(LABEL_WATER_TEMP)).toBe('Water Temp: 94°C')
-    expect(detailRow(LABEL_ROAST_DATE)).toBe(
-      `Roast Date: ${new Date(2026, 10, 10).toLocaleDateString()}`,
-    )
+    expect(detailRow(LABEL_ROAST_DATE)).toBe('Roast Date: Nov 10, 2026')
     expect(detailRow(LABEL_DAYS_OFF_ROAST)).toBe('Days Off Roast: 10 days')
     expect(detailRow(LABEL_NOTES)).toBe(
       'Notes: Juicy, a little thin at the end',
@@ -458,6 +457,97 @@ describe('Brew detail', () => {
       expect(router.canGoBack()).toBe(false)
     } finally {
       addListener.mockRestore()
+    }
+  })
+})
+
+function openDetail(brew: Brew) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  const method = brew.method === 'Espresso' ? 'espresso' : 'pourover'
+  return render(
+    <QueryClientProvider client={client}>
+      <BrewDetail
+        api={{ get: () => Promise.resolve(brew) }}
+        dialedIn={idleDialedInApi}
+        userId="user-ada"
+        method={method}
+        id={brew.id}
+        onBack={() => {}}
+      />
+    </QueryClientProvider>,
+  )
+}
+
+describe('Brew detail at its limits', () => {
+  it('titles the brew by its coffee, with the roaster beneath and the date spelled out', async () => {
+    await openDetail(POUR_OVER_DETAIL)
+
+    expect(await screen.findByRole('header', { name: 'Guji' })).toBeTruthy()
+    expect(screen.getByText('Sey')).toBeTruthy()
+    expect(screen.getByText(/^Pour Over · Nov 20, 2026 · /)).toBeTruthy()
+  })
+
+  it('groups large weights, rolls a long shot into minutes, and puts the brand under the gear', async () => {
+    await openDetail(
+      detail({
+        id: SHOT.id,
+        method: 'Espresso',
+        dose: '18.25',
+        output: '1234.5',
+        time: 125,
+        brewingDevice: { name: 'Linea Micra', brand: 'La Marzocco' },
+      }),
+    )
+
+    await screen.findByLabelText(/^Yield: /)
+    expect(detailRow(LABEL_DOSE)).toBe('Dose: 18.25g')
+    expect(detailRow(LABEL_YIELD)).toBe('Yield: 1,234.5g')
+    expect(detailRow(LABEL_SHOT_TIME)).toBe('Time: 2m 5s')
+    expect(detailRow(LABEL_DEVICE)).toBe('Device: Linea Micra (La Marzocco)')
+    const device = within(screen.getByLabelText(/^Device: /))
+    expect(device.getByText('Linea Micra')).toBeTruthy()
+    expect(device.getByText('La Marzocco')).toBeTruthy()
+  })
+
+  it('leaves out Days Off Roast when the roast date is after the brew', async () => {
+    await openDetail(detail({ roastDate: '2026-11-23' }))
+
+    await screen.findByLabelText(/^Roast Date: /)
+    expect(screen.queryByLabelText(/^Days Off Roast: /)).toBeNull()
+  })
+
+  it('lets the notes be selected and copied', async () => {
+    await openDetail(POUR_OVER_DETAIL)
+
+    const notes = await screen.findByText('Juicy, a little thin at the end')
+    expect(notes.props.selectable).toBe(true)
+  })
+
+  it('stacks each label above its value and grows the icons at accessibility text sizes', async () => {
+    const window = Dimensions.get('window')
+    const rowDirection = () =>
+      StyleSheet.flatten(screen.getByLabelText(/^Grinder: /).props.style)
+        .flexDirection
+    const iconSize = () =>
+      screen.container.queryAll((node) => node.props.name === 'scope')[0]?.props
+        .size
+    try {
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }))
+      const shown = await openDetail(POUR_OVER_DETAIL)
+      await screen.findByLabelText(/^Grinder: /)
+      expect(rowDirection()).toBe('row')
+      expect(iconSize()).toBe(16)
+      await shown.unmount()
+
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2.5 } }))
+      await openDetail(POUR_OVER_DETAIL)
+      await screen.findByLabelText(/^Grinder: /)
+      expect(rowDirection()).toBe('column')
+      expect(iconSize()).toBe(40)
+    } finally {
+      await act(() => Dimensions.set({ window }))
     }
   })
 })

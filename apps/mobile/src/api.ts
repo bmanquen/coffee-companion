@@ -714,7 +714,8 @@ function toBrewDetail(
   return {
     id: brew.id,
     method,
-    coffeeName: coffeeOptionLabel(brew.coffee),
+    coffeeName: brew.coffee.name,
+    roasterName: brew.coffee.roaster?.name?.trim() || null,
     createdAt: brew.createdAt,
     sealed: brew.sealed,
     isDialedIn: brew.isDialedIn,

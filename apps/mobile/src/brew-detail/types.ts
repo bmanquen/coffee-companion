@@ -7,6 +7,7 @@ export type BrewDetail = {
   id: string
   method: BrewMethod
   coffeeName: string
+  roasterName: string | null
   createdAt: Date
   sealed: boolean
   isDialedIn: boolean

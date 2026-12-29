@@ -46,5 +46,5 @@ export function daysOffRoast(
 ): number | null {
   if (!roastDate) return null
   const days = calendarDaysUntil(roastDate, brewedAt)
-  return days < 0 ? 0 : days
+  return days < 0 ? null : days
 }

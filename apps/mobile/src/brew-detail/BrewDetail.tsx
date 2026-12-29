@@ -2,7 +2,11 @@ import {
   daysOffRoast,
   localDateFromCalendarDate,
 } from '@coffee-companion/api/lib/calendar-date'
-import { formatBrewRatio } from '@coffee-companion/brew-display'
+import {
+  coffeeOptionLabel,
+  formatBrewRatio,
+  formatBrewSeconds,
+} from '@coffee-companion/brew-display'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import {
@@ -11,6 +15,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { SEALED_BREW } from '../coffees/copy'
@@ -46,14 +51,29 @@ import type { DialedInApi } from '../dialed-in/types'
 import type { MobileBrewMethod } from '../method-brew/copy'
 import type { BrewDetail as Brew, BrewDetailApi, BrewGear } from './types'
 
-type Row = { label: string; value: string | null }
+type Row = { label: string; value: string | null; brand?: string }
 
-function gearLabel(gear: BrewGear | null) {
-  return gear ? `${gear.name} (${gear.brand})` : null
+const ACCESSIBILITY_FONT_SCALE = 1.5
+
+const MEDIUM_DATE: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+}
+
+function gearRow(label: string, gear: BrewGear | null): Row {
+  return gear
+    ? { label, value: gear.name, brand: gear.brand }
+    : { label, value: null }
 }
 
 function grams(value: string | null) {
-  return value ? `${value}g` : null
+  if (!value) return null
+  const decimals = value.split('.')[1]?.length ?? 0
+  const formatted = new Intl.NumberFormat(undefined, {
+    maximumFractionDigits: Math.min(decimals, 20),
+  }).format(Number(value))
+  return `${formatted}g`
 }
 
 function timeRow(brew: Brew): Row {
@@ -61,7 +81,7 @@ function timeRow(brew: Brew): Row {
   if (!kind) {
     return {
       label: LABEL_SHOT_TIME,
-      value: brew.time == null ? null : `${brew.time}s`,
+      value: brew.time == null ? null : formatBrewSeconds(brew.time),
     }
   }
   return {
@@ -78,9 +98,9 @@ function daysLabel(days: number | null) {
 function detailRows(brew: Brew): Array<Row> {
   return [
     { label: LABEL_METHOD, value: brew.variant },
-    { label: LABEL_GRINDER, value: gearLabel(brew.grinder) },
+    gearRow(LABEL_GRINDER, brew.grinder),
     { label: LABEL_GRIND, value: brew.grindSetting },
-    { label: LABEL_DEVICE, value: gearLabel(brew.brewingDevice) },
+    gearRow(LABEL_DEVICE, brew.brewingDevice),
     { label: LABEL_DOSE, value: grams(brew.dose) },
     {
       label: brew.method === 'Espresso' ? LABEL_YIELD : LABEL_WATER,
@@ -96,7 +116,10 @@ function detailRows(brew: Brew): Array<Row> {
     {
       label: LABEL_ROAST_DATE,
       value: brew.roastDate
-        ? localDateFromCalendarDate(brew.roastDate).toLocaleDateString()
+        ? localDateFromCalendarDate(brew.roastDate).toLocaleDateString(
+            undefined,
+            MEDIUM_DATE,
+          )
         : null,
     },
     {
@@ -107,10 +130,13 @@ function detailRows(brew: Brew): Array<Row> {
 }
 
 function loggedAt(date: Date) {
-  return `${date.toLocaleDateString()} · ${date.toLocaleTimeString([], {
-    hour: 'numeric',
-    minute: '2-digit',
-  })}`
+  return `${date.toLocaleDateString(undefined, MEDIUM_DATE)} · ${date.toLocaleTimeString(
+    [],
+    {
+      hour: 'numeric',
+      minute: '2-digit',
+    },
+  )}`
 }
 
 export function BrewDetail({
@@ -196,15 +222,22 @@ function Loaded({
   dialedIn: DialedInApi
   userId: string
 }) {
-  const rows = detailRows(brew).flatMap(({ label, value }) =>
-    value ? [{ label, value }] : [],
+  const { fontScale } = useWindowDimensions()
+  const stacked = fontScale >= ACCESSIBILITY_FONT_SCALE
+  const rows = detailRows(brew).flatMap(({ value, ...row }) =>
+    value ? [{ ...row, value }] : [],
   )
   return (
     <>
       <Card>
-        <Text accessibilityRole="header" variant="title">
-          {brew.coffeeName}
-        </Text>
+        <View>
+          <Text accessibilityRole="header" variant="title">
+            {brew.coffeeName}
+          </Text>
+          {brew.roasterName ? (
+            <Text style={styles.roaster}>{brew.roasterName}</Text>
+          ) : null}
+        </View>
         <Text variant="muted">
           {brew.method} · {loggedAt(brew.createdAt)}
         </Text>
@@ -212,7 +245,10 @@ function Loaded({
           api={dialedIn}
           userId={userId}
           brew={brew}
-          coffeeName={brew.coffeeName}
+          coffeeName={coffeeOptionLabel({
+            name: brew.coffeeName,
+            roaster: { name: brew.roasterName },
+          })}
         />
       </Card>
       {brew.sealed ? (
@@ -227,11 +263,28 @@ function Loaded({
                 <View
                   key={row.label}
                   accessible
-                  accessibilityLabel={`${row.label}: ${row.value}`}
-                  style={[styles.row, index > 0 && styles.divided]}
+                  accessibilityLabel={
+                    row.brand
+                      ? `${row.label}: ${row.value} (${row.brand})`
+                      : `${row.label}: ${row.value}`
+                  }
+                  style={[
+                    styles.row,
+                    stacked && styles.stackedRow,
+                    index > 0 && styles.divided,
+                  ]}
                 >
                   <Text variant="muted">{row.label}</Text>
-                  <Text style={styles.value}>{row.value}</Text>
+                  <View style={[styles.value, stacked && styles.stackedValue]}>
+                    <Text style={[styles.valueText, stacked && styles.left]}>
+                      {row.value}
+                    </Text>
+                    {row.brand ? (
+                      <Text variant="muted" style={!stacked && styles.right}>
+                        {row.brand}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
               ))}
             </Card>
@@ -242,7 +295,7 @@ function Loaded({
               accessibilityLabel={`${LABEL_NOTES}: ${brew.notes}`}
             >
               <Text variant="muted">{LABEL_NOTES}</Text>
-              <Text>{brew.notes}</Text>
+              <Text selectable>{brew.notes}</Text>
             </Card>
           ) : null}
         </>
@@ -251,7 +304,7 @@ function Loaded({
   )
 }
 
-const { colors, space } = theme
+const { colors, fontSize, space } = theme
 
 const styles = StyleSheet.create({
   screen: { flex: 1, width: '100%' },
@@ -270,6 +323,20 @@ const styles = StyleSheet.create({
     gap: space(4),
     paddingVertical: space(3),
   },
+  stackedRow: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: space(1),
+  },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },
-  value: { flexShrink: 1, textAlign: 'right', fontWeight: '500' },
+  value: { flexShrink: 1, alignItems: 'flex-end' },
+  stackedValue: { alignItems: 'flex-start' },
+  valueText: {
+    textAlign: 'right',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  },
+  left: { textAlign: 'left' },
+  right: { textAlign: 'right' },
+  roaster: { ...fontSize.base, color: colors.mutedForeground },
 })

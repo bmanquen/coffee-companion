@@ -1045,7 +1045,8 @@ describe('createLiveBrewDetailApi', () => {
   }
   const read = {
     id: 'brew-1',
-    coffeeName: 'Guji · Sey',
+    coffeeName: 'Guji',
+    roasterName: 'Sey',
     createdAt: new Date(loggedAt),
     sealed: false,
     isDialedIn: true,
