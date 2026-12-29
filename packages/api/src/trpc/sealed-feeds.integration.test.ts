@@ -347,6 +347,7 @@ describe.each(methods)('%s feeds', (method) => {
 
     expect(brew?.sealed).toBe(true)
     expect(brew?.dose).toBe(null)
+    expect(brew?.coffee.roaster?.name).toMatch(/^Sey/)
   })
 
   it('withholds a Sealed brew from getById', async () => {
@@ -359,6 +360,7 @@ describe.each(methods)('%s feeds', (method) => {
   it('names the Coffee and gear on getById, and withholds the gear when Sealed', async () => {
     const readable = await feedFor().getById(readableId(method))
     expect(readable.coffee.id).toBe(readable.coffeeId)
+    expect(readable.coffee.roaster?.name).toMatch(/^Sey/)
     expect(readable.grinder?.brand).toBe('Niche')
     expect(readable.brewingDevice?.brand).toBe('Brand')
 

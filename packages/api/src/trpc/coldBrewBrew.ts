@@ -14,6 +14,7 @@ import {
 } from '../lib/dialed-in-brew'
 import { sealedNow, withStampedShelf } from '../lib/shelf'
 import {
+  coffeeWithRoaster,
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
@@ -22,7 +23,7 @@ import { authedProcedure, createTRPCRouter } from './init'
 // Cold brew is methodless (ADR-0001), so there is no method relation here.
 const withRelations = (userId: string) =>
   ({
-    coffee: true,
+    ...coffeeWithRoaster(userId),
     ...ownGear(userId),
   }) as const
 

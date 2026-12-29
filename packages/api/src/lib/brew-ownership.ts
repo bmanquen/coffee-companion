@@ -9,9 +9,14 @@ export function onOwnCoffee(userId: string) {
   return { coffee: { userId } } as const
 }
 
-// A Brewing Device Type the user may see: a shared one or their own.
-export function visibleDeviceType(userId: string) {
+// A shared lookup row or the user's own: a Brewing Device Type or a Roaster.
+export function sharedOrOwn(userId: string) {
   return { OR: [{ userId: { isNull: true as const } }, { userId }] }
+}
+
+// A coffee written before roasters were checked may point at another user's.
+export function coffeeWithRoaster(userId: string) {
+  return { coffee: { with: { roaster: { where: sharedOrOwn(userId) } } } }
 }
 
 // Another user's grinder or device on a legacy Brew comes back as null, and
@@ -21,7 +26,7 @@ export function ownGear(userId: string) {
   return {
     grinder: { where: { userId } },
     brewingDevice: {
-      where: { userId, type: visibleDeviceType(userId) },
+      where: { userId, type: sharedOrOwn(userId) },
       with: { type: true },
     },
   } as const
