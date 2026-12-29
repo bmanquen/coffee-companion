@@ -32,7 +32,7 @@ import {
 import { PG_FOREIGN_KEY_VIOLATION, pgErrorIn } from '../lib/pg-error'
 import { loadShelf, sealedNow, withStampedShelf } from '../lib/shelf'
 import {
-  coffeeWithRoaster,
+  coffeeWithVisibleRoaster,
   onOwnCoffee,
   ownGear,
   sharedOrOwn,
@@ -51,7 +51,7 @@ export { SHOT_IDEMPOTENCY_DELETED, SHOT_REPLAY_CONFLICT }
 
 function withRelations(userId: string) {
   return {
-    ...coffeeWithRoaster(userId),
+    ...coffeeWithVisibleRoaster(userId),
     ...ownGear(userId),
   } as const
 }

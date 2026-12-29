@@ -9,13 +9,11 @@ export function onOwnCoffee(userId: string) {
   return { coffee: { userId } } as const
 }
 
-// A shared lookup row or the user's own: a Brewing Device Type or a Roaster.
 export function sharedOrOwn(userId: string) {
   return { OR: [{ userId: { isNull: true as const } }, { userId }] }
 }
 
-// A coffee written before roasters were checked may point at another user's.
-export function coffeeWithRoaster(userId: string) {
+export function coffeeWithVisibleRoaster(userId: string) {
   return { coffee: { with: { roaster: { where: sharedOrOwn(userId) } } } }
 }
 

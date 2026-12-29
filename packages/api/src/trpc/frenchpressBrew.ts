@@ -17,7 +17,7 @@ import {
 } from '../lib/dialed-in-brew'
 import { sealedNow, withStampedShelf } from '../lib/shelf'
 import {
-  coffeeWithRoaster,
+  coffeeWithVisibleRoaster,
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
@@ -25,7 +25,7 @@ import { authedProcedure, createTRPCRouter } from './init'
 
 const withRelations = (userId: string) =>
   ({
-    ...coffeeWithRoaster(userId),
+    ...coffeeWithVisibleRoaster(userId),
     ...ownGear(userId),
     method: true,
   }) as const
