@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { insertAeropressBrewSchema } from '@coffee-companion/api/db/zod'
 import { AEROPRESS_DEVICE_TYPE } from '@coffee-companion/api/lib/aeropress'
 import {
@@ -148,7 +152,9 @@ function EditAeropressBrew() {
           )}
         </form.AppField>
         <form.AppField name="roastDate">
-          {(field) => <field.DatePicker label="Roast Date" />}
+          {(field) => (
+            <field.DatePicker label="Roast Date" latest={brew.createdAt} />
+          )}
         </form.AppField>
         <form.AppField name="dose">
           {(field) => (
@@ -181,11 +187,20 @@ function EditAeropressBrew() {
           )}
         </form.AppField>
         <form.AppField name="grindSetting">
-          {(field) => <field.TextField label="Grind Setting" />}
+          {(field) => (
+            <field.TextField
+              label="Grind Setting"
+              maxLength={NAME_MAX_LENGTH}
+            />
+          )}
         </form.AppField>
         <form.AppField name="notes">
           {(field) => (
-            <field.TextArea label="Notes" placeholder="Tasting notes..." />
+            <field.TextArea
+              label="Notes"
+              maxLength={NOTES_MAX_LENGTH}
+              placeholder="Tasting notes..."
+            />
           )}
         </form.AppField>
         <MutationErrorNotices

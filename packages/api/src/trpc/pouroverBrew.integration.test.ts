@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
-import { brewingDeviceTypes } from '../db/schema'
+import { daysAgo } from '../db/seed-e2e'
+import { brewingDeviceTypes, pouroverBrews } from '../db/schema'
 import { POUR_OVER_DEVICE_TYPE } from '../lib/pourover'
 import {
   UNKNOWN_UUID,
@@ -67,7 +68,10 @@ beforeAll(async () => {
   })
   espressoDeviceId = espressoDevice.id
 
-  const grinder = await asA.grinder.create({ name: uniq('Ode'), brand: 'Fellow' })
+  const grinder = await asA.grinder.create({
+    name: uniq('Ode'),
+    brand: 'Fellow',
+  })
   grinderId = grinder.id
 
   const coffee = await createCoffee(uniq('Ethiopia Guji'))
@@ -162,6 +166,25 @@ describe('pouroverBrew.getById', () => {
 })
 
 describe('pouroverBrew.update', () => {
+  it('refuses an edit that puts the roast date after the day it was brewed', async () => {
+    const created = await asA.pouroverBrew.create(baseBrew())
+    await db
+      .update(pouroverBrews)
+      .set({ createdAt: daysAgo(10) })
+      .where(eq(pouroverBrews.id, created.id))
+    const calendarDaysAgo = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    const edit = (roastDate: string) =>
+      asA.pouroverBrew.update({ ...baseBrew(), id: created.id, roastDate })
+
+    await expect(edit(calendarDaysAgo(5))).rejects.toThrow(
+      "Roast date can't be after the brew date",
+    )
+    expect((await edit(calendarDaysAgo(11))).roastDate).toBe(
+      calendarDaysAgo(11),
+    )
+  })
+
   it('updates fields on the user’s brew', async () => {
     const created = await asA.pouroverBrew.create(baseBrew())
     const updated = await asA.pouroverBrew.update({

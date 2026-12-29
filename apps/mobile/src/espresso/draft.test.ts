@@ -3,6 +3,7 @@ import {
   parseShotDraft,
   shotSummary,
 } from './draft'
+import { ROAST_DATE_AFTER_BREW } from '@coffee-companion/api/lib/text-limits'
 import { SEALED_SHOT } from './copy'
 import type { ShotRow } from './types'
 
@@ -125,6 +126,24 @@ describe('parseShotDraft', () => {
     expect(parsed.ok).toBe(false)
     if (parsed.ok) return
     expect(parsed.errors).toEqual({ roastDate: 'Use YYYY-MM-DD' })
+  })
+
+  describe('late in the evening of 2 May', () => {
+    beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 4, 2, 23, 30) }))
+    afterEach(() => jest.useRealTimers())
+
+    it('accepts a roast date of today', () => {
+      expect(parseShotDraft({ ...valid, roastDate: '2026-05-02' }).ok).toBe(
+        true,
+      )
+    })
+
+    it('rejects a roast date of tomorrow', () => {
+      const parsed = parseShotDraft({ ...valid, roastDate: '2026-05-03' })
+      expect(parsed.ok).toBe(false)
+      if (parsed.ok) return
+      expect(parsed.errors).toEqual({ roastDate: ROAST_DATE_AFTER_BREW })
+    })
   })
 })
 

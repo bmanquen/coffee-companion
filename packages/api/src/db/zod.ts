@@ -1,6 +1,13 @@
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { z } from 'zod'
-import { calendarDateSchema } from '../lib/calendar-date'
+import { calendarDateSchema, roastedByBrewDate } from '../lib/calendar-date'
+import {
+  NAME_MAX_LENGTH,
+  NAME_TOO_LONG,
+  NOTES_MAX_LENGTH,
+  NOTES_TOO_LONG,
+  ROAST_DATE_AFTER_BREW,
+} from '../lib/text-limits'
 import {
   aeropressBrews,
   aeropressMethods,
@@ -24,9 +31,12 @@ import {
   varieties,
 } from './schema'
 
+const optionalNotes = () =>
+  z.string().max(NOTES_MAX_LENGTH, NOTES_TOO_LONG).nullable().optional()
+
 // Countries
 export const insertCountrySchema = createInsertSchema(countries, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectCountrySchema = createSelectSchema(countries)
 export type InsertCountry = z.infer<typeof insertCountrySchema>
@@ -34,7 +44,7 @@ export type Country = z.infer<typeof selectCountrySchema>
 
 // Regions
 export const insertRegionSchema = createInsertSchema(regions, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectRegionSchema = createSelectSchema(regions)
 export type InsertRegion = z.infer<typeof insertRegionSchema>
@@ -42,7 +52,7 @@ export type Region = z.infer<typeof selectRegionSchema>
 
 // Roasters
 export const insertRoasterSchema = createInsertSchema(roasters, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectRoasterSchema = createSelectSchema(roasters)
 export type InsertRoaster = z.infer<typeof insertRoasterSchema>
@@ -50,7 +60,7 @@ export type Roaster = z.infer<typeof selectRoasterSchema>
 
 // Roast Levels
 export const insertRoastLevelSchema = createInsertSchema(roastLevels, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectRoastLevelSchema = createSelectSchema(roastLevels)
 export type InsertRoastLevel = z.infer<typeof insertRoastLevelSchema>
@@ -58,7 +68,7 @@ export type RoastLevel = z.infer<typeof selectRoastLevelSchema>
 
 // Farms
 export const insertFarmSchema = createInsertSchema(farms, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectFarmSchema = createSelectSchema(farms)
 export type InsertFarm = z.infer<typeof insertFarmSchema>
@@ -66,7 +76,7 @@ export type Farm = z.infer<typeof selectFarmSchema>
 
 // Coffee Processes
 export const insertCoffeeProcessSchema = createInsertSchema(coffeeProcesses, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectCoffeeProcessSchema = createSelectSchema(coffeeProcesses)
 export type InsertCoffeeProcess = z.infer<typeof insertCoffeeProcessSchema>
@@ -74,7 +84,7 @@ export type CoffeeProcess = z.infer<typeof selectCoffeeProcessSchema>
 
 // Varieties
 export const insertVarietySchema = createInsertSchema(varieties, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectVarietySchema = createSelectSchema(varieties)
 export type InsertVariety = z.infer<typeof insertVarietySchema>
@@ -94,7 +104,8 @@ export const coffeeOriginInputSchema = z.object({
   processId: z.uuid().nullable().optional(),
 })
 export const insertCoffeeSchema = createInsertSchema(coffees, {
-  name: (schema) => schema.min(1, 'Enter a name'),
+  name: (schema) =>
+    schema.min(1, 'Enter a name').max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
   // Timestamps are server-owned: createdAt ranks an unbrewed Coffee on the
   // Shelf (ADR-0004), so a forged one could hand a fallen Coffee its slot back.
@@ -103,6 +114,7 @@ export const insertCoffeeSchema = createInsertSchema(coffees, {
     roasterId: z.uuid('Select a roaster'),
     roastLevelId: z.uuid('Select a roast level'),
     origins: z.array(coffeeOriginInputSchema).optional(),
+    notes: optionalNotes(),
   })
 export const selectCoffeeSchema = createSelectSchema(coffees)
 export type InsertCoffee = z.infer<typeof insertCoffeeSchema>
@@ -111,8 +123,10 @@ export type CoffeeOriginInput = z.infer<typeof coffeeOriginInputSchema>
 
 // Grinders
 export const insertGrinderSchema = createInsertSchema(grinders, {
-  name: (schema) => schema.min(1, 'Enter a name'),
-  brand: (schema) => schema.min(1, 'Enter a brand'),
+  name: (schema) =>
+    schema.min(1, 'Enter a name').max(NAME_MAX_LENGTH, NAME_TOO_LONG),
+  brand: (schema) =>
+    schema.min(1, 'Enter a brand').max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 }).omit({ id: true, userId: true, createdAt: true, updatedAt: true })
 export const selectGrinderSchema = createSelectSchema(grinders)
 export type InsertGrinder = z.infer<typeof insertGrinderSchema>
@@ -122,7 +136,7 @@ export type Grinder = z.infer<typeof selectGrinderSchema>
 export const insertBrewingDeviceTypeSchema = createInsertSchema(
   brewingDeviceTypes,
   {
-    name: (schema) => schema.min(1),
+    name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
   },
 )
 export const selectBrewingDeviceTypeSchema =
@@ -134,8 +148,10 @@ export type BrewingDeviceType = z.infer<typeof selectBrewingDeviceTypeSchema>
 
 // Brewing Devices
 export const insertBrewingDeviceSchema = createInsertSchema(brewingDevices, {
-  name: (schema) => schema.min(1, 'Enter a name'),
-  brand: (schema) => schema.min(1, 'Enter a brand'),
+  name: (schema) =>
+    schema.min(1, 'Enter a name').max(NAME_MAX_LENGTH, NAME_TOO_LONG),
+  brand: (schema) =>
+    schema.min(1, 'Enter a brand').max(NAME_MAX_LENGTH, NAME_TOO_LONG),
   typeId: () => z.uuid('Select a type'),
 }).omit({ id: true, userId: true, createdAt: true, updatedAt: true })
 export const selectBrewingDeviceSchema = createSelectSchema(brewingDevices)
@@ -190,9 +206,17 @@ const requiredInt = ({ allowNegative = false } = {}) =>
     })
     .transform((value) => (typeof value === 'string' ? Number(value) : value))
 
-const requiredGrindSetting = () => z.string().min(1, 'Enter a grind setting')
+const requiredGrindSetting = () =>
+  z.string().min(1, 'Enter a grind setting').max(NAME_MAX_LENGTH, NAME_TOO_LONG)
 
-const roastDate = () => calendarDateSchema.nullable().optional()
+const roastDate = () =>
+  calendarDateSchema
+    .refine(
+      (value) => roastedByBrewDate(value, new Date()),
+      ROAST_DATE_AFTER_BREW,
+    )
+    .nullable()
+    .optional()
 
 export function uuidInput(message?: string) {
   return (message === undefined ? z.uuid() : z.uuid(message)).transform((id) =>
@@ -227,6 +251,7 @@ export const insertEspressoShotSchema = createInsertSchema(espressoShots, {
     yield: decimalString(),
     time: requiredInt(),
     grindSetting: requiredGrindSetting(),
+    notes: optionalNotes(),
     roastDate: roastDate(),
   })
 export const selectEspressoShotSchema = createSelectSchema(espressoShots, {
@@ -239,7 +264,7 @@ export type EspressoShot = z.infer<typeof selectEspressoShotSchema>
 export const insertAeropressMethodSchema = createInsertSchema(
   aeropressMethods,
   {
-    name: (schema) => schema.min(1),
+    name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
   },
 )
 export const selectAeropressMethodSchema = createSelectSchema(aeropressMethods)
@@ -267,6 +292,7 @@ export const insertAeropressBrewSchema = createInsertSchema(aeropressBrews, {
     water: decimalString(),
     steepTime: requiredInt(),
     grindSetting: requiredGrindSetting(),
+    notes: optionalNotes(),
     roastDate: roastDate(),
   })
 export const selectAeropressBrewSchema = createSelectSchema(aeropressBrews, {
@@ -277,7 +303,7 @@ export type AeropressBrew = z.infer<typeof selectAeropressBrewSchema>
 
 // Pour Over Methods (system-defaults + user lookup, like aeropress methods)
 export const insertPouroverMethodSchema = createInsertSchema(pouroverMethods, {
-  name: (schema) => schema.min(1),
+  name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
 })
 export const selectPouroverMethodSchema = createSelectSchema(pouroverMethods)
 export type InsertPouroverMethod = z.infer<typeof insertPouroverMethodSchema>
@@ -305,6 +331,7 @@ export const insertPouroverBrewSchema = createInsertSchema(pouroverBrews, {
     brewTime: requiredInt(),
     waterTemp: requiredInt({ allowNegative: true }),
     grindSetting: requiredGrindSetting(),
+    notes: optionalNotes(),
     roastDate: roastDate(),
   })
 export const selectPouroverBrewSchema = createSelectSchema(pouroverBrews, {
@@ -317,7 +344,7 @@ export type PouroverBrew = z.infer<typeof selectPouroverBrewSchema>
 export const insertFrenchpressMethodSchema = createInsertSchema(
   frenchpressMethods,
   {
-    name: (schema) => schema.min(1),
+    name: (schema) => schema.min(1).max(NAME_MAX_LENGTH, NAME_TOO_LONG),
   },
 )
 export const selectFrenchpressMethodSchema =
@@ -352,6 +379,7 @@ export const insertFrenchpressBrewSchema = createInsertSchema(
     steepTime: requiredInt(),
     waterTemp: requiredInt({ allowNegative: true }),
     grindSetting: requiredGrindSetting(),
+    notes: optionalNotes(),
     roastDate: roastDate(),
   })
 export const selectFrenchpressBrewSchema = createSelectSchema(
@@ -388,6 +416,7 @@ export const insertColdBrewBrewSchema = createInsertSchema(coldBrewBrews, {
       error: 'Select Counter or Fridge',
     }),
     grindSetting: requiredGrindSetting(),
+    notes: optionalNotes(),
     roastDate: roastDate(),
   })
 export const selectColdBrewBrewSchema = createSelectSchema(coldBrewBrews, {

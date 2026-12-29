@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { useRef } from 'react'
 import { insertFrenchpressBrewSchema } from '@coffee-companion/api/db/zod'
 import { FRENCH_PRESS_DEVICE_TYPE } from '@coffee-companion/api/lib/frenchpress'
@@ -219,11 +223,20 @@ function NewFrenchpressBrew() {
           {(field) => <field.TextField label="Water Temp (°C)" type="number" />}
         </form.AppField>
         <form.AppField name="grindSetting">
-          {(field) => <field.TextField label="Grind Setting" />}
+          {(field) => (
+            <field.TextField
+              label="Grind Setting"
+              maxLength={NAME_MAX_LENGTH}
+            />
+          )}
         </form.AppField>
         <form.AppField name="notes">
           {(field) => (
-            <field.TextArea label="Notes" placeholder="Tasting notes..." />
+            <field.TextArea
+              label="Notes"
+              maxLength={NOTES_MAX_LENGTH}
+              placeholder="Tasting notes..."
+            />
           )}
         </form.AppField>
         <MutationErrorNotices

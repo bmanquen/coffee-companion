@@ -1,5 +1,10 @@
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { insertGrinderSchema } from '@coffee-companion/api/db/zod'
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
@@ -78,12 +83,20 @@ function EditGrinder() {
       >
         <form.AppField name="name">
           {(field) => (
-            <field.TextField label="Name" placeholder="name" />
+            <field.TextField
+              label="Name"
+              maxLength={NAME_MAX_LENGTH}
+              placeholder="name"
+            />
           )}
         </form.AppField>
         <form.AppField name="brand">
           {(field) => (
-            <field.TextField label="Brand" placeholder="brand" />
+            <field.TextField
+              label="Brand"
+              maxLength={NAME_MAX_LENGTH}
+              placeholder="brand"
+            />
           )}
         </form.AppField>
         <MutationErrorNotices

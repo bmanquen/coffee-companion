@@ -31,6 +31,7 @@ import {
   SELECT_A_TYPE,
 } from './copy'
 import type { PlanId } from '@coffee-companion/api/lib/plan'
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import type { EspressoApi } from '../espresso/types'
 import type { Equipment, EquipmentApi } from './types'
 
@@ -249,6 +250,11 @@ describe('Equipment', () => {
     )
     expect(await screen.findByText(GEAR.grinder.edit)).toBeTruthy()
     expect(screen.getByTestId(fieldTestId(LABEL_NAME)).props.value).toBe('Zero')
+    for (const label of [LABEL_NAME, LABEL_BRAND]) {
+      expect(screen.getByTestId(fieldTestId(label)).props.maxLength).toBe(
+        NAME_MAX_LENGTH,
+      )
+    }
     expect(screen.queryByTestId(selectTriggerTestId(LABEL_TYPE))).toBeNull()
     await type(LABEL_NAME, 'Zero (Black)')
     await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))

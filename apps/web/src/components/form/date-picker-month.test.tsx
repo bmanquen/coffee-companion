@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { format } from 'date-fns'
 import { describe, expect, it, vi } from 'vitest'
 import { useAppForm } from '@/hooks/form'
 import type { ReactNode } from 'react'
@@ -60,16 +61,24 @@ vi.mock('@/components/ui/popover', async () => {
 
 const SELECTED_DAY = 15
 const SELECTED_DAY_NAME = new RegExp(`${SELECTED_DAY}th`)
+const PREVIOUS_MONTH_NAME = /Go to the Previous Month/i
 const NEXT_MONTH_NAME = /Go to the Next Month/i
 
-function dateInNextMonth(day: number): Date {
+function dayButton(date: Date) {
+  const label = format(date, 'PPPP')
+  return screen.getByRole('button', {
+    name: (name) => name.includes(label),
+  })
+}
+
+function dateInPreviousMonth(day: number): Date {
   const today = new Date()
-  return new Date(today.getFullYear(), today.getMonth() + 1, day)
+  return new Date(today.getFullYear(), today.getMonth() - 1, day)
 }
 
 const noRoastDate: { roastDate: string | null } = { roastDate: null }
 
-function Harness() {
+function Harness({ latest }: { latest?: Date }) {
   const form = useAppForm({
     defaultValues: noRoastDate,
   })
@@ -77,7 +86,7 @@ function Harness() {
     <form.AppField name="roastDate">
       {(field) => (
         <>
-          <field.DatePicker label="Roast date" />
+          <field.DatePicker label="Roast date" latest={latest} />
           <output data-testid="stored-roast-date">
             {JSON.stringify(field.state.value)}
           </output>
@@ -94,18 +103,48 @@ async function openPicker() {
 }
 
 describe('DatePicker month', () => {
+  it('offers no day after the latest date', async () => {
+    const today = new Date()
+    const latest = new Date(today.getFullYear(), today.getMonth(), 10)
+    const dayAfter = new Date(today.getFullYear(), today.getMonth(), 11)
+    render(<Harness latest={latest} />)
+    await openPicker()
+
+    expect(dayButton(latest)).toHaveProperty('disabled', false)
+    expect(dayButton(dayAfter)).toHaveProperty('disabled', true)
+  })
+
+  it('offers no day after today by default', async () => {
+    const today = new Date()
+    const tomorrow = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + 1,
+    )
+    render(<Harness />)
+    await openPicker()
+    if (tomorrow.getMonth() !== today.getMonth()) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: NEXT_MONTH_NAME }))
+      })
+    }
+
+    expect(dayButton(today)).toHaveProperty('disabled', false)
+    expect(dayButton(tomorrow)).toHaveProperty('disabled', true)
+  })
+
   it('keeps a date from another month when that day is tapped again', async () => {
-    const nextMonthDate = dateInNextMonth(SELECTED_DAY)
-    const expectedStored = `"${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}-${String(SELECTED_DAY).padStart(2, '0')}"`
-    const expectedMonth = nextMonthDate.toLocaleString('en-US', {
+    const otherMonthDate = dateInPreviousMonth(SELECTED_DAY)
+    const expectedStored = `"${otherMonthDate.getFullYear()}-${String(otherMonthDate.getMonth() + 1).padStart(2, '0')}-${String(SELECTED_DAY).padStart(2, '0')}"`
+    const expectedMonth = otherMonthDate.toLocaleString('en-US', {
       month: 'long',
     })
-    const expectedYear = String(nextMonthDate.getFullYear())
+    const expectedYear = String(otherMonthDate.getFullYear())
 
     render(<Harness />)
     await openPicker()
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: NEXT_MONTH_NAME }))
+      fireEvent.click(screen.getByRole('button', { name: PREVIOUS_MONTH_NAME }))
     })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: SELECTED_DAY_NAME }))

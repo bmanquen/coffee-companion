@@ -1,4 +1,8 @@
 import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
+import {
   useMutation,
   useQuery,
   useQueryClient,
@@ -150,7 +154,13 @@ function EditCoffeeComponent() {
         }}
       >
         <form.AppField name="name">
-          {(field) => <field.TextField label="Name" placeholder="Name" />}
+          {(field) => (
+            <field.TextField
+              label="Name"
+              maxLength={NAME_MAX_LENGTH}
+              placeholder="Name"
+            />
+          )}
         </form.AppField>
         <form.AppField name="roasterId">
           {(field) => <field.SearchSelect label="Roaster" {...roaster} />}
@@ -166,7 +176,13 @@ function EditCoffeeComponent() {
           processes={coffeeProcess}
         />
         <form.AppField name="notes">
-          {(field) => <field.TextArea label="Notes" placeholder="Notes..." />}
+          {(field) => (
+            <field.TextArea
+              label="Notes"
+              maxLength={NOTES_MAX_LENGTH}
+              placeholder="Notes..."
+            />
+          )}
         </form.AppField>
         <MutationErrorNotices
           error={updateCoffee.error}

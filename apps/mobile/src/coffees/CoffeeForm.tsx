@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import {
@@ -244,6 +248,7 @@ export function CoffeeForm({
             value={draft.name}
             onChange={(name) => edit({ name })}
             error={errors.name}
+            maxLength={NAME_MAX_LENGTH}
             disabled={busy}
           />
           <SelectField
@@ -312,6 +317,7 @@ export function CoffeeForm({
             value={draft.notes}
             onChange={(notes) => edit({ notes })}
             multiline
+            maxLength={NOTES_MAX_LENGTH}
             disabled={busy}
           />
           {save.isError ? (

@@ -120,6 +120,18 @@ describe('EditEspressoShot form', () => {
     )
   })
 
+  it('stops the grind setting at 120 characters and notes at 2,000', () => {
+    const { Wrapper } = seeded()
+    render(<EditEspressoShot />, { wrapper: Wrapper })
+
+    expect(
+      screen.getByLabelText(/^Grind Setting/).getAttribute('maxlength'),
+    ).toBe('120')
+    expect(screen.getByLabelText(/^Notes/).getAttribute('maxlength')).toBe(
+      '2000',
+    )
+  })
+
   it('offers only Espresso-type brewing devices', () => {
     const { Wrapper } = seeded()
     render(<EditEspressoShot />, { wrapper: Wrapper })

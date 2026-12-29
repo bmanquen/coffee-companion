@@ -17,6 +17,10 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from '../ui/fields'
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { CoffeeForm } from './CoffeeForm'
 import {
   ADD_COFFEE_TEST_ID,
@@ -260,6 +264,10 @@ describe('Add and edit a Coffee', () => {
 
     const name = await screen.findByTestId(fieldTestId(LABEL_NAME))
     expect(name.props.value).toBe('Ethiopia Guji')
+    expect(name.props.maxLength).toBe(NAME_MAX_LENGTH)
+    expect(screen.getByTestId(fieldTestId(LABEL_NOTES)).props.maxLength).toBe(
+      NOTES_MAX_LENGTH,
+    )
     expect(
       (await screen.findByTestId(selectValueTestId(originLabel(1, 'region'))))
         .props.children,

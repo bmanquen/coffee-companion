@@ -9,6 +9,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+  ROAST_DATE_AFTER_BREW,
+} from '@coffee-companion/api/lib/text-limits'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import {
   BACK,
@@ -307,6 +313,34 @@ describe('Pour Over on the Brews tab', () => {
       'last week',
     )
     expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
+  })
+
+  it('refuses a roast date after today and logs nothing', async () => {
+    const api = fakeApi()
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+    await pick(LABEL_METHOD, 'method-standard')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    await type(LABEL_ROAST_DATE, calendarDateFromLocalDate(tomorrow))
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+
+    expect(screen.getByText(ROAST_DATE_AFTER_BREW)).toBeTruthy()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('caps the grind setting and notes at their saved lengths', async () => {
+    await openForm(fakeApi())
+
+    expect(screen.getByTestId(fieldTestId(LABEL_GRIND)).props.maxLength).toBe(
+      NAME_MAX_LENGTH,
+    )
+    expect(screen.getByTestId(fieldTestId(LABEL_NOTES)).props.maxLength).toBe(
+      NOTES_MAX_LENGTH,
+    )
   })
 
   it('logs once when Log is pressed twice before the save answers', async () => {

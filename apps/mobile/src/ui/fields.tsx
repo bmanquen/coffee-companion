@@ -88,6 +88,7 @@ export function Field({
   secureTextEntry = false,
   autoComplete,
   autoCapitalize,
+  maxLength,
 }: {
   label: string
   value: string
@@ -99,6 +100,7 @@ export function Field({
   secureTextEntry?: boolean
   autoComplete?: TextInputProps['autoComplete']
   autoCapitalize?: TextInputProps['autoCapitalize']
+  maxLength?: number
 }) {
   return (
     <View style={styles.field}>
@@ -117,6 +119,7 @@ export function Field({
         secureTextEntry={secureTextEntry}
         autoComplete={autoComplete}
         autoCapitalize={autoCapitalize}
+        maxLength={maxLength}
         placeholderTextColor={colors.mutedForeground}
         style={[
           styles.input,

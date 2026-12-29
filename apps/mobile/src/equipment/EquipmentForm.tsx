@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import {
@@ -189,6 +190,7 @@ export function EquipmentForm({
             value={draft.name}
             onChange={(name) => edit({ name })}
             error={errors.name}
+            maxLength={NAME_MAX_LENGTH}
             disabled={busy}
           />
           <Field
@@ -196,6 +198,7 @@ export function EquipmentForm({
             value={draft.brand}
             onChange={(brand) => edit({ brand })}
             error={errors.brand}
+            maxLength={NAME_MAX_LENGTH}
             disabled={busy}
           />
           {open.kind === 'device' ? (

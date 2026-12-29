@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { insertBrewingDeviceSchema } from '@coffee-companion/api/db/zod'
 import {
   useMutation,
@@ -92,12 +93,20 @@ function NewBrewingDevice() {
       >
         <form.AppField name="name">
           {(field) => (
-            <field.TextField label="Name" placeholder="name" />
+            <field.TextField
+              label="Name"
+              maxLength={NAME_MAX_LENGTH}
+              placeholder="name"
+            />
           )}
         </form.AppField>
         <form.AppField name="brand">
           {(field) => (
-            <field.TextField label="Brand" placeholder="brand" />
+            <field.TextField
+              label="Brand"
+              maxLength={NAME_MAX_LENGTH}
+              placeholder="brand"
+            />
           )}
         </form.AppField>
         <form.AppField name="typeId">

@@ -36,6 +36,7 @@ import {
   ownGear,
   visibleDeviceType,
 } from '../lib/brew-ownership'
+import { refuseRoastAfterBrew } from '../lib/roast-date'
 import { authedProcedure, createTRPCRouter } from './init'
 import type {
   EspressoShotCursor,
@@ -621,6 +622,11 @@ export const espressoShotRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const { id, ...data } = input
       await assertOwnEspressoGear(data, ctx.session.user.id)
+      const brewed = await db.query.espressoShots.findFirst({
+        where: { id, userId: ctx.session.user.id },
+        columns: { createdAt: true },
+      })
+      refuseRoastAfterBrew(data.roastDate, brewed?.createdAt)
 
       // Every edit stamps, not only a move, so a stale read of the Brew's
       // Coffee cannot skip the stamp (ADR-0004). A Sealed Brew reaches the

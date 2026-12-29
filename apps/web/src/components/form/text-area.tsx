@@ -10,6 +10,7 @@ type Props = {
   showLabel?: boolean
   description?: string
   placeholder?: string
+  maxLength?: number
 }
 
 export function TextArea({
@@ -17,6 +18,7 @@ export function TextArea({
   showLabel = true,
   description,
   placeholder,
+  maxLength,
 }: Props) {
   const field = useFieldContext<string | null>()
   const required = useFieldRequired()
@@ -36,6 +38,7 @@ export function TextArea({
           id={field.name}
           name={field.name}
           placeholder={placeholder}
+          maxLength={maxLength}
           value={field.state.value ?? ''}
           onBlur={field.handleBlur}
           onChange={(e) => field.handleChange(e.target.value)}
@@ -46,7 +49,9 @@ export function TextArea({
         />
         {description && <FieldDescription>{description}</FieldDescription>}
         {error.shown && (
-          <FieldError id={error.errorId}>{error.messages.join(', ')}</FieldError>
+          <FieldError id={error.errorId}>
+            {error.messages.join(', ')}
+          </FieldError>
         )}
       </FieldContent>
     </Field>

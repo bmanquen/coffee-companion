@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { useRef } from 'react'
 import { insertColdBrewBrewSchema } from '@coffee-companion/api/db/zod'
 import { COLD_BREW_DEVICE_TYPE } from '@coffee-companion/api/lib/cold-brew'
@@ -219,11 +223,20 @@ function NewColdBrewBrew() {
           )}
         </form.AppField>
         <form.AppField name="grindSetting">
-          {(field) => <field.TextField label="Grind Setting" />}
+          {(field) => (
+            <field.TextField
+              label="Grind Setting"
+              maxLength={NAME_MAX_LENGTH}
+            />
+          )}
         </form.AppField>
         <form.AppField name="notes">
           {(field) => (
-            <field.TextArea label="Notes" placeholder="Tasting notes..." />
+            <field.TextArea
+              label="Notes"
+              maxLength={NOTES_MAX_LENGTH}
+              placeholder="Tasting notes..."
+            />
           )}
         </form.AppField>
         <MutationErrorNotices

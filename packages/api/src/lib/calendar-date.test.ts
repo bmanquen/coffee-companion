@@ -5,6 +5,7 @@ import {
   calendarDaysUntil,
   isCalendarDate,
   localDateFromCalendarDate,
+  roastedByBrewDate,
 } from './calendar-date'
 
 function zone() {
@@ -74,5 +75,27 @@ describe('local calendar conversion', () => {
 
   it('counts calendar days across a fall-back', () => {
     expect(calendarDaysUntil('2026-10-31', new Date(2026, 10, 2))).toBe(2)
+  })
+})
+
+describe('roastedByBrewDate', () => {
+  it('allows a roast date up to the brew date in the earliest time zone', () => {
+    const lastHourOfTheDayAtUtcPlus14 = new Date('2026-12-29T09:59:59Z')
+    expect(roastedByBrewDate('2026-12-29', lastHourOfTheDayAtUtcPlus14)).toBe(
+      true,
+    )
+    expect(roastedByBrewDate('2026-12-30', lastHourOfTheDayAtUtcPlus14)).toBe(
+      false,
+    )
+
+    const nextDayAtUtcPlus14 = new Date('2026-12-29T10:00:00Z')
+    expect(roastedByBrewDate('2026-12-30', nextDayAtUtcPlus14)).toBe(true)
+    expect(roastedByBrewDate('2026-12-31', nextDayAtUtcPlus14)).toBe(false)
+  })
+
+  it('allows any earlier roast date', () => {
+    expect(
+      roastedByBrewDate('2025-01-31', new Date('2026-12-29T09:00:00Z')),
+    ).toBe(true)
   })
 })

@@ -21,13 +21,18 @@ import { FormLabel } from './form-label'
 type DatePickerProps = {
   label: string
   showLabel?: boolean
+  latest?: Date
 }
 
 function monthToOpenOn(selected: Date | undefined): Date {
   return selected ?? new Date()
 }
 
-export function DatePicker({ label, showLabel = true }: DatePickerProps) {
+export function DatePicker({
+  label,
+  showLabel = true,
+  latest = new Date(),
+}: DatePickerProps) {
   const field = useFieldContext<string | null>()
   const required = useFieldRequired()
   const error = useFieldError()
@@ -72,6 +77,7 @@ export function DatePicker({ label, showLabel = true }: DatePickerProps) {
               mode="single"
               required // re-clicking the selected day would otherwise unselect
               selected={selected}
+              disabled={{ after: latest }}
               month={visibleMonth}
               onMonthChange={setVisibleMonth}
               onSelect={(date) => {
