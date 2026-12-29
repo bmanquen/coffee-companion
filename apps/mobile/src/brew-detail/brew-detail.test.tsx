@@ -377,7 +377,9 @@ describe('Brew detail', () => {
 
       expect(screen.queryByLabelText(/^Grinder: /)).toBeNull()
       await screen.findByText(SEALED_BREW)
-      expect(screen.queryByLabelText(/^Grinder: /)).toBeNull()
+      for (const settings of [/^Grinder: /, /^Dose: /, /^Notes: /]) {
+        expect(screen.queryByLabelText(settings)).toBeNull()
+      }
     } finally {
       client.clear()
     }
