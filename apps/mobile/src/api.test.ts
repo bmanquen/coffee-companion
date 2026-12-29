@@ -3,6 +3,7 @@ import {
   REQUEST_TIMEOUT_MS,
   createLiveAeroPressApi,
   createLiveBrewCoffeeIds,
+  createLiveBrewDetailApi,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
   createLiveDialedInApi,
@@ -1018,5 +1019,96 @@ describe('createLiveDialedInApi', () => {
         brewingDeviceId: 'device-1',
       }),
     ).toBeNull()
+  })
+})
+
+describe('createLiveBrewDetailApi', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  const loggedAt = '2026-11-20T12:00:00.000Z'
+  const shared = {
+    id: 'brew-1',
+    coffee: { name: 'Guji', roaster: { name: 'Sey' } },
+    createdAt: loggedAt,
+    sealed: false,
+    isDialedIn: true,
+    brewingDeviceId: 'device-1',
+    grinder: { name: 'Comandante', brand: 'C40' },
+    brewingDevice: { name: 'Clever', brand: 'Clever' },
+    roastDate: '2026-11-08',
+    grindSetting: '24',
+    dose: '20',
+    notes: 'Bright',
+  }
+  const read = {
+    id: 'brew-1',
+    coffeeName: 'Guji · Sey',
+    createdAt: new Date(loggedAt),
+    sealed: false,
+    isDialedIn: true,
+    brewingDeviceId: 'device-1',
+    grinder: { name: 'Comandante', brand: 'C40' },
+    brewingDevice: { name: 'Clever', brand: 'Clever' },
+    roastDate: '2026-11-08',
+    grindSetting: '24',
+    dose: '20',
+    notes: 'Bright',
+  }
+
+  it("reads each method's own water, time and temperature columns", async () => {
+    serve({
+      'pouroverBrew.getById': {
+        ...shared,
+        method: { name: 'Hoffmann' },
+        water: '320',
+        brewTime: 210,
+        waterTemp: 94,
+      },
+      'frenchpressBrew.getById': {
+        ...shared,
+        method: { name: 'Standard' },
+        water: '300',
+        steepTime: 240,
+        waterTemp: 96,
+      },
+      'coldBrewBrew.getById': {
+        ...shared,
+        water: '800',
+        steepTime: 1080,
+        brewEnvironment: 'Fridge',
+      },
+    })
+    const api = createLiveBrewDetailApi()
+
+    await expect(api.get('pourover', 'brew-1')).resolves.toEqual({
+      ...read,
+      method: 'Pour Over',
+      variant: 'Hoffmann',
+      output: '320',
+      time: 210,
+      waterTemp: 94,
+      brewEnvironment: null,
+    })
+    await expect(api.get('frenchpress', 'brew-1')).resolves.toEqual({
+      ...read,
+      method: 'French Press',
+      variant: 'Standard',
+      output: '300',
+      time: 240,
+      waterTemp: 96,
+      brewEnvironment: null,
+    })
+    await expect(api.get('coldbrew', 'brew-1')).resolves.toEqual({
+      ...read,
+      method: 'Cold Brew',
+      variant: null,
+      output: '800',
+      time: 1080,
+      waterTemp: null,
+      brewEnvironment: 'Fridge',
+    })
   })
 })

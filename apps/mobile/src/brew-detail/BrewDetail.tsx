@@ -133,6 +133,8 @@ export function BrewDetail({
   const brew = useQuery({
     queryKey: [BREW_DETAIL_QUERY_KEY, userId, method, id],
     queryFn: ({ signal }) => api.get(method, id, signal),
+    staleTime: 0,
+    gcTime: 0,
   })
 
   useEffect(() => {
@@ -157,16 +159,7 @@ export function BrewDetail({
           onPress={onBack}
         />
       </View>
-      {brew.data ? (
-        <Loaded
-          brew={brew.data}
-          dialedIn={dialedIn}
-          userId={userId}
-          refreshError={
-            brew.isError ? apiErrorMessage(brew.error, ERROR_LOAD_BREW) : null
-          }
-        />
-      ) : brew.isError ? (
+      {brew.isError ? (
         <View style={styles.error}>
           <Text accessibilityRole="alert" variant="error">
             {apiErrorMessage(brew.error, ERROR_LOAD_BREW)}
@@ -182,7 +175,10 @@ export function BrewDetail({
             onPress={() => void brew.refetch()}
           />
         </View>
-      ) : (
+      ) : null}
+      {brew.data ? (
+        <Loaded brew={brew.data} dialedIn={dialedIn} userId={userId} />
+      ) : brew.isError ? null : (
         <View accessibilityLabel={LOADING_BREW}>
           <ActivityIndicator color={theme.colors.primary} />
         </View>
@@ -195,12 +191,10 @@ function Loaded({
   brew,
   dialedIn,
   userId,
-  refreshError,
 }: {
   brew: Brew
   dialedIn: DialedInApi
   userId: string
-  refreshError: string | null
 }) {
   const rows = detailRows(brew).flatMap(({ label, value }) =>
     value ? [{ label, value }] : [],
@@ -221,11 +215,6 @@ function Loaded({
           coffeeName={brew.coffeeName}
         />
       </Card>
-      {refreshError ? (
-        <Text accessibilityRole="alert" variant="error">
-          {refreshError}
-        </Text>
-      ) : null}
       {brew.sealed ? (
         <Card>
           <Text>{SEALED_BREW}</Text>

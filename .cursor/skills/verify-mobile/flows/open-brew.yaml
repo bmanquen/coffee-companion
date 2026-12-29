@@ -1,10 +1,4 @@
 appId: dev.offbyonelabs.coffeecompanion
-# Signed in as e2e-user-with-data (EXPO_PUBLIC_E2E_USER). Its newest Shot is
-# on Ethiopia Guji with Niche Zero and Linea Mini, and its one AeroPress brew
-# is Ethiopia Guji on AeroPress Go. Before running, give that AeroPress brew
-# notes and a roast date 12 days before today in the test database (see
-# features/brew-detail.md). Detail rows are matched by their whole label,
-# "Label: value", which iOS and Android both expose. Starts on sign-in-screen.
 ---
 - extendedWaitUntil:
     visible:
@@ -86,9 +80,6 @@ appId: dev.offbyonelabs.coffeecompanion
 - assertVisible:
     text: "Days Off Roast: 12 days"
 - takeScreenshot: brew-detail-aeropress-notes
-# Scrolled down, Back is partly above the screen's top edge. Maestro aims at
-# its centre, which on iOS is the status bar, and that tap only scrolls to the
-# top. Swipe back to the top first.
 - swipe:
     direction: DOWN
 - waitForAnimationToEnd

@@ -1,4 +1,12 @@
-import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { BackHandler } from 'react-native'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
@@ -13,6 +21,8 @@ import { LABEL_BREW_METHOD, POUR_OVER } from '../method-brew/copy'
 import { idleCoffeesApi } from '../coffees/types'
 import { idleEspressoApi } from '../espresso/types'
 import { idleMethodBrewApi } from '../method-brew/types'
+import { idleDialedInApi } from '../dialed-in/types'
+import { BrewDetail } from './BrewDetail'
 import {
   BREW_DETAIL_BACK_TEST_ID,
   BREW_DETAIL_TEST_ID,
@@ -36,11 +46,11 @@ import {
 import type { CoffeeRow, CoffeesApi } from '../coffees/types'
 import type { EspressoApi, ShotRow } from '../espresso/types'
 import type { MethodBrewApi, MethodBrewRow } from '../method-brew/types'
-import type { BrewDetail, BrewDetailApi } from './types'
+import type { BrewDetail as Brew, BrewDetailApi } from './types'
 
 const LOGGED = new Date('2026-11-20T12:00:00Z')
 
-function detail(overrides: Partial<BrewDetail>): BrewDetail {
+function detail(overrides: Partial<Brew>): Brew {
   return {
     id: 'brew',
     method: 'Pour Over',
@@ -106,7 +116,7 @@ const SHOT: ShotRow = {
   isDialedIn: false,
 }
 
-function brewsApi(...brews: Array<BrewDetail>) {
+function brewsApi(...brews: Array<Brew>) {
   const get = jest.fn<
     ReturnType<BrewDetailApi['get']>,
     Parameters<BrewDetailApi['get']>
@@ -336,6 +346,82 @@ describe('Brew detail', () => {
     await fireEvent.press(screen.getByText(TRY_AGAIN))
 
     await screen.findByLabelText(/^Notes: /)
+  })
+
+  it('reads a brew afresh each time it opens, so one Sealed since never shows its settings', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    })
+    let current = POUR_OVER_DETAIL
+    const api: BrewDetailApi = { get: () => Promise.resolve(current) }
+    const open = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <BrewDetail
+            api={api}
+            dialedIn={idleDialedInApi}
+            userId="user-ada"
+            method="pourover"
+            id={POUR_OVER_DETAIL.id}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>,
+      )
+    try {
+      const first = await open()
+      await screen.findByLabelText(/^Grinder: /)
+      await first.unmount()
+
+      current = { ...POUR_OVER_DETAIL, sealed: true, grinder: null }
+      await open()
+
+      expect(screen.queryByLabelText(/^Grinder: /)).toBeNull()
+      await screen.findByText(SEALED_BREW)
+      expect(screen.queryByLabelText(/^Grinder: /)).toBeNull()
+    } finally {
+      client.clear()
+    }
+  })
+
+  it('offers a retry when a refresh of a shown brew fails', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    })
+    let fail = false
+    const api: BrewDetailApi = {
+      get: () =>
+        fail
+          ? Promise.reject(new Error('Network request failed'))
+          : Promise.resolve(POUR_OVER_DETAIL),
+    }
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <BrewDetail
+            api={api}
+            dialedIn={idleDialedInApi}
+            userId="user-ada"
+            method="pourover"
+            id={POUR_OVER_DETAIL.id}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>,
+      )
+      await screen.findByLabelText(/^Grinder: /)
+      fail = true
+      await act(() => client.invalidateQueries())
+
+      await screen.findByText(ERROR_LOAD_BREW)
+      fail = false
+      await fireEvent.press(screen.getByText(TRY_AGAIN))
+
+      await waitFor(() =>
+        expect(screen.queryByText(ERROR_LOAD_BREW)).toBeNull(),
+      )
+      expect(screen.getByLabelText(/^Grinder: /)).toBeTruthy()
+    } finally {
+      client.clear()
+    }
   })
 
   it('goes back to the list from the back button and from Android Back', async () => {
