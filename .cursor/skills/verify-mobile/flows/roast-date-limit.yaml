@@ -34,8 +34,9 @@ appId: dev.offbyonelabs.coffeecompanion
     timeout: 15000
 - tapOn:
     id: field-roast-date
+- evalScript: ${output.tomorrow = new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}
 - eraseText: 20
-- inputText: ${TOMORROW}
+- inputText: ${output.tomorrow}
 - tapOn: "Log Espresso Shot"
 - scrollUntilVisible:
     element:
