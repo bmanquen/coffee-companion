@@ -166,6 +166,24 @@ describe('pouroverBrew.getById', () => {
 })
 
 describe('pouroverBrew.update', () => {
+  it('refuses an edit that leaves a roast date after the brew day in place', async () => {
+    const { id } = await asA.pouroverBrew.create(baseBrew())
+    const calendarDaysAgo = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    await db
+      .update(pouroverBrews)
+      .set({ createdAt: daysAgo(10), roastDate: calendarDaysAgo(5) })
+      .where(eq(pouroverBrews.id, id))
+
+    await expect(
+      asA.pouroverBrew.update({ ...baseBrew(), id }),
+    ).rejects.toThrow("Roast date can't be after the brew date")
+    expect(
+      (await asA.pouroverBrew.update({ ...baseBrew(), id, roastDate: null }))
+        .roastDate,
+    ).toBeNull()
+  })
+
   it('refuses an edit that puts the roast date after the day it was brewed', async () => {
     const created = await asA.pouroverBrew.create(baseBrew())
     await db

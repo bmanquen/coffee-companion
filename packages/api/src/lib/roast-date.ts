@@ -4,9 +4,11 @@ import { ROAST_DATE_AFTER_BREW } from './text-limits'
 
 export function refuseRoastAfterBrew(
   roastDate: string | null | undefined,
-  brewedAt: Date | undefined,
+  stored: { createdAt: Date; roastDate: string | null } | undefined,
 ) {
-  if (roastDate && brewedAt && !roastedByBrewDate(roastDate, brewedAt)) {
+  if (!stored) return
+  const effective = roastDate === undefined ? stored.roastDate : roastDate
+  if (effective && !roastedByBrewDate(effective, stored.createdAt)) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: ROAST_DATE_AFTER_BREW })
   }
 }

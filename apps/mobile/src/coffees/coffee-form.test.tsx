@@ -6,6 +6,12 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  NAME_MAX_LENGTH,
+  NAME_TOO_LONG,
+  NOTES_MAX_LENGTH,
+  NOTES_TOO_LONG,
+} from '@coffee-companion/api/lib/text-limits'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -17,10 +23,6 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from '../ui/fields'
-import {
-  NAME_MAX_LENGTH,
-  NOTES_MAX_LENGTH,
-} from '@coffee-companion/api/lib/text-limits'
 import { CoffeeForm } from './CoffeeForm'
 import {
   ADD_COFFEE_TEST_ID,
@@ -291,6 +293,27 @@ describe('Add and edit a Coffee', () => {
       ],
     })
     expect(await screen.findByTestId(COFFEE_LIST_TEST_ID)).toBeTruthy()
+  })
+
+  it('asks to shorten a saved name and notes over the limit before saving an edit', async () => {
+    const api = fakeApi({
+      list: jest.fn(() =>
+        Promise.resolve([
+          { ...GUJI, name: 'N'.repeat(121), notes: 'x'.repeat(2001) },
+        ]),
+      ),
+    })
+    await renderHome(api)
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI.id}`),
+    )
+    await fireEvent.press(await screen.findByTestId(EDIT_COFFEE_TEST_ID))
+    await screen.findByTestId(fieldTestId(LABEL_NAME))
+    await fireEvent.press(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID))
+
+    expect(screen.getByText(NAME_TOO_LONG)).toBeTruthy()
+    expect(screen.getByText(NOTES_TOO_LONG)).toBeTruthy()
+    expect(api.save).not.toHaveBeenCalled()
   })
 
   it('clears the region when the country changes', async () => {

@@ -175,9 +175,9 @@ export const aeropressBrewRouter = createTRPCRouter({
       await assertAeropressDevice(data.brewingDeviceId, ctx.session.user.id)
       const brewed = await db.query.aeropressBrews.findFirst({
         where: { id, userId: ctx.session.user.id },
-        columns: { createdAt: true },
+        columns: { createdAt: true, roastDate: true },
       })
-      refuseRoastAfterBrew(data.roastDate, brewed?.createdAt)
+      refuseRoastAfterBrew(data.roastDate, brewed)
 
       // Every edit stamps, not only a move, so a stale read of the Brew's
       // Coffee cannot skip the stamp (ADR-0004). A Sealed Brew reaches the

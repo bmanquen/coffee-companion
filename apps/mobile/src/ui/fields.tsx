@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { useMemo, useRef, useState } from 'react'
 import {
   FlatList,
@@ -269,6 +270,7 @@ export function SelectField({
                 accessibilityLabel={`Search ${label}`}
                 testID={selectSearchTestId(label)}
                 placeholder={SEARCH_PLACEHOLDER}
+                maxLength={NAME_MAX_LENGTH}
                 value={query}
                 onChangeText={(next) => {
                   setAddError(null)

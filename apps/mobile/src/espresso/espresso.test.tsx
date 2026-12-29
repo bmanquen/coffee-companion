@@ -14,6 +14,10 @@ import {
   Keyboard,
   StyleSheet,
 } from 'react-native'
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { TRPC_CONFLICT } from '../api-error'
 import { App } from '../App'
 import { QueryProvider } from '../query'
@@ -74,10 +78,6 @@ import {
   USE_CALENDAR_DATE,
 } from './copy'
 import type { EspressoShotCursor } from '@coffee-companion/api/lib/espresso'
-import {
-  NAME_MAX_LENGTH,
-  NOTES_MAX_LENGTH,
-} from '@coffee-companion/api/lib/text-limits'
 import type { EspressoApi, EspressoCatalog, ShotCreate, ShotRow } from './types'
 import type { Auth } from '../auth/use-auth'
 

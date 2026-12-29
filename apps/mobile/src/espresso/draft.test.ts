@@ -1,9 +1,9 @@
+import { ROAST_DATE_AFTER_BREW } from '@coffee-companion/api/lib/text-limits'
 import {
   emptyShotDraft,
   parseShotDraft,
   shotSummary,
 } from './draft'
-import { ROAST_DATE_AFTER_BREW } from '@coffee-companion/api/lib/text-limits'
 import { SEALED_SHOT } from './copy'
 import type { ShotRow } from './types'
 

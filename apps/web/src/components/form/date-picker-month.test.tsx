@@ -123,13 +123,13 @@ describe('DatePicker month', () => {
     )
     render(<Harness />)
     await openPicker()
+    expect(dayButton(today)).toHaveProperty('disabled', false)
     if (tomorrow.getMonth() !== today.getMonth()) {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: NEXT_MONTH_NAME }))
       })
     }
 
-    expect(dayButton(today)).toHaveProperty('disabled', false)
     expect(dayButton(tomorrow)).toHaveProperty('disabled', true)
   })
 

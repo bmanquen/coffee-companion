@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
-import { brewingDeviceTypes } from '../db/schema'
+import { daysAgo } from '../db/seed-e2e'
+import { brewingDeviceTypes, frenchpressBrews } from '../db/schema'
 import { FRENCH_PRESS_DEVICE_TYPE } from '../lib/frenchpress'
 import {
   UNKNOWN_UUID,
@@ -162,6 +163,31 @@ describe('frenchpressBrew.getById', () => {
 })
 
 describe('frenchpressBrew.update', () => {
+  it('refuses an edit that leaves a roast date after the brew day in place', async () => {
+    const { id } = await asA.frenchpressBrew.create(baseBrew())
+    const calendarDaysAgo = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    const afterBrew = calendarDaysAgo(5)
+    await db
+      .update(frenchpressBrews)
+      .set({ createdAt: daysAgo(10), roastDate: afterBrew })
+      .where(eq(frenchpressBrews.id, id))
+    const refused = "Roast date can't be after the brew date"
+
+    await expect(
+      asA.frenchpressBrew.update({ ...baseBrew(), id, roastDate: afterBrew }),
+    ).rejects.toThrow(refused)
+    await expect(
+      asA.frenchpressBrew.update({ ...baseBrew(), id }),
+    ).rejects.toThrow(refused)
+    const cleared = await asA.frenchpressBrew.update({
+      ...baseBrew(),
+      id,
+      roastDate: null,
+    })
+    expect(cleared.roastDate).toBeNull()
+  })
+
   it('updates fields on the user’s brew', async () => {
     const created = await asA.frenchpressBrew.create(baseBrew())
     const updated = await asA.frenchpressBrew.update({

@@ -4,10 +4,11 @@ import { clickUntil } from './helpers'
 const SELECTED_DAY = 15
 const SELECTED_DAY_NAME = new RegExp(`${SELECTED_DAY}th`)
 const NEXT_MONTH_NAME = /Go to the Next Month/i
+const PREVIOUS_MONTH_NAME = /Go to the Previous Month/i
 
-function dateInNextMonth(day: number): Date {
+function dateInPreviousMonth(day: number): Date {
   const today = new Date()
-  return new Date(today.getFullYear(), today.getMonth() + 1, day)
+  return new Date(today.getFullYear(), today.getMonth() - 1, day)
 }
 
 // Covers espresso/new end-to-end: the coffee SearchSelect (seeded), the
@@ -44,6 +45,7 @@ test('roast-date picker selects a date and closes', async ({ page }) => {
 
   const fifteenth = page.getByRole('button', { name: SELECTED_DAY_NAME })
   await clickUntil(page.getByText('Pick a date'), fifteenth)
+  await page.getByRole('button', { name: PREVIOUS_MONTH_NAME }).click()
   await fifteenth.click()
 
   await expect(page.getByText('Pick a date')).toHaveCount(0)
@@ -56,6 +58,7 @@ test('roast-date picker closes on keyboard select', async ({ page }) => {
 
   const fifteenth = page.getByRole('button', { name: SELECTED_DAY_NAME })
   await clickUntil(page.getByText('Pick a date'), fifteenth)
+  await page.getByRole('button', { name: PREVIOUS_MONTH_NAME }).click()
   await fifteenth.press('Space')
 
   await expect(page.getByText('Pick a date')).toHaveCount(0)
@@ -77,16 +80,18 @@ test('roast-date picker stays open when changing months', async ({ page }) => {
 test('roast-date picker keeps a date from another month when that day is tapped again', async ({
   page,
 }) => {
-  const nextMonthDate = dateInNextMonth(SELECTED_DAY)
-  const expectedMonth = nextMonthDate.toLocaleString('en-US', { month: 'long' })
-  const expectedYear = String(nextMonthDate.getFullYear())
+  const previousMonthDate = dateInPreviousMonth(SELECTED_DAY)
+  const expectedMonth = previousMonthDate.toLocaleString('en-US', {
+    month: 'long',
+  })
+  const expectedYear = String(previousMonthDate.getFullYear())
 
   await page.goto('/espresso/new')
 
   const trigger = page.getByLabel('Roast Date', { exact: true })
   const day = page.getByRole('button', { name: SELECTED_DAY_NAME })
   await clickUntil(page.getByText('Pick a date'), day)
-  await page.getByRole('button', { name: NEXT_MONTH_NAME }).click()
+  await page.getByRole('button', { name: PREVIOUS_MONTH_NAME }).click()
   await day.click()
 
   await expect(page.getByRole('grid')).toHaveCount(0)
