@@ -121,6 +121,7 @@ export default function BrewsTab() {
           dialedIn={apis.dialedIn}
           userId={userId}
           onLog={() => router.push(`/log-brew/${brewKind.id}`)}
+          onOpen={(id) => router.push(`/brews/${brewKind.id}/${id}`)}
           filters={brewFilters}
           onClearFilters={clearFilters}
         />
@@ -140,6 +141,7 @@ export default function BrewsTab() {
           filtering={isFiltering(shotFilters)}
           onClearFilters={clearFilters}
           onEndReached={loadMore}
+          onOpenShot={(id) => router.push(`/brews/espresso/${id}`)}
           onLogShot={() => {
             if (!catalog) return
             clearSaveError()

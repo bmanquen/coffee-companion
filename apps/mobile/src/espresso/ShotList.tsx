@@ -6,6 +6,7 @@ import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import { NoMatchingBrews } from '../brew-filters/BrewFilters'
 import { DialedInToggle } from '../dialed-in/DialedInToggle'
+import { OpenBrew } from '../brew-detail/OpenBrew'
 import {
   EMPTY_SHOTS,
   ESPRESSO_HEADING,
@@ -36,6 +37,7 @@ export function ShotList({
   loadMoreError,
   failed,
   onLogShot,
+  onOpenShot,
   onEndReached,
   dialedIn,
   userId,
@@ -51,6 +53,7 @@ export function ShotList({
   loadMoreError: string | null
   failed: boolean
   onLogShot: () => void
+  onOpenShot: (id: string) => void
   onEndReached: () => void
   dialedIn: DialedInApi
   userId: string
@@ -132,10 +135,12 @@ export function ShotList({
       }
       renderItem={({ item }) => (
         <Card testID={`${SHOT_ROW_TEST_ID_PREFIX}${item.id}`}>
-          <Text style={styles.name}>{item.coffeeName}</Text>
-          <Text testID={SHOT_SUMMARY_TEST_ID} variant="muted">
-            {shotSummary(item)}
-          </Text>
+          <OpenBrew id={item.id} onOpen={() => onOpenShot(item.id)}>
+            <Text style={styles.name}>{item.coffeeName}</Text>
+            <Text testID={SHOT_SUMMARY_TEST_ID} variant="muted">
+              {shotSummary(item)}
+            </Text>
+          </OpenBrew>
           <DialedInToggle
             api={dialedIn}
             userId={userId}

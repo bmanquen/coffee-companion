@@ -14,6 +14,7 @@ import { Card } from '../ui/card'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import { DialedInToggle } from '../dialed-in/DialedInToggle'
+import { OpenBrew } from '../brew-detail/OpenBrew'
 import { COFFEE_BREWS_QUERY_KEY } from './CoffeeList'
 import { brewSummary } from './brews'
 import {
@@ -36,7 +37,7 @@ import {
   LOADING_BREWS,
 } from './copy'
 import type { DialedInApi } from '../dialed-in/types'
-import type { CoffeeRow, CoffeesApi } from './types'
+import type { BrewRow, CoffeeRow, CoffeesApi } from './types'
 
 function Field({ label, value }: { label: string; value: string | null }) {
   if (!value) return null
@@ -55,6 +56,7 @@ export function CoffeeDetail({
   onBack,
   active = true,
   onEdit,
+  onOpenBrew,
   dialedIn,
 }: {
   api: CoffeesApi
@@ -64,6 +66,7 @@ export function CoffeeDetail({
   onBack: () => void
   active?: boolean
   onEdit: () => void
+  onOpenBrew: (brew: BrewRow) => void
 }) {
   const queryClient = useQueryClient()
   const brews = useQuery({
@@ -189,10 +192,12 @@ export function CoffeeDetail({
           testID={`${BREW_ROW_TEST_ID_PREFIX}${item.id}`}
           style={item.sealed && styles.sealed}
         >
-          <Text variant="muted">
-            {item.method} · {item.createdAt.toLocaleDateString()}
-          </Text>
-          <Text testID={BREW_SUMMARY_TEST_ID}>{brewSummary(item)}</Text>
+          <OpenBrew id={item.id} onOpen={() => onOpenBrew(item)}>
+            <Text variant="muted">
+              {item.method} · {item.createdAt.toLocaleDateString()}
+            </Text>
+            <Text testID={BREW_SUMMARY_TEST_ID}>{brewSummary(item)}</Text>
+          </OpenBrew>
           <DialedInToggle
             api={dialedIn}
             userId={userId}

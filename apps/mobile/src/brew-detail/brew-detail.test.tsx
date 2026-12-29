@@ -1,0 +1,375 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import { router } from 'expo-router'
+import { BackHandler } from 'react-native'
+import { SignedInHome, openTab, renderApp } from '../test/render-app'
+import { selectOptionTestId, selectTriggerTestId } from '../ui/fields'
+import { COFFEE_ROW_TEST_ID_PREFIX, SEALED_BREW } from '../coffees/copy'
+import {
+  LOG_SHOT_TEST_ID,
+  SHOT_ROW_TEST_ID_PREFIX,
+  TRY_AGAIN,
+} from '../espresso/copy'
+import { LABEL_BREW_METHOD, POUR_OVER } from '../method-brew/copy'
+import { idleCoffeesApi } from '../coffees/types'
+import { idleEspressoApi } from '../espresso/types'
+import { idleMethodBrewApi } from '../method-brew/types'
+import {
+  BREW_DETAIL_BACK_TEST_ID,
+  BREW_DETAIL_TEST_ID,
+  ERROR_LOAD_BREW,
+  LABEL_BREW_ENVIRONMENT,
+  LABEL_DAYS_OFF_ROAST,
+  LABEL_DEVICE,
+  LABEL_DOSE,
+  LABEL_GRIND,
+  LABEL_GRINDER,
+  LABEL_METHOD,
+  LABEL_NOTES,
+  LABEL_RATIO,
+  LABEL_ROAST_DATE,
+  LABEL_SHOT_TIME,
+  LABEL_WATER,
+  LABEL_WATER_TEMP,
+  LABEL_YIELD,
+  OPEN_BREW_TEST_ID_PREFIX,
+} from './copy'
+import type { CoffeeRow, CoffeesApi } from '../coffees/types'
+import type { EspressoApi, ShotRow } from '../espresso/types'
+import type { MethodBrewApi, MethodBrewRow } from '../method-brew/types'
+import type { BrewDetail, BrewDetailApi } from './types'
+
+const LOGGED = new Date('2026-11-20T12:00:00Z')
+
+function detail(overrides: Partial<BrewDetail>): BrewDetail {
+  return {
+    id: 'brew',
+    method: 'Pour Over',
+    coffeeName: 'Guji · Sey',
+    createdAt: LOGGED,
+    sealed: false,
+    isDialedIn: false,
+    brewingDeviceId: 'device-v60',
+    variant: null,
+    grinder: null,
+    brewingDevice: null,
+    roastDate: null,
+    grindSetting: null,
+    dose: null,
+    output: null,
+    time: null,
+    waterTemp: null,
+    brewEnvironment: null,
+    notes: null,
+    ...overrides,
+  }
+}
+
+const POUR_OVER_ROW: MethodBrewRow = {
+  id: 'pour-1',
+  coffeeName: 'Guji · Sey',
+  methodName: 'Hoffmann',
+  brewingDeviceId: 'device-v60',
+  grindSetting: '24',
+  dose: '15',
+  water: '250',
+  time: 165,
+  sealed: false,
+  isDialedIn: false,
+}
+
+const POUR_OVER_DETAIL = detail({
+  id: 'pour-1',
+  variant: 'Hoffmann',
+  grinder: { name: 'Comandante', brand: 'C40' },
+  brewingDevice: { name: 'V60', brand: 'Hario' },
+  roastDate: '2026-11-10',
+  grindSetting: '24',
+  dose: '15',
+  output: '250',
+  time: 165,
+  waterTemp: 94,
+  notes: 'Juicy, a little thin at the end',
+})
+
+const SHOT: ShotRow = {
+  id: 'shot-1',
+  coffeeId: 'coffee-guji',
+  coffeeName: 'Guji · Sey',
+  grinderId: 'grinder-niche',
+  brewingDeviceId: 'device-linea',
+  roastDate: null,
+  grindSetting: '12',
+  dose: '18',
+  yield: '36',
+  time: 28,
+  sealed: false,
+  isDialedIn: false,
+}
+
+function brewsApi(...brews: Array<BrewDetail>) {
+  const get = jest.fn<
+    ReturnType<BrewDetailApi['get']>,
+    Parameters<BrewDetailApi['get']>
+  >((_method, id) => {
+    const found = brews.find((brew) => brew.id === id)
+    return found
+      ? Promise.resolve(found)
+      : Promise.reject(new Error('Brew not found'))
+  })
+  return { api: { get }, get }
+}
+
+const pourOverApi: MethodBrewApi = {
+  ...idleMethodBrewApi,
+  list: () => Promise.resolve({ items: [POUR_OVER_ROW], total: 1 }),
+}
+
+const espressoApi: EspressoApi = {
+  ...idleEspressoApi,
+  load: () =>
+    Promise.resolve({
+      coffees: [{ id: 'coffee-guji', name: 'Guji' }],
+      grinders: [],
+      devices: [],
+      shots: [SHOT],
+    }),
+  listShots: () =>
+    Promise.resolve({ items: [SHOT], total: 1, nextCursor: null }),
+}
+
+async function renderHome(apis: {
+  brews: BrewDetailApi
+  coffees?: CoffeesApi
+}) {
+  await renderApp(
+    <SignedInHome
+      name="Ada Lovelace"
+      userId="user-ada"
+      espresso={espressoApi}
+      pourOver={pourOverApi}
+      {...apis}
+    />,
+  )
+  await screen.findByTestId(LOG_SHOT_TEST_ID)
+}
+
+async function openPourOverList() {
+  await fireEvent.press(
+    screen.getByTestId(selectTriggerTestId(LABEL_BREW_METHOD)),
+  )
+  await fireEvent.press(
+    await screen.findByTestId(selectOptionTestId('pourover')),
+  )
+  await screen.findByTestId(`${POUR_OVER.rowTestIdPrefix}${POUR_OVER_ROW.id}`)
+}
+
+function detailRow(label: string) {
+  const screenTree = within(screen.getByTestId(BREW_DETAIL_TEST_ID))
+  const value = screenTree.getByLabelText(new RegExp(`^${label}: `))
+  return value.props.accessibilityLabel
+}
+
+describe('Brew detail', () => {
+  it('opens a Pour Over brew from its list and shows every detail', async () => {
+    const { api, get } = brewsApi(POUR_OVER_DETAIL)
+    await renderHome({ brews: api })
+    await openPourOverList()
+
+    await fireEvent.press(
+      screen.getByTestId(`${OPEN_BREW_TEST_ID_PREFIX}${POUR_OVER_ROW.id}`),
+    )
+
+    await screen.findByTestId(BREW_DETAIL_TEST_ID)
+    expect(get).toHaveBeenCalledWith('pourover', 'pour-1', expect.anything())
+    await screen.findByLabelText(/^Notes: /)
+    expect(detailRow(LABEL_METHOD)).toBe('Method: Hoffmann')
+    expect(detailRow(LABEL_GRINDER)).toBe('Grinder: Comandante (C40)')
+    expect(detailRow(LABEL_GRIND)).toBe('Grind: 24')
+    expect(detailRow(LABEL_DEVICE)).toBe('Device: V60 (Hario)')
+    expect(detailRow(LABEL_DOSE)).toBe('Dose: 15g')
+    expect(detailRow(LABEL_WATER)).toBe('Water: 250g')
+    expect(detailRow(LABEL_RATIO)).toBe('Ratio: 1:16.67')
+    expect(detailRow(POUR_OVER.timeLabel)).toBe('Brew Time: 2m 45s')
+    expect(detailRow(LABEL_WATER_TEMP)).toBe('Water Temp: 94°C')
+    expect(detailRow(LABEL_ROAST_DATE)).toBe(
+      `Roast Date: ${new Date(2026, 10, 10).toLocaleDateString()}`,
+    )
+    expect(detailRow(LABEL_DAYS_OFF_ROAST)).toBe('Days Off Roast: 10 days')
+    expect(detailRow(LABEL_NOTES)).toBe(
+      'Notes: Juicy, a little thin at the end',
+    )
+    expect(screen.queryByLabelText(/^Yield: /)).toBeNull()
+    expect(screen.queryByLabelText(/^Brew Environment: /)).toBeNull()
+  })
+
+  it('opens an Espresso shot with its yield and shot time, leaving off what was not recorded', async () => {
+    const { api, get } = brewsApi(
+      detail({
+        id: SHOT.id,
+        method: 'Espresso',
+        dose: '18',
+        output: '36',
+        time: 28,
+        grindSetting: '12',
+      }),
+    )
+    await renderHome({ brews: api })
+    await screen.findByTestId(`${SHOT_ROW_TEST_ID_PREFIX}${SHOT.id}`)
+
+    await fireEvent.press(
+      screen.getByTestId(`${OPEN_BREW_TEST_ID_PREFIX}${SHOT.id}`),
+    )
+
+    await screen.findByLabelText(/^Yield: /)
+    expect(get).toHaveBeenCalledWith('espresso', SHOT.id, expect.anything())
+    expect(detailRow(LABEL_YIELD)).toBe('Yield: 36g')
+    expect(detailRow(LABEL_SHOT_TIME)).toBe('Time: 28s')
+    expect(detailRow(LABEL_RATIO)).toBe('Ratio: 1:2')
+    for (const missing of [
+      LABEL_METHOD,
+      LABEL_GRINDER,
+      LABEL_DEVICE,
+      LABEL_WATER,
+      LABEL_WATER_TEMP,
+      LABEL_ROAST_DATE,
+      LABEL_DAYS_OFF_ROAST,
+      LABEL_NOTES,
+    ]) {
+      expect(screen.queryByLabelText(new RegExp(`^${missing}: `))).toBeNull()
+    }
+  })
+
+  it("opens a Cold Brew from a Coffee's Brews with its steep and environment", async () => {
+    const coffee: CoffeeRow = {
+      id: 'coffee-guji',
+      name: 'Ethiopia Guji',
+      notes: null,
+      roasterId: null,
+      roaster: null,
+      roastLevelId: null,
+      roastLevel: null,
+      origins: [],
+      varieties: [],
+      isDialedIn: false,
+    }
+    const coffees: CoffeesApi = {
+      ...idleCoffeesApi,
+      list: () => Promise.resolve([coffee]),
+      listBrews: () =>
+        Promise.resolve([
+          {
+            id: 'cold-1',
+            method: 'Cold Brew',
+            createdAt: LOGGED,
+            sealed: false,
+            isDialedIn: false,
+            brewingDeviceId: 'device-toddy',
+            grindSetting: '30',
+            dose: '100',
+            output: '800',
+            time: 1080,
+          },
+        ]),
+    }
+    const { api, get } = brewsApi(
+      detail({
+        id: 'cold-1',
+        method: 'Cold Brew',
+        dose: '100',
+        output: '800',
+        time: 1080,
+        brewEnvironment: 'Fridge',
+      }),
+    )
+    await renderHome({ brews: api, coffees })
+    await openTab('/coffees')
+    await fireEvent.press(
+      await screen.findByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${coffee.id}`),
+    )
+
+    await fireEvent.press(
+      await screen.findByTestId(`${OPEN_BREW_TEST_ID_PREFIX}cold-1`),
+    )
+
+    await screen.findByLabelText(/^Brew Environment: /)
+    expect(get).toHaveBeenCalledWith('coldbrew', 'cold-1', expect.anything())
+    expect(detailRow(LABEL_BREW_ENVIRONMENT)).toBe('Brew Environment: Fridge')
+    expect(detailRow('Steep Time')).toBe('Steep Time: 18h')
+    expect(detailRow(LABEL_WATER)).toBe('Water: 800g')
+  })
+
+  it('shows a Sealed brew as Sealed, without its settings', async () => {
+    const { api } = brewsApi(
+      detail({ id: 'pour-1', sealed: true, brewingDeviceId: null }),
+    )
+    await renderHome({ brews: api })
+    await openPourOverList()
+
+    await fireEvent.press(
+      screen.getByTestId(`${OPEN_BREW_TEST_ID_PREFIX}${POUR_OVER_ROW.id}`),
+    )
+
+    const shown = within(await screen.findByTestId(BREW_DETAIL_TEST_ID))
+    await shown.findByText(SEALED_BREW)
+    expect(shown.queryByLabelText(/^Grinder: /)).toBeNull()
+    expect(shown.queryByLabelText(/^Dose: /)).toBeNull()
+  })
+
+  it('offers a retry when the brew cannot be read', async () => {
+    let fail = true
+    const get = jest.fn<
+      ReturnType<BrewDetailApi['get']>,
+      Parameters<BrewDetailApi['get']>
+    >(() =>
+      fail
+        ? Promise.reject(new Error('Network request failed'))
+        : Promise.resolve(POUR_OVER_DETAIL),
+    )
+    await renderHome({ brews: { get } })
+    await openPourOverList()
+    await fireEvent.press(
+      screen.getByTestId(`${OPEN_BREW_TEST_ID_PREFIX}${POUR_OVER_ROW.id}`),
+    )
+
+    await screen.findByText(ERROR_LOAD_BREW)
+    fail = false
+    await fireEvent.press(screen.getByText(TRY_AGAIN))
+
+    await screen.findByLabelText(/^Notes: /)
+  })
+
+  it('goes back to the list from the back button and from Android Back', async () => {
+    const addListener = jest.spyOn(BackHandler, 'addEventListener')
+    try {
+      const { api } = brewsApi(POUR_OVER_DETAIL)
+      await renderHome({ brews: api })
+      await openPourOverList()
+      const open = () =>
+        fireEvent.press(
+          screen.getByTestId(`${OPEN_BREW_TEST_ID_PREFIX}${POUR_OVER_ROW.id}`),
+        )
+
+      await open()
+      await screen.findByTestId(BREW_DETAIL_TEST_ID)
+      await fireEvent.press(screen.getByTestId(BREW_DETAIL_BACK_TEST_ID))
+      expect(screen.queryByTestId(BREW_DETAIL_TEST_ID)).toBeNull()
+      expect(
+        screen.getByTestId(`${POUR_OVER.rowTestIdPrefix}${POUR_OVER_ROW.id}`),
+      ).toBeTruthy()
+
+      await open()
+      await screen.findByTestId(BREW_DETAIL_TEST_ID)
+      const backListener = addListener.mock.calls.at(-1)?.[1]
+      let handled: boolean | null | undefined
+      await act(() => {
+        handled = backListener?.({ type: 'hardwareBackPress', timeStamp: 0 })
+      })
+
+      expect(handled).toBe(true)
+      expect(screen.queryByTestId(BREW_DETAIL_TEST_ID)).toBeNull()
+      expect(router.canGoBack()).toBe(false)
+    } finally {
+      addListener.mockRestore()
+    }
+  })
+})

@@ -37,6 +37,7 @@ import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 import type { BrewMethod, BrewRow, CoffeesApi } from './coffees/types'
 import type { AccountApi } from './account/types'
+import type { BrewDetail, BrewDetailApi, BrewGear } from './brew-detail/types'
 import type { BrewCoffeeIdsApi, BrewFilters } from './brew-filters/types'
 import type { DialedInApi } from './dialed-in/types'
 import type { EquipmentApi } from './equipment/types'
@@ -684,6 +685,113 @@ export function createLiveBrewCoffeeIds(): BrewCoffeeIdsApi {
         return Promise.reject(new Error(`Unknown brew method ${unknown}`))
       }
     }
+  }
+}
+
+type DetailRecord = {
+  id: string
+  coffee: Parameters<typeof coffeeOptionLabel>[0]
+  createdAt: Date
+  sealed: boolean
+  isDialedIn: boolean
+  brewingDeviceId: string | null
+  grinder: BrewGear | null
+  brewingDevice: BrewGear | null
+  roastDate: string | null
+  grindSetting: string | null
+  dose: string | null
+  notes: string | null
+}
+
+function toBrewDetail(
+  brew: DetailRecord,
+  method: BrewMethod,
+  recipe: Pick<
+    BrewDetail,
+    'variant' | 'output' | 'time' | 'waterTemp' | 'brewEnvironment'
+  >,
+): BrewDetail {
+  return {
+    id: brew.id,
+    method,
+    coffeeName: coffeeOptionLabel(brew.coffee),
+    createdAt: brew.createdAt,
+    sealed: brew.sealed,
+    isDialedIn: brew.isDialedIn,
+    brewingDeviceId: brew.brewingDeviceId,
+    grinder: brew.grinder,
+    brewingDevice: brew.brewingDevice,
+    roastDate: brew.roastDate,
+    grindSetting: brew.grindSetting,
+    dose: brew.dose,
+    notes: brew.notes,
+    ...recipe,
+  }
+}
+
+export function createLiveBrewDetailApi(): BrewDetailApi {
+  const client = createClient()
+  return {
+    async get(method, id, signal) {
+      switch (method) {
+        case 'espresso': {
+          const shot = await client.espressoShot.getById.query(id, { signal })
+          return toBrewDetail(shot, 'Espresso', {
+            variant: null,
+            output: shot.yield,
+            time: shot.time,
+            waterTemp: null,
+            brewEnvironment: null,
+          })
+        }
+        case 'pourover': {
+          const brew = await client.pouroverBrew.getById.query(id, { signal })
+          return toBrewDetail(brew, 'Pour Over', {
+            variant: brew.method?.name ?? null,
+            output: brew.water,
+            time: brew.brewTime,
+            waterTemp: brew.waterTemp,
+            brewEnvironment: null,
+          })
+        }
+        case 'frenchpress': {
+          const brew = await client.frenchpressBrew.getById.query(id, {
+            signal,
+          })
+          return toBrewDetail(brew, 'French Press', {
+            variant: brew.method?.name ?? null,
+            output: brew.water,
+            time: brew.steepTime,
+            waterTemp: brew.waterTemp,
+            brewEnvironment: null,
+          })
+        }
+        case 'aeropress': {
+          const brew = await client.aeropressBrew.getById.query(id, { signal })
+          return toBrewDetail(brew, 'AeroPress', {
+            variant: brew.method?.name ?? null,
+            output: brew.water,
+            time: brew.steepTime,
+            waterTemp: null,
+            brewEnvironment: null,
+          })
+        }
+        case 'coldbrew': {
+          const brew = await client.coldBrewBrew.getById.query(id, { signal })
+          return toBrewDetail(brew, 'Cold Brew', {
+            variant: null,
+            output: brew.water,
+            time: brew.steepTime,
+            waterTemp: null,
+            brewEnvironment: brew.brewEnvironment,
+          })
+        }
+        default: {
+          const unknown: never = method
+          throw new Error(`Unknown brew method ${unknown}`)
+        }
+      }
+    },
   }
 }
 

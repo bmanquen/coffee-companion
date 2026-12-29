@@ -144,6 +144,7 @@ export const pouroverBrewRouter = createTRPCRouter({
           userId: ctx.session.user.id,
           ...onOwnCoffee(ctx.session.user.id),
         },
+        with: withRelations(ctx.session.user.id),
       })
       if (!brew) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Brew not found' })

@@ -356,6 +356,18 @@ describe.each(methods)('%s feeds', (method) => {
     expect(brew.dose).toBe(null)
   })
 
+  it('names the Coffee and gear on getById, and withholds the gear when Sealed', async () => {
+    const readable = await feedFor().getById(readableId(method))
+    expect(readable.coffee.id).toBe(readable.coffeeId)
+    expect(readable.grinder?.brand).toBe('Niche')
+    expect(readable.brewingDevice?.brand).toBe('Brand')
+
+    const sealed = await feedFor().getById(sealedId(method))
+    expect(sealed.coffee.id).toBe(sealed.coffeeId)
+    expect(sealed.grinder).toBe(null)
+    expect(sealed.brewingDevice).toBe(null)
+  })
+
   it('withholds a Sealed brew from the dial-ins without dropping it', async () => {
     const dialedIn = await feedFor().getDialedIn()
     const sealed = dialedIn.find((row) => row.id === sealedId(method))

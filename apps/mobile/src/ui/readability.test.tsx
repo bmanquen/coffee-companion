@@ -81,6 +81,7 @@ describe('text on themed surfaces stays readable', () => {
           coffee={coffee}
           onBack={() => {}}
           onEdit={() => {}}
+          onOpenBrew={() => {}}
         />
       </QueryClientProvider>,
     )

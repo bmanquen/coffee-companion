@@ -562,6 +562,7 @@ export const espressoShotRouter = createTRPCRouter({
           userId: ctx.session.user.id,
           ...onOwnCoffee(ctx.session.user.id),
         },
+        with: withRelations(ctx.session.user.id),
       })
       if (!shot) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Shot not found' })
