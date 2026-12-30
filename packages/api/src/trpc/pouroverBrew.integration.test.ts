@@ -166,15 +166,19 @@ describe('pouroverBrew.create', () => {
   })
 
   it('gives a brew from an app that sends no brew day the UTC day, or its roast date when later', async () => {
-    const { latest } = brewDayWindow(new Date())
+    vi.setSystemTime(new Date('2026-12-29T15:30:00Z'))
     const plain = await asA.pouroverBrew.create(baseBrew())
-    expect(plain.brewedOn).toBe(new Date().toISOString().slice(0, 10))
+    expect(plain.brewedOn).toBe('2026-12-29')
 
     const roastedLater = await asA.pouroverBrew.create({
       ...baseBrew(),
-      roastDate: latest,
+      roastDate: '2026-12-30',
     })
-    expect(roastedLater.brewedOn).toBe(latest)
+    expect(roastedLater.brewedOn).toBe('2026-12-30')
+
+    await expect(
+      asA.pouroverBrew.create({ ...baseBrew(), roastDate: '2026-12-31' }),
+    ).rejects.toThrow("Roast date can't be after the brew date")
   })
 
   it('rejects a non-pour over brewing device', async () => {
