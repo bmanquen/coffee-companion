@@ -5,6 +5,7 @@ export const OPEN_BREW_TEST_ID_PREFIX = 'open-brew-'
 export const OPEN_BREW_HINT = 'Shows every detail of this brew'
 export const LOADING_BREW = 'Loading brew'
 export const ERROR_LOAD_BREW = "We couldn't load this brew. Try again."
+export const BREW_NOT_FOUND = 'This brew is no longer available.'
 
 export const LABEL_METHOD = 'Method'
 export const LABEL_GRINDER = 'Grinder'

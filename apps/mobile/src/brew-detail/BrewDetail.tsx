@@ -30,6 +30,7 @@ import {
   BREW_DETAIL_BACK_TEST_ID,
   BREW_DETAIL_QUERY_KEY,
   BREW_DETAIL_TEST_ID,
+  BREW_NOT_FOUND,
   ERROR_LOAD_BREW,
   LABEL_BREW_ENVIRONMENT,
   LABEL_DAYS_OFF_ROAST,
@@ -158,7 +159,14 @@ export function BrewDetail({
 }) {
   const brew = useQuery({
     queryKey: [BREW_DETAIL_QUERY_KEY, userId, method, id],
-    queryFn: ({ signal }) => api.get(method, id, signal),
+    queryFn: async ({ signal }) => {
+      try {
+        return await api.get(method, id, signal)
+      } catch (error) {
+        if (isNotFound(error)) return null
+        throw error
+      }
+    },
     staleTime: 0,
     gcTime: 0,
   })
@@ -185,7 +193,11 @@ export function BrewDetail({
           onPress={onBack}
         />
       </View>
-      {brew.isError ? (
+      {brew.data === null ? (
+        <Card>
+          <Text accessibilityRole="alert">{BREW_NOT_FOUND}</Text>
+        </Card>
+      ) : brew.isError ? (
         <View style={styles.error}>
           <Text accessibilityRole="alert" variant="error">
             {apiErrorMessage(brew.error, ERROR_LOAD_BREW)}
@@ -202,9 +214,9 @@ export function BrewDetail({
           />
         </View>
       ) : null}
-      {brew.data && !isNotFound(brew.error) ? (
+      {brew.data ? (
         <Loaded brew={brew.data} dialedIn={dialedIn} userId={userId} />
-      ) : brew.isError ? null : (
+      ) : brew.data === null || brew.isError ? null : (
         <View accessibilityLabel={LOADING_BREW}>
           <ActivityIndicator color={theme.colors.primary} />
         </View>

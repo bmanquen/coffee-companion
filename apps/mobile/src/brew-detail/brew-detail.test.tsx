@@ -26,6 +26,7 @@ import { BrewDetail } from './BrewDetail'
 import {
   BREW_DETAIL_BACK_TEST_ID,
   BREW_DETAIL_TEST_ID,
+  BREW_NOT_FOUND,
   ERROR_LOAD_BREW,
   LABEL_BREW_ENVIRONMENT,
   LABEL_DAYS_OFF_ROAST,
@@ -429,16 +430,18 @@ describe('Brew detail', () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
     })
-    let gone = false
+    let answer: 'brew' | 'gone' | 'offline' = 'brew'
     const api: BrewDetailApi = {
       get: () =>
-        gone
+        answer === 'gone'
           ? Promise.reject(
               Object.assign(new Error('Brew not found'), {
                 data: { code: 'NOT_FOUND' },
               }),
             )
-          : Promise.resolve(POUR_OVER_DETAIL),
+          : answer === 'offline'
+            ? Promise.reject(new Error('Network request failed'))
+            : Promise.resolve(POUR_OVER_DETAIL),
     }
     try {
       await render(
@@ -454,12 +457,24 @@ describe('Brew detail', () => {
         </QueryClientProvider>,
       )
       await screen.findByLabelText(/^Grinder: /)
-      gone = true
+      answer = 'gone'
       await act(() => client.invalidateQueries())
 
-      await screen.findByText('Brew not found')
+      await screen.findByText(BREW_NOT_FOUND)
       expect(screen.queryByLabelText(/^Grinder: /)).toBeNull()
       expect(screen.queryByText(POUR_OVER_DETAIL.coffeeName)).toBeNull()
+
+      answer = 'offline'
+      await act(() => client.invalidateQueries())
+
+      expect(screen.queryByLabelText(/^Grinder: /)).toBeNull()
+      expect(screen.queryByText(POUR_OVER_DETAIL.coffeeName)).toBeNull()
+
+      answer = 'brew'
+      await act(() => client.invalidateQueries())
+
+      await screen.findByLabelText(/^Grinder: /)
+      expect(screen.queryByText(BREW_NOT_FOUND)).toBeNull()
     } finally {
       client.clear()
     }
