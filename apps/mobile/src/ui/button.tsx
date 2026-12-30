@@ -1,5 +1,11 @@
 import { SymbolView } from 'expo-symbols'
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+} from 'react-native'
 import { theme } from './theme'
 import type { ComponentProps } from 'react'
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native'
@@ -38,6 +44,7 @@ export function Button({
   style?: StyleProp<ViewStyle>
 }) {
   const label = labels[variant]
+  const { fontScale } = useWindowDimensions()
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,7 +70,7 @@ export function Button({
         <SymbolView
           name={icon}
           tintColor={label.color}
-          size={size === 'sm' ? 16 : 18}
+          size={(size === 'sm' ? 16 : 18) * fontScale}
         />
       ) : null}
       <Text style={[styles.label, size === 'sm' && styles.labelSm, label]}>

@@ -16,6 +16,7 @@ const emptyProps = {
   userId: 'user-ada',
   filtering: false,
   onClearFilters: () => {},
+  onOpenShot: () => {},
 }
 
 const shot: ShotRow = {

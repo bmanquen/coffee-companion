@@ -112,8 +112,11 @@ export function makeRecentCoffee(
 }
 
 export function makeAeropressBrew(
-  overrides: Partial<AeropressBrew> = {},
+  overrides: Omit<Partial<AeropressBrew>, 'coffee'> & {
+    coffee?: Partial<AeropressBrew['coffee']>
+  } = {},
 ): AeropressBrew {
+  const { coffee, ...rest } = overrides
   return {
     id: 'a1',
     sealed: false,
@@ -132,7 +135,11 @@ export function makeAeropressBrew(
     notes: 'bright and clean',
     createdAt,
     updatedAt,
-    coffee: makeRecentCoffee({ id: 'c1' }),
+    coffee: {
+      ...makeRecentCoffee({ id: 'c1' }),
+      ...coffee,
+      roaster: coffee?.roaster ?? null,
+    },
     grinder: {
       id: 'g1',
       userId: 'u1',
@@ -152,13 +159,16 @@ export function makeAeropressBrew(
       type: namedLookup('t1', 'AeroPress'),
     },
     method: namedLookup('m1', 'Standard'),
-    ...overrides,
+    ...rest,
   }
 }
 
 export function makePouroverBrew(
-  overrides: Partial<PouroverBrew> = {},
+  overrides: Omit<Partial<PouroverBrew>, 'coffee'> & {
+    coffee?: Partial<PouroverBrew['coffee']>
+  } = {},
 ): PouroverBrew {
+  const { coffee, ...rest } = overrides
   return {
     id: 'p1',
     sealed: false,
@@ -178,7 +188,11 @@ export function makePouroverBrew(
     notes: 'sweet and floral',
     createdAt,
     updatedAt,
-    coffee: makeRecentCoffee({ id: 'c1' }),
+    coffee: {
+      ...makeRecentCoffee({ id: 'c1' }),
+      ...coffee,
+      roaster: coffee?.roaster ?? null,
+    },
     grinder: {
       id: 'g1',
       userId: 'u1',
@@ -198,13 +212,16 @@ export function makePouroverBrew(
       type: namedLookup('t3', 'Pour Over'),
     },
     method: namedLookup('m1', 'Standard'),
-    ...overrides,
+    ...rest,
   }
 }
 
 export function makeFrenchpressBrew(
-  overrides: Partial<FrenchpressBrew> = {},
+  overrides: Omit<Partial<FrenchpressBrew>, 'coffee'> & {
+    coffee?: Partial<FrenchpressBrew['coffee']>
+  } = {},
 ): FrenchpressBrew {
+  const { coffee, ...rest } = overrides
   return {
     id: 'f1',
     sealed: false,
@@ -224,7 +241,11 @@ export function makeFrenchpressBrew(
     notes: 'coarse and full-bodied',
     createdAt,
     updatedAt,
-    coffee: makeRecentCoffee({ id: 'c1' }),
+    coffee: {
+      ...makeRecentCoffee({ id: 'c1' }),
+      ...coffee,
+      roaster: coffee?.roaster ?? null,
+    },
     grinder: {
       id: 'g1',
       userId: 'u1',
@@ -244,15 +265,18 @@ export function makeFrenchpressBrew(
       type: namedLookup('t4', 'French Press'),
     },
     method: namedLookup('m1', 'Standard'),
-    ...overrides,
+    ...rest,
   }
 }
 
 // Cold brew is methodless (ADR-0001), so no method relation. steepTime is
 // whole minutes (1080 = 18h) and brewEnvironment is the Counter/Fridge enum.
 export function makeColdBrewBrew(
-  overrides: Partial<ColdBrewBrew> = {},
+  overrides: Omit<Partial<ColdBrewBrew>, 'coffee'> & {
+    coffee?: Partial<ColdBrewBrew['coffee']>
+  } = {},
 ): ColdBrewBrew {
+  const { coffee, ...rest } = overrides
   return {
     id: 'cb1',
     sealed: false,
@@ -271,7 +295,11 @@ export function makeColdBrewBrew(
     notes: 'smooth and sweet',
     createdAt,
     updatedAt,
-    coffee: makeRecentCoffee({ id: 'c1' }),
+    coffee: {
+      ...makeRecentCoffee({ id: 'c1' }),
+      ...coffee,
+      roaster: coffee?.roaster ?? null,
+    },
     grinder: {
       id: 'g1',
       userId: 'u1',
@@ -290,7 +318,7 @@ export function makeColdBrewBrew(
       updatedAt,
       type: namedLookup('t5', 'Cold Brew'),
     },
-    ...overrides,
+    ...rest,
   }
 }
 

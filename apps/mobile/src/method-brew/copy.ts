@@ -70,6 +70,7 @@ function methodBrewKind<TId extends string>(
     errorLoad: `We couldn't load your ${brews}. Try again.`,
     labelTimeMajor: `${time.label} (${time.major})`,
     labelTimeMinor: `${time.label} (${time.minor})`,
+    timeLabel: time.label,
     timeSummary: time.summary,
     formatTime: time.format,
     method,

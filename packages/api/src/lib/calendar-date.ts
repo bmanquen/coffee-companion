@@ -39,3 +39,12 @@ export function calendarDaysUntil(from: string, at: Date): number {
     86_400_000
   )
 }
+
+export function daysOffRoast(
+  roastDate: string | null,
+  brewedAt: Date,
+): number | null {
+  if (!roastDate) return null
+  const days = calendarDaysUntil(roastDate, brewedAt)
+  return days < 0 ? null : days
+}

@@ -5,7 +5,7 @@ import { db } from '../db'
 import { brewingDevices } from '../db/schema'
 import { insertBrewingDeviceSchema } from '../db/zod'
 import { assertRoomForAnother } from '../lib/allowance'
-import { visibleDeviceType } from '../lib/brew-ownership'
+import { sharedOrOwn } from '../lib/brew-ownership'
 import { isPgUniqueViolation } from '../lib/pg-error'
 import { countBrewsUsing, withStampedShelf } from '../lib/shelf'
 import { authedProcedure, createTRPCRouter } from './init'
@@ -27,7 +27,7 @@ export const brewingDeviceRouter = createTRPCRouter({
       // checked it, is left out rather than listed without its type.
       where: {
         userId: ctx.session.user.id,
-        type: visibleDeviceType(ctx.session.user.id),
+        type: sharedOrOwn(ctx.session.user.id),
       },
       orderBy: { name: 'asc' },
       with: { type: true },
@@ -75,7 +75,7 @@ export const brewingDeviceRouter = createTRPCRouter({
       // one, and must fit the allowance like a create.
       const listed = await db.query.brewingDevices.findFirst({
         columns: { id: true },
-        where: { id, userId, type: visibleDeviceType(userId) },
+        where: { id, userId, type: sharedOrOwn(userId) },
       })
       if (!listed) {
         // A wrong id is not found, whatever the allowance says.

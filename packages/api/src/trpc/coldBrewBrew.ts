@@ -14,6 +14,7 @@ import {
 } from '../lib/dialed-in-brew'
 import { sealedNow, withStampedShelf } from '../lib/shelf'
 import {
+  coffeeWithVisibleRoaster,
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
@@ -22,7 +23,7 @@ import { authedProcedure, createTRPCRouter } from './init'
 // Cold brew is methodless (ADR-0001), so there is no method relation here.
 const withRelations = (userId: string) =>
   ({
-    coffee: true,
+    ...coffeeWithVisibleRoaster(userId),
     ...ownGear(userId),
   }) as const
 
@@ -123,6 +124,7 @@ export const coldBrewBrewRouter = createTRPCRouter({
           userId: ctx.session.user.id,
           ...onOwnCoffee(ctx.session.user.id),
         },
+        with: withRelations(ctx.session.user.id),
       })
       if (!brew) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Brew not found' })

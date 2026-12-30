@@ -49,6 +49,7 @@ export default function SignedInLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="log-shot" />
           <Stack.Screen name="log-brew/[method]" />
+          <Stack.Screen name="brews/[method]/[id]" />
           <Stack.Screen name="coffees/new" />
           <Stack.Screen name="coffees/[id]/index" />
           <Stack.Screen name="coffees/[id]/edit" />

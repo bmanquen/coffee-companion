@@ -389,6 +389,7 @@ describe('Coffees', () => {
           coffee={lintong}
           onBack={() => {}}
           onEdit={() => {}}
+          onOpenBrew={() => {}}
         />
       </QueryClientProvider>
     )
@@ -480,6 +481,7 @@ describe('Coffees', () => {
           coffee={COFFEES[1]}
           onBack={() => {}}
           onEdit={() => {}}
+          onOpenBrew={() => {}}
         />
       </QueryClientProvider>
     )
@@ -515,6 +517,7 @@ describe('Coffees', () => {
           coffee={COFFEES[1]}
           onBack={() => {}}
           onEdit={() => {}}
+          onOpenBrew={() => {}}
         />
       </QueryClientProvider>
     )
