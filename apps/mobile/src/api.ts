@@ -1,3 +1,4 @@
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   ESPRESSO_SHOT_PAGE_SIZE,
   ESPRESSO_SHOT_Q_MAX,
@@ -162,7 +163,10 @@ export function createLiveEspressoApi(): EspressoApi {
       return shot ? toShotRow(shot) : null
     },
     async create(input: ShotCreate): Promise<void> {
-      const payload: ShotCreateInput = input
+      const payload: ShotCreateInput = {
+        ...input,
+        brewedOn: calendarDateFromLocalDate(new Date()),
+      }
       await client.espressoShot.create.mutate(payload)
     },
   }
@@ -326,7 +330,11 @@ export function createLivePourOverApi(): MethodBrewApi {
       return { id, name }
     },
     async create({ time, brewEnvironment: _brewEnvironment, ...input }) {
-      await client.pouroverBrew.create.mutate({ ...input, brewTime: time })
+      await client.pouroverBrew.create.mutate({
+        ...input,
+        brewTime: time,
+        brewedOn: calendarDateFromLocalDate(new Date()),
+      })
     },
   }
 }
@@ -365,7 +373,11 @@ export function createLiveFrenchPressApi(): MethodBrewApi {
       return { id, name }
     },
     async create({ time, brewEnvironment: _brewEnvironment, ...input }) {
-      await client.frenchpressBrew.create.mutate({ ...input, steepTime: time })
+      await client.frenchpressBrew.create.mutate({
+        ...input,
+        steepTime: time,
+        brewedOn: calendarDateFromLocalDate(new Date()),
+      })
     },
   }
 }
@@ -410,7 +422,11 @@ export function createLiveAeroPressApi(): MethodBrewApi {
       brewEnvironment: _brewEnvironment,
       ...input
     }) {
-      await client.aeropressBrew.create.mutate({ ...input, steepTime: time })
+      await client.aeropressBrew.create.mutate({
+        ...input,
+        steepTime: time,
+        brewedOn: calendarDateFromLocalDate(new Date()),
+      })
     },
   }
 }
@@ -455,6 +471,7 @@ export function createLiveColdBrewApi(): MethodBrewApi {
         ...input,
         steepTime: time,
         brewEnvironment,
+        brewedOn: calendarDateFromLocalDate(new Date()),
       })
     },
   }
@@ -692,6 +709,7 @@ type DetailRecord = {
   id: string
   coffee: Parameters<typeof coffeeOptionLabel>[0]
   createdAt: Date
+  brewedOn: string
   sealed: boolean
   isDialedIn: boolean
   brewingDeviceId: string | null
@@ -717,6 +735,7 @@ function toBrewDetail(
     coffeeName: brew.coffee.name,
     roasterName: brew.coffee.roaster?.name?.trim() || null,
     createdAt: brew.createdAt,
+    brewedOn: brew.brewedOn,
     sealed: brew.sealed,
     isDialedIn: brew.isDialedIn,
     brewingDeviceId: brew.brewingDeviceId,

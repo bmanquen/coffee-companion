@@ -7,28 +7,21 @@ import {
 } from './brew'
 
 describe('daysOffRoast', () => {
-  it('counts whole local calendar days from roast date to brew time', () => {
-    expect(daysOffRoast('2026-06-01', new Date('2026-06-13T08:00:00Z'))).toBe(
-      12,
-    )
+  it('counts calendar days from the roast date to the brew day', () => {
+    expect(daysOffRoast('2026-06-01', '2026-06-13')).toBe(12)
+    expect(daysOffRoast('2026-02-27', '2026-03-02')).toBe(3)
   })
 
   it('is null when there is no roast date', () => {
-    expect(daysOffRoast(null, new Date('2026-06-13T08:00:00Z'))).toBeNull()
+    expect(daysOffRoast(null, '2026-06-13')).toBeNull()
   })
 
   it('is 0 on the roast day', () => {
-    expect(daysOffRoast('2026-06-10', new Date('2026-06-10T12:00:00Z'))).toBe(0)
-  })
-
-  it('is 0 when brewed later that local calendar day', () => {
-    expect(daysOffRoast('2026-06-10', new Date(2026, 5, 10, 23, 0, 0))).toBe(0)
+    expect(daysOffRoast('2026-06-10', '2026-06-10')).toBe(0)
   })
 
   it('is null when brewed before the roast date', () => {
-    expect(
-      daysOffRoast('2026-06-10', new Date('2026-06-01T08:00:00Z')),
-    ).toBeNull()
+    expect(daysOffRoast('2026-06-10', '2026-06-01')).toBeNull()
   })
 })
 

@@ -3,6 +3,7 @@ import {
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
 import { useRef } from 'react'
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import { insertAeropressBrewSchema } from '@coffee-companion/api/db/zod'
 import { AEROPRESS_DEVICE_TYPE } from '@coffee-companion/api/lib/aeropress'
 import {
@@ -120,7 +121,10 @@ function NewAeropressBrew() {
       onChange: insertAeropressBrewSchema,
     },
     onSubmit: async ({ value }) => {
-      await submitFormMutation(form, createBrew.mutateAsync, value)
+      await submitFormMutation(form, createBrew.mutateAsync, {
+        ...value,
+        brewedOn: calendarDateFromLocalDate(new Date()),
+      })
     },
   })
 

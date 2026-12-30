@@ -16,7 +16,7 @@ describe('roastDateNotAfter', () => {
   })
 
   it('keeps a fixed brew day on edit', () => {
-    const { onChange } = roastDateNotAfter(new Date(2026, 4, 2, 18))
+    const { onChange } = roastDateNotAfter('2026-05-02')
 
     expect(onChange({ value: '2026-05-02' })).toBeUndefined()
     expect(onChange({ value: '2026-05-03' })).toBe(

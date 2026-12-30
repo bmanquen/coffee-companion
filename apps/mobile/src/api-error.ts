@@ -1,4 +1,5 @@
 import { gearLimitWords, planIdFrom } from '@coffee-companion/api/lib/plan'
+import { BREW_DAY_OUT_OF_RANGE } from '@coffee-companion/api/lib/text-limits'
 import type { GearLimit } from '@coffee-companion/api/lib/plan'
 
 function trpcCodeOf(error: unknown): unknown {
@@ -61,6 +62,7 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   const gearLimit = gearLimitOf(error)
   if (gearLimit) return gearLimitWords(gearLimit)
   if (!(error instanceof Error) || !error.message) return fallback
+  if (error.message === BREW_DAY_OUT_OF_RANGE) return error.message
   const code = trpcCodeOf(error)
   if (typeof code !== 'string' || !USER_FACING_TRPC_CODES.has(code)) {
     return fallback

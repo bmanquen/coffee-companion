@@ -380,7 +380,7 @@ describe('insertBrewingDeviceSchema', () => {
   })
 })
 
-describe('roast dates and text limits', () => {
+describe('text limits', () => {
   const brew = {
     coffeeId: uuid,
     grinderId: uuid,
@@ -401,31 +401,9 @@ describe('roast dates and text limits', () => {
     time: 30,
     grindSetting: '12',
   }
-  const daysFromNow = (days: number) =>
-    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
   const messages = (result: {
     error?: { issues: Array<{ message: string }> }
   }) => result.error?.issues.map((issue) => issue.message) ?? []
-
-  it('refuses a roast date after the day the brew is logged', () => {
-    const later = daysFromNow(2)
-    expect(
-      messages(
-        insertPouroverBrewSchema.safeParse({ ...brew, roastDate: later }),
-      ),
-    ).toEqual(["Roast date can't be after the brew date"])
-    expect(
-      messages(
-        insertEspressoShotSchema.safeParse({ ...shot, roastDate: later }),
-      ),
-    ).toEqual(["Roast date can't be after the brew date"])
-    expect(
-      insertPouroverBrewSchema.safeParse({
-        ...brew,
-        roastDate: daysFromNow(-1),
-      }).success,
-    ).toBe(true)
-  })
 
   it('caps grind settings at 120 characters and notes at 2,000', () => {
     expect(

@@ -10,7 +10,7 @@ import {
   espressoShots,
   roasters,
 } from '../db/schema'
-import { insertEspressoShotSchema, uuidInput } from '../db/zod'
+import { brewDayInput, insertEspressoShotSchema, uuidInput } from '../db/zod'
 import {
   brewIdsForMethod,
   coffeeIdsBrewedWith,
@@ -37,7 +37,7 @@ import {
   ownGear,
   sharedOrOwn,
 } from '../lib/brew-ownership'
-import { refuseInvalidEdit } from '../lib/edit-checks'
+import { brewDayFor, refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
 import type {
   EspressoShotCursor,
@@ -381,12 +381,18 @@ function throwIfKeyDeleted<T>(value: T | null | undefined): asserts value is T {
   })
 }
 
+const createShotInput = insertEspressoShotSchema.extend({
+  idempotencyKey: uuidInput(),
+  ...brewDayInput,
+})
+
 async function insertShotWithKey(
   userId: string,
   plan: PlanId,
-  input: z.infer<typeof insertEspressoShotSchema> & { idempotencyKey: string },
+  input: z.infer<typeof createShotInput>,
 ) {
-  const { idempotencyKey, ...shot } = input
+  const { idempotencyKey, ...sent } = input
+  const shot = { ...sent, brewedOn: brewDayFor(sent, new Date()) }
   let claimedId: string | null
   try {
     claimedId = await withStampedShelf(userId, plan, (tx) =>
@@ -419,7 +425,7 @@ async function claimShot(
   tx: ShelfTx,
   userId: string,
   idempotencyKey: string,
-  shot: z.infer<typeof insertEspressoShotSchema>,
+  shot: z.infer<typeof insertEspressoShotSchema> & { brewedOn: string },
 ) {
   const inserted = await tx
     .insert(espressoShots)
@@ -572,7 +578,7 @@ export const espressoShotRouter = createTRPCRouter({
   ),
 
   create: authedProcedure
-    .input(insertEspressoShotSchema.extend({ idempotencyKey: uuidInput() }))
+    .input(createShotInput)
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id
       let keyRow = await loadIdempotencyKey(userId, input.idempotencyKey)
@@ -642,7 +648,7 @@ export const espressoShotRouter = createTRPCRouter({
             data,
             await tx.query.espressoShots.findFirst({
               where: { id, userId: ctx.session.user.id },
-              columns: { createdAt: true, roastDate: true, notes: true },
+              columns: { brewedOn: true, roastDate: true, notes: true },
             }),
           )
           return tx

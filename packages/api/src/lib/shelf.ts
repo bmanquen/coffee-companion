@@ -280,6 +280,7 @@ type ReadableWhenSealed =
   | 'coffeeId'
   | 'coffee'
   | 'sealedAt'
+  | 'brewedOn'
   | 'createdAt'
   | 'updatedAt'
 
@@ -303,6 +304,7 @@ const readableFields: Record<ReadableWhenSealed, true> = {
   coffeeId: true,
   coffee: true,
   sealedAt: true,
+  brewedOn: true,
   createdAt: true,
   updatedAt: true,
 }

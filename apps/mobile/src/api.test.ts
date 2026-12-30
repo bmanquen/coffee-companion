@@ -32,6 +32,89 @@ jest.mock('./auth/auth-client', () => ({
   reportDataRefused: () => {},
 }))
 
+const BREW_DAY = '2026-06-02'
+
+function onBrewDay() {
+  jest.useFakeTimers({
+    now: new Date(2026, 5, 2, 23, 30),
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+      'nextTick',
+      'queueMicrotask',
+    ],
+  })
+}
+
+afterEach(() => jest.useRealTimers())
+
+function recordBodies() {
+  const bodies: Array<{ url: string; body: unknown }> = []
+  global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {
+    bodies.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+    return Promise.resolve(
+      new Response(JSON.stringify([{ result: { data: { json: null } } }]), {
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+  })
+  return bodies
+}
+
+describe('brew day on save', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it("sends the phone's day with a Pour Over and an Espresso save", async () => {
+    const bodies = recordBodies()
+    onBrewDay()
+
+    await createLivePourOverApi().create({
+      coffeeId: 'coffee-1',
+      methodId: 'method-1',
+      grinderId: 'grinder-1',
+      brewingDeviceId: 'device-1',
+      roastDate: null,
+      dose: '15',
+      water: '250',
+      time: 165,
+      waterTemp: 94,
+      brewEnvironment: null,
+      grindSetting: '24',
+      notes: null,
+    })
+    await createLiveEspressoApi().create({
+      idempotencyKey: 'key-1',
+      coffeeId: 'coffee-1',
+      grinderId: 'grinder-1',
+      brewingDeviceId: 'device-1',
+      roastDate: null,
+      dose: '18',
+      yield: '36',
+      time: 28,
+      grindSetting: '12',
+      notes: null,
+    })
+
+    expect(bodies.map(({ url, body }) => [url, body])).toEqual([
+      [
+        expect.stringContaining('/api/trpc/pouroverBrew.create'),
+        { 0: { json: expect.objectContaining({ brewedOn: BREW_DAY }) } },
+      ],
+      [
+        expect.stringContaining('/api/trpc/espressoShot.create'),
+        { 0: { json: expect.objectContaining({ brewedOn: BREW_DAY }) } },
+      ],
+    ])
+  })
+})
+
 describe('createLiveEspressoApi', () => {
   const realFetch = global.fetch
 
@@ -351,6 +434,7 @@ describe('createLiveFrenchPressApi', () => {
       )
     })
 
+    onBrewDay()
     await createLiveFrenchPressApi().create({
       coffeeId: 'coffee-1',
       methodId: 'method-1',
@@ -377,6 +461,7 @@ describe('createLiveFrenchPressApi', () => {
               grinderId: 'grinder-1',
               brewingDeviceId: 'device-1',
               roastDate: null,
+              brewedOn: BREW_DAY,
               dose: '30',
               water: '500',
               steepTime: 270,
@@ -472,6 +557,7 @@ describe('createLiveAeroPressApi', () => {
       )
     })
 
+    onBrewDay()
     await createLiveAeroPressApi().create({
       coffeeId: 'coffee-1',
       methodId: 'method-1',
@@ -498,6 +584,7 @@ describe('createLiveAeroPressApi', () => {
               grinderId: 'grinder-1',
               brewingDeviceId: 'device-1',
               roastDate: null,
+              brewedOn: BREW_DAY,
               dose: '15',
               water: '220',
               steepTime: 90,
@@ -612,6 +699,7 @@ describe('createLiveColdBrewApi', () => {
       )
     })
 
+    onBrewDay()
     await createLiveColdBrewApi().create({
       coffeeId: 'coffee-1',
       methodId: '',
@@ -637,6 +725,7 @@ describe('createLiveColdBrewApi', () => {
               grinderId: 'grinder-1',
               brewingDeviceId: 'device-1',
               roastDate: null,
+              brewedOn: BREW_DAY,
               dose: '100',
               water: '1000',
               steepTime: 1110,

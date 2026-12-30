@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useFieldContext } from '@/hooks/form-context'
 import { createTestProviders } from '@/test/providers'
 import { trpcSuccess } from '@/test/trpc-response'
@@ -152,6 +152,11 @@ describe('NewAeropressBrew form', () => {
   })
 
   it('submits a create with the entered recipe', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-14T04:00:00Z'))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(trpcSuccess())
@@ -189,6 +194,7 @@ describe('NewAeropressBrew form', () => {
       expect(body).toContain('240')
       expect(body).toMatch(/"steepTime":90/)
       expect(body).toContain(COFFEE)
+      expect(body).toContain('"brewedOn":"2026-06-13"')
       await waitFor(() =>
         expect(mocks.track).toHaveBeenCalledWith('brew_logged', {
           method: 'aeropress',

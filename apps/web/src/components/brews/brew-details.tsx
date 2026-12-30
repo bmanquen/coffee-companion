@@ -66,7 +66,7 @@ type BrewDetailData = {
   grinder: { name: string; brand: string } | null
   brewingDevice: { name: string; brand: string } | null
   roastDate: string | null
-  createdAt: Date
+  brewedOn: string
   notes: string | null
   sealed?: boolean
 }
@@ -90,7 +90,7 @@ export function renderBrewDetails(
       grinder={brew.grinder}
       device={brew.brewingDevice}
       extra={extra}
-      daysOffRoast={computeDaysOffRoast(brew.roastDate, brew.createdAt)}
+      daysOffRoast={computeDaysOffRoast(brew.roastDate, brew.brewedOn)}
       notes={brew.notes}
     />
   )

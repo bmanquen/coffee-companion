@@ -1,4 +1,5 @@
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
+import { BREW_DAY_OUT_OF_RANGE } from '@coffee-companion/api/lib/text-limits'
 import {
   TRPC_CONFLICT,
   TRPC_FORBIDDEN,
@@ -52,6 +53,15 @@ describe('apiErrorMessage', () => {
         FALLBACK,
       ),
     ).toBe(FALLBACK)
+  })
+
+  it('says to check the phone date when the server refuses its brew day', () => {
+    expect(
+      apiErrorMessage(
+        trpcError(TRPC_BAD_REQUEST, BREW_DAY_OUT_OF_RANGE),
+        FALLBACK,
+      ),
+    ).toBe("Check your device's date and try again")
   })
 
   it('falls back for a non-allowlisted tRPC code', () => {

@@ -65,6 +65,7 @@ function sampleShot(
     grinderId: grinder.id,
     brewingDeviceId: brewingDevice.id,
     roastDate: '2026-03-07',
+    brewedOn: '2026-03-14',
     isDialedIn: false,
     dose: '18',
     yield: '36',

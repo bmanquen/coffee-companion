@@ -1,0 +1,183 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "381ce30b-4a02-4e13-906b-5c7e034f5c2d",
+  "prevIds": [
+    "05e70492-4c96-4a85-ac7d-c91de3cf4739"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "aeropress_brews",
+        "brewed_on"
+      ],
+      "writes": [
+        "s|col|public.aeropress_brews.brewed_on",
+        "n|col|public.aeropress_brews.brewed_on",
+        "e|col|public.aeropress_brews.brewed_on"
+      ],
+      "reads": [
+        "n|tbl|public.aeropress_brews",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cold_brew_brews",
+        "brewed_on"
+      ],
+      "writes": [
+        "s|col|public.cold_brew_brews.brewed_on",
+        "n|col|public.cold_brew_brews.brewed_on",
+        "e|col|public.cold_brew_brews.brewed_on"
+      ],
+      "reads": [
+        "n|tbl|public.cold_brew_brews",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "espresso_shots",
+        "brewed_on"
+      ],
+      "writes": [
+        "s|col|public.espresso_shots.brewed_on",
+        "n|col|public.espresso_shots.brewed_on",
+        "e|col|public.espresso_shots.brewed_on"
+      ],
+      "reads": [
+        "n|tbl|public.espresso_shots",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "frenchpress_brews",
+        "brewed_on"
+      ],
+      "writes": [
+        "s|col|public.frenchpress_brews.brewed_on",
+        "n|col|public.frenchpress_brews.brewed_on",
+        "e|col|public.frenchpress_brews.brewed_on"
+      ],
+      "reads": [
+        "n|tbl|public.frenchpress_brews",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pourover_brews",
+        "brewed_on"
+      ],
+      "writes": [
+        "s|col|public.pourover_brews.brewed_on",
+        "n|col|public.pourover_brews.brewed_on",
+        "e|col|public.pourover_brews.brewed_on"
+      ],
+      "reads": [
+        "n|tbl|public.pourover_brews",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "aeropress_brews",
+        "name": "brewed_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "(now() at time zone 'utc')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cold_brew_brews",
+        "name": "brewed_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "(now() at time zone 'utc')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "espresso_shots",
+        "name": "brewed_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "(now() at time zone 'utc')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "frenchpress_brews",
+        "name": "brewed_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "(now() at time zone 'utc')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pourover_brews",
+        "name": "brewed_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "(now() at time zone 'utc')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

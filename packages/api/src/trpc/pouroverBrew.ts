@@ -3,7 +3,11 @@ import { TRPCError } from '@trpc/server'
 import z from 'zod'
 import { db } from '../db'
 import { coffees, pouroverBrews } from '../db/schema'
-import { insertPouroverBrewSchema, recentBrewsInput } from '../db/zod'
+import {
+  brewDayInput,
+  insertPouroverBrewSchema,
+  recentBrewsInput,
+} from '../db/zod'
 import { POUR_OVER_DEVICE_TYPE, isPourOverDevice } from '../lib/pourover'
 import {
   brewIdsForMethod,
@@ -18,7 +22,7 @@ import {
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
-import { refuseInvalidEdit } from '../lib/edit-checks'
+import { brewDayFor, refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
 
 const withRelations = (userId: string) =>
@@ -156,14 +160,15 @@ export const pouroverBrewRouter = createTRPCRouter({
   ),
 
   create: authedProcedure
-    .input(insertPouroverBrewSchema)
+    .input(insertPouroverBrewSchema.extend(brewDayInput))
     .mutation(async ({ ctx, input }) => {
+      const brewedOn = brewDayFor(input, new Date())
       await assertPourOverDevice(input.brewingDeviceId, ctx.session.user.id)
 
       const [brew] = await withStampedShelf(ctx.session.user.id, ctx.plan, (tx) =>
         tx
           .insert(pouroverBrews)
-          .values({ ...input, userId: ctx.session.user.id })
+          .values({ ...input, brewedOn, userId: ctx.session.user.id })
           .returning(),
       )
       return brew
@@ -195,7 +200,7 @@ export const pouroverBrewRouter = createTRPCRouter({
             data,
             await tx.query.pouroverBrews.findFirst({
               where: { id, userId: ctx.session.user.id },
-              columns: { createdAt: true, roastDate: true, notes: true },
+              columns: { brewedOn: true, roastDate: true, notes: true },
             }),
           )
           return tx

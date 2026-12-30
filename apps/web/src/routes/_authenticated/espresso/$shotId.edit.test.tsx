@@ -173,7 +173,7 @@ describe('EditEspressoShot form', () => {
           brewingDeviceId: ESP_DEVICE,
           dose: '18',
           yield: '36',
-          createdAt: new Date(2026, 5, 1, 18),
+          brewedOn: '2026-06-01',
           roastDate: '2026-06-02',
         }),
       )
@@ -188,6 +188,39 @@ describe('EditEspressoShot form', () => {
         await screen.findByText("Roast date can't be after the brew date"),
       ).toBeTruthy()
       expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      fetchSpy.mockRestore()
+    }
+  })
+
+  it('accepts a roast date on the brew day wherever the shot is edited from', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(trpcSuccess())
+    try {
+      const { Wrapper, queryClient, trpc } = seeded()
+      queryClient.setQueryData(
+        trpc.espressoShot.getById.queryKey(SHOT),
+        makeRecentShot({
+          id: SHOT,
+          coffeeId: COFFEE,
+          grinderId: GRINDER,
+          brewingDeviceId: ESP_DEVICE,
+          dose: '18',
+          yield: '36',
+          createdAt: new Date('2026-06-01T15:30:00Z'),
+          brewedOn: '2026-06-02',
+          roastDate: '2026-06-02',
+        }),
+      )
+      render(<EditEspressoShot />, { wrapper: Wrapper })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(fetchSpy).toHaveBeenCalled())
+      expect(
+        screen.queryByText("Roast date can't be after the brew date"),
+      ).toBeNull()
     } finally {
       fetchSpy.mockRestore()
     }
