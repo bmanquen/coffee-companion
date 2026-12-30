@@ -1,4 +1,3 @@
-import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   act,
   fireEvent,
@@ -7,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useFieldContext } from '@/hooks/form-context'
 import { createTestProviders } from '@/test/providers'
 import { trpcSuccess } from '@/test/trpc-response'
@@ -164,6 +163,11 @@ describe('NewColdBrewBrew form', () => {
   })
 
   it('submits a create with the entered recipe, converting steep hours to minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-14T04:00:00Z'))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(trpcSuccess())
@@ -206,9 +210,7 @@ describe('NewColdBrewBrew form', () => {
       expect(body).toContain('1080')
       expect(body).toContain('Fridge')
       expect(body).toContain(COFFEE)
-      expect(body).toContain(
-        `"brewedOn":"${calendarDateFromLocalDate(new Date())}"`,
-      )
+      expect(body).toContain('"brewedOn":"2026-06-13"')
       await waitFor(() =>
         expect(mocks.track).toHaveBeenCalledWith('brew_logged', {
           method: 'coldbrew',

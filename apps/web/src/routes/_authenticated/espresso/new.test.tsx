@@ -1,4 +1,3 @@
-import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
 import {
   act,
@@ -8,7 +7,15 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest'
 import { useFieldContext } from '@/hooks/form-context'
 import { seedLatestUnsealed } from '@/test/espresso-shots'
 import {
@@ -418,6 +425,11 @@ describe('NewEspressoShot form', () => {
   })
 
   it('submits a create with the entered dose and yield', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-14T04:00:00Z'))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const { Wrapper, fetchSpy } = seeded()
     try {
       render(<NewEspressoShot />, { wrapper: Wrapper })
@@ -450,7 +462,7 @@ describe('NewEspressoShot form', () => {
         coffeeId: COFFEE,
         // The calendar day, not a timestamp a time zone could shift.
         roastDate: '2026-05-01',
-        brewedOn: calendarDateFromLocalDate(new Date()),
+        brewedOn: process.env.TZ === 'Asia/Tokyo' ? '2026-06-14' : '2026-06-13',
       })
       // Navigation waits for the shot reads to refresh after tracking.
       await waitFor(() =>
