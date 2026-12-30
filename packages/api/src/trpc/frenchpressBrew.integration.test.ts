@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
-import { daysAgo } from '../db/seed-e2e'
+import { brewDayWindow } from '../lib/calendar-date'
 import { brewingDeviceTypes, frenchpressBrews } from '../db/schema'
 import { FRENCH_PRESS_DEVICE_TYPE } from '../lib/frenchpress'
 import {
@@ -100,6 +100,22 @@ const baseBrew = () => ({
 })
 
 describe('frenchpressBrew.create', () => {
+  it('stores the brew day the app sends and refuses a roast date after it', async () => {
+    const { earliest, latest } = brewDayWindow(new Date())
+    const brew = await asA.frenchpressBrew.create({
+      ...baseBrew(),
+      brewedOn: earliest,
+    })
+    expect(brew.brewedOn).toBe(earliest)
+    await expect(
+      asA.frenchpressBrew.create({
+        ...baseBrew(),
+        brewedOn: earliest,
+        roastDate: latest,
+      }),
+    ).rejects.toThrow("Roast date can't be after the brew date")
+  })
+
   it('creates a brew on a french press device', async () => {
     const brew = await asA.frenchpressBrew.create(baseBrew())
     expect(brew.userId).toBe(USER_A)
@@ -187,7 +203,7 @@ describe('frenchpressBrew.update', () => {
     const afterBrew = calendarDaysAgo(5)
     await db
       .update(frenchpressBrews)
-      .set({ createdAt: daysAgo(10), roastDate: afterBrew })
+      .set({ brewedOn: calendarDaysAgo(10), roastDate: afterBrew })
       .where(eq(frenchpressBrews.id, id))
     const refused = "Roast date can't be after the brew date"
 

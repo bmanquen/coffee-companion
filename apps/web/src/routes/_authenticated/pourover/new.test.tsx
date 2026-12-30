@@ -1,3 +1,4 @@
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   act,
   fireEvent,
@@ -222,6 +223,9 @@ describe('NewPouroverBrew form', () => {
       expect(body).toContain('96')
       expect(body).toMatch(/"brewTime":165/)
       expect(body).toContain(COFFEE)
+      expect(body).toContain(
+        `"brewedOn":"${calendarDateFromLocalDate(new Date())}"`,
+      )
       await waitFor(() =>
         expect(mocks.track).toHaveBeenCalledWith('brew_logged', {
           method: 'pourover',

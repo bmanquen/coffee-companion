@@ -1,12 +1,11 @@
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { z } from 'zod'
-import { calendarDateSchema, roastedByBrewDate } from '../lib/calendar-date'
+import { calendarDateSchema } from '../lib/calendar-date'
 import {
   NAME_MAX_LENGTH,
   NAME_TOO_LONG,
   NOTES_MAX_LENGTH,
   NOTES_TOO_LONG,
-  ROAST_DATE_AFTER_BREW,
 } from '../lib/text-limits'
 import {
   aeropressBrews,
@@ -209,14 +208,9 @@ const requiredInt = ({ allowNegative = false } = {}) =>
 const requiredGrindSetting = () =>
   z.string().min(1, 'Enter a grind setting').max(NAME_MAX_LENGTH, NAME_TOO_LONG)
 
-const roastDate = () =>
-  calendarDateSchema
-    .refine(
-      (value) => roastedByBrewDate(value, new Date()),
-      ROAST_DATE_AFTER_BREW,
-    )
-    .nullable()
-    .optional()
+const roastDate = () => calendarDateSchema.nullable().optional()
+
+export const brewDayInput = { brewedOn: calendarDateSchema.optional() }
 
 export function uuidInput(message?: string) {
   return (message === undefined ? z.uuid() : z.uuid(message)).transform((id) =>
@@ -245,6 +239,7 @@ export const insertEspressoShotSchema = createInsertSchema(espressoShots, {
     createdAt: true,
     updatedAt: true,
     sealedAt: true,
+    brewedOn: true,
   })
   .extend({
     dose: decimalString(),
@@ -286,6 +281,7 @@ export const insertAeropressBrewSchema = createInsertSchema(aeropressBrews, {
     createdAt: true,
     updatedAt: true,
     sealedAt: true,
+    brewedOn: true,
   })
   .extend({
     dose: decimalString(),
@@ -324,6 +320,7 @@ export const insertPouroverBrewSchema = createInsertSchema(pouroverBrews, {
     createdAt: true,
     updatedAt: true,
     sealedAt: true,
+    brewedOn: true,
   })
   .extend({
     dose: decimalString(),
@@ -372,6 +369,7 @@ export const insertFrenchpressBrewSchema = createInsertSchema(
     createdAt: true,
     updatedAt: true,
     sealedAt: true,
+    brewedOn: true,
   })
   .extend({
     dose: decimalString(),
@@ -407,6 +405,7 @@ export const insertColdBrewBrewSchema = createInsertSchema(coldBrewBrews, {
     createdAt: true,
     updatedAt: true,
     sealedAt: true,
+    brewedOn: true,
   })
   .extend({
     dose: decimalString(),

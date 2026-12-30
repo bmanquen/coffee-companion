@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  brewDayWindow,
   calendarDateFromLocalDate,
   calendarDateSchema,
   calendarDaysUntil,
   isCalendarDate,
   localDateFromCalendarDate,
-  roastedByBrewDate,
 } from './calendar-date'
 
 function zone() {
@@ -78,24 +78,19 @@ describe('local calendar conversion', () => {
   })
 })
 
-describe('roastedByBrewDate', () => {
-  it('allows a roast date up to the brew date in the earliest time zone', () => {
-    const lastHourOfTheDayAtUtcPlus14 = new Date('2026-12-29T09:59:59Z')
-    expect(roastedByBrewDate('2026-12-29', lastHourOfTheDayAtUtcPlus14)).toBe(
-      true,
-    )
-    expect(roastedByBrewDate('2026-12-30', lastHourOfTheDayAtUtcPlus14)).toBe(
-      false,
-    )
-
-    const nextDayAtUtcPlus14 = new Date('2026-12-29T10:00:00Z')
-    expect(roastedByBrewDate('2026-12-30', nextDayAtUtcPlus14)).toBe(true)
-    expect(roastedByBrewDate('2026-12-31', nextDayAtUtcPlus14)).toBe(false)
-  })
-
-  it('allows any earlier roast date', () => {
-    expect(
-      roastedByBrewDate('2025-01-31', new Date('2026-12-29T09:00:00Z')),
-    ).toBe(true)
+describe('brewDayWindow', () => {
+  it('spans the calendar days from UTC−12 to UTC+14', () => {
+    expect(brewDayWindow(new Date('2026-12-29T09:59:59Z'))).toEqual({
+      earliest: '2026-12-28',
+      latest: '2026-12-29',
+    })
+    expect(brewDayWindow(new Date('2026-12-29T10:00:00Z'))).toEqual({
+      earliest: '2026-12-28',
+      latest: '2026-12-30',
+    })
+    expect(brewDayWindow(new Date('2026-12-29T12:00:00Z'))).toEqual({
+      earliest: '2026-12-29',
+      latest: '2026-12-30',
+    })
   })
 })

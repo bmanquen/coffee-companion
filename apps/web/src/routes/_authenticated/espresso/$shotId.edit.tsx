@@ -1,3 +1,4 @@
+import { localDateFromCalendarDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
@@ -144,10 +145,13 @@ function EditEspressoShot() {
         </form.AppField>
         <form.AppField
           name="roastDate"
-          validators={roastDateNotAfter(shot.createdAt)}
+          validators={roastDateNotAfter(shot.brewedOn)}
         >
           {(field) => (
-            <field.DatePicker label="Roast Date" latest={shot.createdAt} />
+            <field.DatePicker
+              label="Roast Date"
+              latest={localDateFromCalendarDate(shot.brewedOn)}
+            />
           )}
         </form.AppField>
         <form.AppField name="dose">

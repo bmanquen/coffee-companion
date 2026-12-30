@@ -58,6 +58,7 @@ function detail(overrides: Partial<Brew>): Brew {
     coffeeName: 'Guji',
     roasterName: 'Sey',
     createdAt: LOGGED,
+    brewedOn: '2026-11-20',
     sealed: false,
     isDialedIn: false,
     brewingDeviceId: 'device-v60',
@@ -604,6 +605,15 @@ describe('Brew detail at its limits', () => {
 
     await screen.findByLabelText(/^Roast Date: /)
     expect(screen.queryByLabelText(/^Days Off Roast: /)).toBeNull()
+  })
+
+  it('counts Days Off Roast from the brew day, not the time zone it is read in', async () => {
+    await openDetail(
+      detail({ brewedOn: '2026-11-21', roastDate: '2026-11-21' }),
+    )
+
+    await screen.findByLabelText(/^Roast Date: /)
+    expect(detailRow(LABEL_DAYS_OFF_ROAST)).toBe('Days Off Roast: 0 days')
   })
 
   it('lets the notes be selected and copied', async () => {

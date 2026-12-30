@@ -266,6 +266,9 @@ const brewBase = {
   // Foreign keys in ownedBy(), paired with user_id.
   coffeeId: uuid('coffee_id').notNull(),
   roastDate: date('roast_date', { mode: 'string' }),
+  brewedOn: date('brewed_on', { mode: 'string' })
+    .notNull()
+    .default(sql`(now() at time zone 'utc')::date`),
   grinderId: uuid('grinder_id').notNull(),
   brewingDeviceId: uuid('brewing_device_id').notNull(),
   grindSetting: text('grind_setting'),

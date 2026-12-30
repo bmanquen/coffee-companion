@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
-import { daysAgo } from '../db/seed-e2e'
 import { brewingDeviceTypes, pouroverBrews } from '../db/schema'
+import { brewDayWindow } from '../lib/calendar-date'
 import { POUR_OVER_DEVICE_TYPE } from '../lib/pourover'
 import {
   UNKNOWN_UUID,
@@ -113,6 +113,55 @@ describe('pouroverBrew.create', () => {
     expect(brew.methodId).toBe(standardMethodId)
   })
 
+  it('stores the brew day the app sends', async () => {
+    const { earliest } = brewDayWindow(new Date())
+    const brew = await asA.pouroverBrew.create({
+      ...baseBrew(),
+      brewedOn: earliest,
+    })
+    expect(brew.brewedOn).toBe(earliest)
+  })
+
+  it('refuses a brew day outside the days it could be anywhere now', async () => {
+    const { earliest, latest } = brewDayWindow(new Date())
+    const dayBefore = new Date(`${earliest}T00:00:00Z`)
+    dayBefore.setUTCDate(dayBefore.getUTCDate() - 1)
+    const dayAfter = new Date(`${latest}T00:00:00Z`)
+    dayAfter.setUTCDate(dayAfter.getUTCDate() + 1)
+
+    for (const brewedOn of [dayBefore, dayAfter]) {
+      await expect(
+        asA.pouroverBrew.create({
+          ...baseBrew(),
+          brewedOn: brewedOn.toISOString().slice(0, 10),
+        }),
+      ).rejects.toThrow("Check your device's date and try again")
+    }
+  })
+
+  it('refuses a roast date after the brew day the app sends', async () => {
+    const { earliest, latest } = brewDayWindow(new Date())
+    await expect(
+      asA.pouroverBrew.create({
+        ...baseBrew(),
+        brewedOn: earliest,
+        roastDate: latest,
+      }),
+    ).rejects.toThrow("Roast date can't be after the brew date")
+  })
+
+  it('gives a brew from an app that sends no brew day the UTC day, or its roast date when later', async () => {
+    const { latest } = brewDayWindow(new Date())
+    const plain = await asA.pouroverBrew.create(baseBrew())
+    expect(plain.brewedOn).toBe(new Date().toISOString().slice(0, 10))
+
+    const roastedLater = await asA.pouroverBrew.create({
+      ...baseBrew(),
+      roastDate: latest,
+    })
+    expect(roastedLater.brewedOn).toBe(latest)
+  })
+
   it('rejects a non-pour over brewing device', async () => {
     await expect(
       asA.pouroverBrew.create({
@@ -189,7 +238,7 @@ describe('pouroverBrew.update', () => {
     const { id } = await asA.pouroverBrew.create(baseBrew())
     await db
       .update(pouroverBrews)
-      .set({ createdAt: daysAgo(10), roastDate: calendarDaysAgo(5) })
+      .set({ brewedOn: calendarDaysAgo(10), roastDate: calendarDaysAgo(5) })
       .where(eq(pouroverBrews.id, id))
 
     await expect(
@@ -205,7 +254,7 @@ describe('pouroverBrew.update', () => {
     const created = await asA.pouroverBrew.create(baseBrew())
     await db
       .update(pouroverBrews)
-      .set({ createdAt: daysAgo(10) })
+      .set({ brewedOn: calendarDaysAgo(10) })
       .where(eq(pouroverBrews.id, created.id))
     const edit = (roastDate: string) =>
       asA.pouroverBrew.update({ ...baseBrew(), id: created.id, roastDate })
@@ -215,6 +264,35 @@ describe('pouroverBrew.update', () => {
     )
     const beforeBrew = calendarDaysAgo(11)
     expect((await edit(beforeBrew)).roastDate).toBe(beforeBrew)
+  })
+
+  it('checks an edit against the brew day, not the moment it was logged', async () => {
+    const { earliest, latest } = brewDayWindow(new Date())
+    const created = await asA.pouroverBrew.create({
+      ...baseBrew(),
+      brewedOn: earliest,
+    })
+    const edit = (roastDate: string) =>
+      asA.pouroverBrew.update({ ...baseBrew(), id: created.id, roastDate })
+
+    await expect(edit(latest)).rejects.toThrow(
+      "Roast date can't be after the brew date",
+    )
+    expect((await edit(earliest)).roastDate).toBe(earliest)
+  })
+
+  it('keeps the brew day when an edit sends one', async () => {
+    const created = await asA.pouroverBrew.create({
+      ...baseBrew(),
+      brewedOn: calendarDaysAgo(0),
+    })
+    const edit = {
+      ...baseBrew(),
+      id: created.id,
+      brewedOn: calendarDaysAgo(30),
+    }
+    const updated = await asA.pouroverBrew.update(edit)
+    expect(updated.brewedOn).toBe(created.brewedOn)
   })
 
   it('updates fields on the user’s brew', async () => {

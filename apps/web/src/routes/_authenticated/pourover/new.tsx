@@ -3,6 +3,7 @@ import {
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
 import { useRef } from 'react'
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import { insertPouroverBrewSchema } from '@coffee-companion/api/db/zod'
 import { POUR_OVER_DEVICE_TYPE } from '@coffee-companion/api/lib/pourover'
 import {
@@ -121,7 +122,10 @@ function NewPouroverBrew() {
       onChange: insertPouroverBrewSchema,
     },
     onSubmit: async ({ value }) => {
-      await submitFormMutation(form, createBrew.mutateAsync, value)
+      await submitFormMutation(form, createBrew.mutateAsync, {
+        ...value,
+        brewedOn: calendarDateFromLocalDate(new Date()),
+      })
     },
   })
 

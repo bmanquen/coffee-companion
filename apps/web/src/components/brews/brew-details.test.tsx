@@ -38,7 +38,7 @@ describe('renderBrewDetails', () => {
     grinder,
     brewingDevice: device,
     roastDate: null,
-    createdAt: new Date('2026-05-01T12:00:00Z'),
+    brewedOn: '2026-05-01',
     notes: 'bright and clean',
     sealed: false,
   }

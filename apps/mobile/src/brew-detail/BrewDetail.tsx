@@ -128,7 +128,7 @@ function detailRows(brew: Brew): Array<Row> {
     },
     {
       label: LABEL_DAYS_OFF_ROAST,
-      value: daysLabel(daysOffRoast(brew.roastDate, brew.createdAt)),
+      value: daysLabel(daysOffRoast(brew.roastDate, brew.brewedOn)),
     },
   ]
 }

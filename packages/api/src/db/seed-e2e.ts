@@ -34,6 +34,9 @@ import { db } from './index'
 export const daysAgo = (days: number) =>
   sql`now() - (${days}::int * interval '1 day')`
 
+const brewDayDaysAgo = (days: number) =>
+  sql`((now() at time zone 'utc') - (${days}::int * interval '1 day'))::date`
+
 // Shared defaults (null userId); reuse or create so repeated runs don't
 // collide on the per-user unique name.
 async function roastLevelId(name: string) {
@@ -157,6 +160,7 @@ async function seedLibrary(
         time: 30,
         grindSetting: entry.grindSetting,
         createdAt: daysAgo(index + 1),
+        brewedOn: brewDayDaysAgo(index + 1),
       })
       .returning()
     if (entry.name === OFF_SHELF_DIALED_IN_COFFEE.name) {
@@ -237,6 +241,7 @@ async function seedGrantedUser() {
     dose: '18',
     yield: '36',
     createdAt: daysAgo(0),
+    brewedOn: brewDayDaysAgo(0),
   })
 
   // AeroPress method + device + a dialed-in brew, so the Brews page's AeroPress

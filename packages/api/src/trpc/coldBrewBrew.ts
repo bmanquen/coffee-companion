@@ -3,7 +3,11 @@ import { TRPCError } from '@trpc/server'
 import z from 'zod'
 import { db } from '../db'
 import { coffees, coldBrewBrews } from '../db/schema'
-import { insertColdBrewBrewSchema, recentBrewsInput } from '../db/zod'
+import {
+  brewDayInput,
+  insertColdBrewBrewSchema,
+  recentBrewsInput,
+} from '../db/zod'
 import { COLD_BREW_DEVICE_TYPE, isColdBrewDevice } from '../lib/cold-brew'
 import {
   brewIdsForMethod,
@@ -18,7 +22,7 @@ import {
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
-import { refuseInvalidEdit } from '../lib/edit-checks'
+import { brewDayFor, refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
 
 // Cold brew is methodless (ADR-0001), so there is no method relation here.
@@ -135,14 +139,15 @@ export const coldBrewBrewRouter = createTRPCRouter({
   ),
 
   create: authedProcedure
-    .input(insertColdBrewBrewSchema)
+    .input(insertColdBrewBrewSchema.extend(brewDayInput))
     .mutation(async ({ ctx, input }) => {
+      const brewedOn = brewDayFor(input, new Date())
       await assertColdBrewDevice(input.brewingDeviceId, ctx.session.user.id)
 
       const [brew] = await withStampedShelf(ctx.session.user.id, ctx.plan, (tx) =>
         tx
           .insert(coldBrewBrews)
-          .values({ ...input, userId: ctx.session.user.id })
+          .values({ ...input, brewedOn, userId: ctx.session.user.id })
           .returning(),
       )
       return brew
@@ -174,7 +179,7 @@ export const coldBrewBrewRouter = createTRPCRouter({
             data,
             await tx.query.coldBrewBrews.findFirst({
               where: { id, userId: ctx.session.user.id },
-              columns: { createdAt: true, roastDate: true, notes: true },
+              columns: { brewedOn: true, roastDate: true, notes: true },
             }),
           )
           return tx

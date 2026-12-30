@@ -1,3 +1,4 @@
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import { SHOT_IDEMPOTENCY_DELETED } from '@coffee-companion/api/lib/espresso'
 import {
   act,
@@ -449,6 +450,7 @@ describe('NewEspressoShot form', () => {
         coffeeId: COFFEE,
         // The calendar day, not a timestamp a time zone could shift.
         roastDate: '2026-05-01',
+        brewedOn: calendarDateFromLocalDate(new Date()),
       })
       // Navigation waits for the shot reads to refresh after tracking.
       await waitFor(() =>

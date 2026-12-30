@@ -3,6 +3,7 @@ import {
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
 import { useRef } from 'react'
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import { insertColdBrewBrewSchema } from '@coffee-companion/api/db/zod'
 import { COLD_BREW_DEVICE_TYPE } from '@coffee-companion/api/lib/cold-brew'
 import {
@@ -112,6 +113,7 @@ function NewColdBrewBrew() {
       await submitFormMutation(form, createBrew.mutateAsync, {
         ...value,
         brewEnvironment,
+        brewedOn: calendarDateFromLocalDate(new Date()),
       })
     },
   })

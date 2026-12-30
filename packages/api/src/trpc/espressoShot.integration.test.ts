@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '../db'
+import { brewDayWindow } from '../lib/calendar-date'
 import { daysAgo } from '../db/seed-e2e'
 import {
   brewingDeviceTypes,
@@ -356,6 +357,47 @@ describe('espressoShot.getById', () => {
   })
 })
 
+describe('espressoShot.create brew day', () => {
+  const shot = () => ({
+    coffeeId: coffeeAId,
+    grinderId,
+    brewingDeviceId: espressoDeviceId,
+    dose: '18',
+    yield: '36',
+    time: 30,
+    grindSetting: '1.5',
+    idempotencyKey: crypto.randomUUID(),
+  })
+
+  it('stores the brew day the app sends and refuses a roast date after it', async () => {
+    const { earliest, latest } = brewDayWindow(new Date())
+    const created = await asA.espressoShot.create({
+      ...shot(),
+      brewedOn: earliest,
+    })
+    expect(created.brewedOn).toBe(earliest)
+    await expect(
+      asA.espressoShot.create({
+        ...shot(),
+        brewedOn: earliest,
+        roastDate: latest,
+      }),
+    ).rejects.toThrow("Roast date can't be after the brew date")
+  })
+
+  it('replays a retry sent on a later brew day as the same shot', async () => {
+    const { earliest, latest } = brewDayWindow(new Date())
+    const first = { ...shot(), brewedOn: earliest }
+    const created = await asA.espressoShot.create(first)
+    const retried = await asA.espressoShot.create({
+      ...first,
+      brewedOn: latest,
+    })
+    expect(retried.id).toBe(created.id)
+    expect(retried.brewedOn).toBe(earliest)
+  })
+})
+
 describe('espressoShot.update', () => {
   it('refuses an edit that puts the roast date after the day it was brewed', async () => {
     const created = await asA.espressoShot.create({
@@ -370,7 +412,7 @@ describe('espressoShot.update', () => {
     })
     await db
       .update(espressoShots)
-      .set({ createdAt: daysAgo(10) })
+      .set({ brewedOn: calendarDaysAgo(10) })
       .where(eq(espressoShots.id, created.id))
     const edit = (roastDate: string) =>
       asA.espressoShot.update({

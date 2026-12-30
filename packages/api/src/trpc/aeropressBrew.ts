@@ -3,7 +3,11 @@ import { TRPCError } from '@trpc/server'
 import z from 'zod'
 import { db } from '../db'
 import { aeropressBrews, coffees } from '../db/schema'
-import { insertAeropressBrewSchema, recentBrewsInput } from '../db/zod'
+import {
+  brewDayInput,
+  insertAeropressBrewSchema,
+  recentBrewsInput,
+} from '../db/zod'
 import { AEROPRESS_DEVICE_TYPE, isAeropressDevice } from '../lib/aeropress'
 import {
   brewIdsForMethod,
@@ -18,7 +22,7 @@ import {
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
-import { refuseInvalidEdit } from '../lib/edit-checks'
+import { brewDayFor, refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
 
 const withRelations = (userId: string) =>
@@ -156,14 +160,15 @@ export const aeropressBrewRouter = createTRPCRouter({
   ),
 
   create: authedProcedure
-    .input(insertAeropressBrewSchema)
+    .input(insertAeropressBrewSchema.extend(brewDayInput))
     .mutation(async ({ ctx, input }) => {
+      const brewedOn = brewDayFor(input, new Date())
       await assertAeropressDevice(input.brewingDeviceId, ctx.session.user.id)
 
       const [brew] = await withStampedShelf(ctx.session.user.id, ctx.plan, (tx) =>
         tx
           .insert(aeropressBrews)
-          .values({ ...input, userId: ctx.session.user.id })
+          .values({ ...input, brewedOn, userId: ctx.session.user.id })
           .returning(),
       )
       return brew
@@ -195,7 +200,7 @@ export const aeropressBrewRouter = createTRPCRouter({
             data,
             await tx.query.aeropressBrews.findFirst({
               where: { id, userId: ctx.session.user.id },
-              columns: { createdAt: true, roastDate: true, notes: true },
+              columns: { brewedOn: true, roastDate: true, notes: true },
             }),
           )
           return tx

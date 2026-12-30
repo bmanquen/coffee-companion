@@ -1,3 +1,4 @@
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   act,
   fireEvent,
@@ -205,6 +206,9 @@ describe('NewColdBrewBrew form', () => {
       expect(body).toContain('1080')
       expect(body).toContain('Fridge')
       expect(body).toContain(COFFEE)
+      expect(body).toContain(
+        `"brewedOn":"${calendarDateFromLocalDate(new Date())}"`,
+      )
       await waitFor(() =>
         expect(mocks.track).toHaveBeenCalledWith('brew_logged', {
           method: 'coldbrew',

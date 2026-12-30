@@ -56,6 +56,7 @@ type Shot = {
   brewingDeviceId: string | null
   isDialedIn: boolean
   roastDate: string | null
+  brewedOn: string
   createdAt: Date
   dose: string | null
   yield: string | null

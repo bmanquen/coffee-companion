@@ -2,6 +2,7 @@ import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import { insertEspressoShotSchema } from '@coffee-companion/api/db/zod'
 import { applyCoffeePrefill } from '@coffee-companion/brew-display'
 import {
@@ -248,7 +249,11 @@ export function NewEspressoShot() {
             outcome.rejected = rejectedBeforeSave(error)
             throw error
           }),
-        { ...value, idempotencyKey },
+        {
+          ...value,
+          idempotencyKey,
+          brewedOn: calendarDateFromLocalDate(new Date()),
+        },
       )
       saveRejected.current = outcome.rejected
       if (!outcome.rejected || outcome.keyDeleted) {

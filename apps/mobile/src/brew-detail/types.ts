@@ -9,6 +9,7 @@ export type BrewDetail = {
   coffeeName: string
   roasterName: string | null
   createdAt: Date
+  brewedOn: string
   sealed: boolean
   isDialedIn: boolean
   brewingDeviceId: string | null

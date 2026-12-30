@@ -40,6 +40,12 @@ A single logged attempt at brewing a coffee with a method, holding the settings 
 (dose, water, times, etc.). Espresso's brew is called a Shot.
 _Avoid_: Log, entry
 
+**Brew Day**:
+The calendar day a Brew was made, as the phone or browser that logged it saw it. It
+never changes, and it is what a Roast Date and Days Off Roast are measured against,
+not the moment the Brew was saved (see ADR-0017).
+_Avoid_: Brew date, logged date
+
 **Method Variant**:
 A named sub-technique within a brewing method (e.g. AeroPress Standard vs. Inverted),
 stored in that method's lookup table. Not every method has meaningful variants —
