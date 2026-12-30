@@ -394,6 +394,32 @@ describe('espressoShot.update', () => {
     )
   })
 
+  it('refuses an edit that leaves saved notes over the limit in place', async () => {
+    const shot = {
+      coffeeId: coffeeAId,
+      grinderId,
+      brewingDeviceId: espressoDeviceId,
+      dose: '18',
+      yield: '36',
+      time: 30,
+      grindSetting: '1.5',
+    }
+    const { id } = await asA.espressoShot.create({
+      ...shot,
+      idempotencyKey: crypto.randomUUID(),
+    })
+    await db
+      .update(espressoShots)
+      .set({ notes: 'x'.repeat(2001) })
+      .where(eq(espressoShots.id, id))
+
+    await expect(asA.espressoShot.update({ ...shot, id })).rejects.toThrow(
+      'Use 2,000 characters or fewer',
+    )
+    const cleared = await asA.espressoShot.update({ ...shot, id, notes: null })
+    expect(cleared.notes).toBeNull()
+  })
+
   it('updates fields on the user’s shot', async () => {
     const created = await asA.espressoShot.create({
       coffeeId: coffeeAId,

@@ -5,6 +5,7 @@ import { db } from '../db'
 import { coffeeOrigins, coffees, regions } from '../db/schema'
 import { insertCoffeeSchema } from '../db/zod'
 import { coffeeIdsWithDialedIn } from '../lib/dialed-in-brew'
+import { refuseLongNotes } from '../lib/edit-checks'
 import { isPgUniqueViolation } from '../lib/pg-error'
 import { shelfSizes } from '../lib/plan'
 import { countBrewsUsing, withStampedShelf } from '../lib/shelf'
@@ -214,11 +215,12 @@ export const coffeeRouter = createTRPCRouter({
       const { id, ...data } = input
       const existing = await db.query.coffees.findFirst({
         where: { id, userId: ctx.session.user.id },
-        columns: { id: true },
+        columns: { id: true, notes: true },
       })
       if (!existing) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Coffee not found' })
       }
+      refuseLongNotes(data.notes, existing.notes)
       if (data.origins) {
         await assertRegionsInCountries(ctx.session.user.id, data.origins)
       }

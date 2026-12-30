@@ -163,6 +163,24 @@ describe('frenchpressBrew.getById', () => {
 })
 
 describe('frenchpressBrew.update', () => {
+  it('refuses an edit that leaves saved notes over the limit in place', async () => {
+    const { id } = await asA.frenchpressBrew.create(baseBrew())
+    await db
+      .update(frenchpressBrews)
+      .set({ notes: 'x'.repeat(2001) })
+      .where(eq(frenchpressBrews.id, id))
+
+    await expect(
+      asA.frenchpressBrew.update({ ...baseBrew(), id }),
+    ).rejects.toThrow('Use 2,000 characters or fewer')
+    const cleared = await asA.frenchpressBrew.update({
+      ...baseBrew(),
+      id,
+      notes: null,
+    })
+    expect(cleared.notes).toBeNull()
+  })
+
   it('refuses an edit that leaves a roast date after the brew day in place', async () => {
     const { id } = await asA.frenchpressBrew.create(baseBrew())
     const calendarDaysAgo = (days: number) =>

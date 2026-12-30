@@ -180,6 +180,24 @@ describe('coldBrewBrew.getById', () => {
 })
 
 describe('coldBrewBrew.update', () => {
+  it('refuses an edit that leaves saved notes over the limit in place', async () => {
+    const { id } = await asA.coldBrewBrew.create(baseBrew())
+    await db
+      .update(coldBrewBrews)
+      .set({ notes: 'x'.repeat(2001) })
+      .where(eq(coldBrewBrews.id, id))
+
+    await expect(
+      asA.coldBrewBrew.update({ ...baseBrew(), id }),
+    ).rejects.toThrow('Use 2,000 characters or fewer')
+    const cleared = await asA.coldBrewBrew.update({
+      ...baseBrew(),
+      id,
+      notes: null,
+    })
+    expect(cleared.notes).toBeNull()
+  })
+
   it('refuses an edit that leaves a roast date after the brew day in place', async () => {
     const { id } = await asA.coldBrewBrew.create(baseBrew())
     const calendarDaysAgo = (days: number) =>

@@ -17,7 +17,7 @@ import {
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
-import { refuseRoastAfterBrew } from '../lib/roast-date'
+import { refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
 
 // Cold brew is methodless (ADR-0001), so there is no method relation here.
@@ -154,9 +154,9 @@ export const coldBrewBrewRouter = createTRPCRouter({
       await assertColdBrewDevice(data.brewingDeviceId, ctx.session.user.id)
       const brewed = await db.query.coldBrewBrews.findFirst({
         where: { id, userId: ctx.session.user.id },
-        columns: { createdAt: true, roastDate: true },
+        columns: { createdAt: true, roastDate: true, notes: true },
       })
-      refuseRoastAfterBrew(data.roastDate, brewed)
+      refuseInvalidEdit(data, brewed)
 
       // Every edit stamps, not only a move, so a stale read of the Brew's
       // Coffee cannot skip the stamp (ADR-0004). A Sealed Brew reaches the

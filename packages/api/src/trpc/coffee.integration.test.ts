@@ -383,6 +383,25 @@ describe('coffee.create', () => {
 })
 
 describe('coffee.update', () => {
+  it('refuses an edit that leaves saved notes over the limit in place', async () => {
+    const created = await createCoffee(uniq('Long notes'))
+    await db
+      .update(coffees)
+      .set({ notes: 'x'.repeat(2001) })
+      .where(eq(coffees.id, created.id))
+    const edit = {
+      id: created.id,
+      name: created.name,
+      roasterId: created.roasterId!,
+      roastLevelId: created.roastLevelId!,
+    }
+
+    await expect(asA.coffee.update(edit)).rejects.toThrow(
+      'Use 2,000 characters or fewer',
+    )
+    expect((await asA.coffee.update({ ...edit, notes: null })).notes).toBeNull()
+  })
+
   it('updates fields and never moves updatedAt before createdAt', async () => {
     const created = await createCoffee(uniq('Before'))
     // On creation updatedAt defaults to the creation time.
