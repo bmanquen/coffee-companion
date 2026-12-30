@@ -78,9 +78,15 @@ function dateInPreviousMonth(day: number): Date {
 
 const noRoastDate: { roastDate: string | null } = { roastDate: null }
 
-function Harness({ latest }: { latest?: Date }) {
+function Harness({
+  latest,
+  roastDate = noRoastDate,
+}: {
+  latest?: Date
+  roastDate?: { roastDate: string | null }
+}) {
   const form = useAppForm({
-    defaultValues: noRoastDate,
+    defaultValues: roastDate,
   })
   return (
     <form.AppField name="roastDate">
@@ -120,6 +126,14 @@ describe('DatePicker month', () => {
     const today = new Date()
     const latest = new Date(today.getFullYear(), today.getMonth() - 3, 10)
     render(<Harness latest={latest} />)
+    await openPicker()
+
+    expect(dayButton(latest)).toHaveProperty('disabled', false)
+  })
+
+  it('opens on the latest month when the saved date is past it', async () => {
+    const latest = new Date(2026, 5, 10)
+    render(<Harness latest={latest} roastDate={{ roastDate: '2036-06-15' }} />)
     await openPicker()
 
     expect(dayButton(latest)).toHaveProperty('disabled', false)

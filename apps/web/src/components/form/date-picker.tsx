@@ -25,7 +25,7 @@ type DatePickerProps = {
 }
 
 function monthToOpenOn(selected: Date | undefined, latest: Date): Date {
-  return selected ?? latest
+  return selected && selected <= latest ? selected : latest
 }
 
 export function DatePicker({
