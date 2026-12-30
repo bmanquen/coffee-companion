@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server'
-import { brewDayWindow } from './calendar-date'
+import { brewDayWindow, utcCalendarDate } from './calendar-date'
 import {
   BREW_DAY_OUT_OF_RANGE,
   NOTES_MAX_LENGTH,
@@ -49,7 +49,7 @@ export function brewDayFor(
   const { earliest, latest } = brewDayWindow(now)
   if (input.brewedOn === undefined) {
     refuseRoastAfter(input.roastDate, latest)
-    const today = now.toISOString().slice(0, 10)
+    const today = utcCalendarDate(now.getTime())
     return input.roastDate && input.roastDate > today ? input.roastDate : today
   }
   if (input.brewedOn < earliest || input.brewedOn > latest) {

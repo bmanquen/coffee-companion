@@ -42,7 +42,7 @@ export function calendarDaysUntil(from: string, at: Date): number {
 
 const HOUR_MS = 3_600_000
 
-function utcCalendarDate(at: number): string {
+export function utcCalendarDate(at: number): string {
   return new Date(at).toISOString().slice(0, 10)
 }
 
