@@ -17,6 +17,7 @@ import {
 } from '../lib/dialed-in-brew'
 import { sealedNow, withStampedShelf } from '../lib/shelf'
 import {
+  coffeeWithVisibleRoaster,
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
@@ -25,7 +26,7 @@ import { authedProcedure, createTRPCRouter } from './init'
 
 const withRelations = (userId: string) =>
   ({
-    coffee: true,
+    ...coffeeWithVisibleRoaster(userId),
     ...ownGear(userId),
     method: true,
   }) as const
@@ -148,6 +149,7 @@ export const frenchpressBrewRouter = createTRPCRouter({
           userId: ctx.session.user.id,
           ...onOwnCoffee(ctx.session.user.id),
         },
+        with: withRelations(ctx.session.user.id),
       })
       if (!brew) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Brew not found' })

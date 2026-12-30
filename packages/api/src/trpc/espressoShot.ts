@@ -32,9 +32,10 @@ import {
 import { PG_FOREIGN_KEY_VIOLATION, pgErrorIn } from '../lib/pg-error'
 import { loadShelf, sealedNow, withStampedShelf } from '../lib/shelf'
 import {
+  coffeeWithVisibleRoaster,
   onOwnCoffee,
   ownGear,
-  visibleDeviceType,
+  sharedOrOwn,
 } from '../lib/brew-ownership'
 import { refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
@@ -49,11 +50,9 @@ export const TRPC_BAD_REQUEST = 'BAD_REQUEST' as const
 export const TRPC_CONFLICT = 'CONFLICT' as const
 export { SHOT_IDEMPOTENCY_DELETED, SHOT_REPLAY_CONFLICT }
 
-// A coffee written before roasters were checked may point at another user's.
 function withRelations(userId: string) {
-  const visible = { OR: [{ userId: { isNull: true as const } }, { userId }] }
   return {
-    coffee: { with: { roaster: { where: visible } } },
+    ...coffeeWithVisibleRoaster(userId),
     ...ownGear(userId),
   } as const
 }
@@ -342,7 +341,7 @@ async function assertOwnEspressoGear(
     where: {
       id: input.brewingDeviceId,
       userId,
-      type: visibleDeviceType(userId),
+      type: sharedOrOwn(userId),
     },
     with: { type: true },
   })
@@ -563,6 +562,7 @@ export const espressoShotRouter = createTRPCRouter({
           userId: ctx.session.user.id,
           ...onOwnCoffee(ctx.session.user.id),
         },
+        with: withRelations(ctx.session.user.id),
       })
       if (!shot) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Shot not found' })

@@ -8,6 +8,7 @@ import { theme } from '../ui/theme'
 import { NoMatchingBrews } from '../brew-filters/BrewFilters'
 import { isFiltering } from '../brew-filters/types'
 import { DialedInToggle } from '../dialed-in/DialedInToggle'
+import { OpenBrew } from '../brew-detail/OpenBrew'
 import { LOG_BREW } from './copy'
 import { methodBrewSummary } from './draft'
 import type { MethodBrewKind } from './copy'
@@ -20,6 +21,7 @@ export function MethodBrewList({
   api,
   userId,
   onLog,
+  onOpen,
   dialedIn,
   filters,
   onClearFilters,
@@ -29,6 +31,7 @@ export function MethodBrewList({
   dialedIn: DialedInApi
   userId: string
   onLog: () => void
+  onOpen: (id: string) => void
   filters: BrewFilters
   onClearFilters: () => void
 }) {
@@ -129,8 +132,10 @@ export function MethodBrewList({
       }
       renderItem={({ item }) => (
         <Card testID={`${kind.rowTestIdPrefix}${item.id}`}>
-          <Text style={styles.name}>{item.coffeeName}</Text>
-          <Text variant="muted">{methodBrewSummary(item, kind)}</Text>
+          <OpenBrew id={item.id} onOpen={() => onOpen(item.id)}>
+            <Text style={styles.name}>{item.coffeeName}</Text>
+            <Text variant="muted">{methodBrewSummary(item, kind)}</Text>
+          </OpenBrew>
           <DialedInToggle
             api={dialedIn}
             userId={userId}

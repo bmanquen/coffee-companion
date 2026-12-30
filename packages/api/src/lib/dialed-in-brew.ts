@@ -10,7 +10,7 @@ import {
   frenchpressBrews,
   pouroverBrews,
 } from '../db/schema'
-import { onOwnCoffee, visibleDeviceType } from './brew-ownership'
+import { onOwnCoffee, sharedOrOwn } from './brew-ownership'
 import { isPgUniqueViolation } from './pg-error'
 import { isSealed, sealBrew, sealBrewPage, sealBrews } from './shelf'
 import type { Sealable, SealableBrew, Shelf } from './shelf'
@@ -179,7 +179,7 @@ async function deviceNameFor(
 ): Promise<string | null> {
   // The same device the user's reads show; see ownGear.
   const device = await db.query.brewingDevices.findFirst({
-    where: { id: brewingDeviceId, userId, type: visibleDeviceType(userId) },
+    where: { id: brewingDeviceId, userId, type: sharedOrOwn(userId) },
   })
   return device?.name ?? null
 }

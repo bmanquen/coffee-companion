@@ -7,6 +7,7 @@ import {
 import { DIALED_IN } from '../coffees/copy'
 import { ESPRESSO_SHOTS_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
+import { BREW_DETAIL_QUERY_KEY } from '../brew-detail/copy'
 import { Button } from '../ui/button'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
@@ -28,6 +29,7 @@ const MARKED_QUERY_KEYS = [
   COFFEES_QUERY_KEY,
   COFFEE_BREWS_QUERY_KEY,
   ESPRESSO_SHOTS_QUERY_KEY,
+  BREW_DETAIL_QUERY_KEY,
   ...METHOD_BREW_KINDS.map((kind) => kind.queryKey),
 ]
 

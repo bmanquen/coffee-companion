@@ -13,6 +13,7 @@ import {
   createLiveAccountApi,
   createLiveAeroPressApi,
   createLiveBrewCoffeeIds,
+  createLiveBrewDetailApi,
   createLiveCoffeesApi,
   createLiveColdBrewApi,
   createLiveDialedInApi,
@@ -27,6 +28,7 @@ import { useAuth } from './auth/use-auth'
 import { theme } from './ui/theme'
 import { idleAccountApi } from './account/types'
 import { idleBrewCoffeeIdsApi } from './brew-filters/types'
+import { idleBrewDetailApi } from './brew-detail/types'
 import { idleCoffeesApi } from './coffees/types'
 import { idleDialedInApi } from './dialed-in/types'
 import { idleEquipmentApi } from './equipment/types'
@@ -35,6 +37,7 @@ import { idleMethodBrewApi } from './method-brew/types'
 import type { AccountApi } from './account/types'
 import type { CoffeesApi } from './coffees/types'
 import type { BrewCoffeeIdsApi } from './brew-filters/types'
+import type { BrewDetailApi } from './brew-detail/types'
 import type { DialedInApi } from './dialed-in/types'
 import type { EquipmentApi } from './equipment/types'
 import type { EspressoApi } from './espresso/types'
@@ -51,6 +54,7 @@ export type Apis = {
   equipment: EquipmentApi
   dialedIn: DialedInApi
   brewCoffeeIds: BrewCoffeeIdsApi
+  brews: BrewDetailApi
   account: AccountApi
 }
 
@@ -76,6 +80,7 @@ export function App({ auth, ...apis }: { auth?: Auth } & Partial<Apis>) {
         equipment: apis.equipment ?? idleEquipmentApi,
         dialedIn: apis.dialedIn ?? idleDialedInApi,
         brewCoffeeIds: apis.brewCoffeeIds ?? idleBrewCoffeeIdsApi,
+        brews: apis.brews ?? idleBrewDetailApi,
         account: apis.account ?? idleAccountApi,
       }}
     />
@@ -107,6 +112,7 @@ function Live({
   const liveEquipment = useMemo(() => createLiveEquipmentApi(), [])
   const liveDialedIn = useMemo(() => createLiveDialedInApi(), [])
   const liveBrewCoffeeIds = useMemo(() => createLiveBrewCoffeeIds(), [])
+  const liveBrews = useMemo(() => createLiveBrewDetailApi(), [])
   const liveAccount = useMemo(() => createLiveAccountApi(), [])
   const apis = useMemo(
     () => ({
@@ -119,6 +125,7 @@ function Live({
       equipment: liveEquipment,
       dialedIn: liveDialedIn,
       brewCoffeeIds: liveBrewCoffeeIds,
+      brews: liveBrews,
       account: liveAccount,
     }),
     [
@@ -131,6 +138,7 @@ function Live({
       liveEquipment,
       liveDialedIn,
       liveBrewCoffeeIds,
+      liveBrews,
       liveAccount,
     ],
   )

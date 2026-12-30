@@ -25,8 +25,10 @@ describe('daysOffRoast', () => {
     expect(daysOffRoast('2026-06-10', new Date(2026, 5, 10, 23, 0, 0))).toBe(0)
   })
 
-  it('clamps to 0 when brewed before the roast date', () => {
-    expect(daysOffRoast('2026-06-10', new Date('2026-06-01T08:00:00Z'))).toBe(0)
+  it('is null when brewed before the roast date', () => {
+    expect(
+      daysOffRoast('2026-06-10', new Date('2026-06-01T08:00:00Z')),
+    ).toBeNull()
   })
 })
 

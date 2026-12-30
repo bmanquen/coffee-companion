@@ -1,0 +1,127 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-screen
+    timeout: 60000
+- tapOn:
+    id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "open-brew-.*"
+    timeout: 30000
+- takeScreenshot: brews-espresso
+- tapOn:
+    id: "open-brew-.*"
+- extendedWaitUntil:
+    visible:
+      id: brew-detail
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: "Device: Linea Mini \\(La Marzocco\\)"
+    timeout: 30000
+- assertVisible:
+    text: "Grinder: Niche Zero \\(Niche\\)"
+- assertVisible:
+    text: "Dose: 18g"
+- assertVisible:
+    text: "Yield: 36g"
+- assertVisible:
+    text: "Ratio: 1:2"
+- assertNotVisible:
+    text: "Water: .*"
+- takeScreenshot: brew-detail-espresso
+- tapOn:
+    id: brew-detail-back
+- extendedWaitUntil:
+    visible:
+      id: shot-list
+    timeout: 10000
+- tapOn:
+    id: select-trigger-brew-method
+- tapOn: "AeroPress"
+- extendedWaitUntil:
+    visible:
+      id: "open-brew-.*"
+      childOf:
+        id: aeropress-list
+    timeout: 30000
+- tapOn:
+    id: "open-brew-.*"
+    childOf:
+      id: aeropress-list
+- extendedWaitUntil:
+    visible:
+      text: "Method: Standard"
+    timeout: 30000
+- assertVisible:
+    text: "Grinder: Niche Zero \\(Niche\\)"
+- assertVisible:
+    text: "Grind: 18"
+- assertVisible:
+    text: "Device: AeroPress Go \\(AeroPress\\)"
+- assertVisible:
+    text: "Water: 220g"
+- assertVisible:
+    text: "Ratio: 1:14.67"
+- assertVisible:
+    text: "Steep Time: 1m 30s"
+- takeScreenshot: brew-detail-aeropress
+- scrollUntilVisible:
+    element:
+      text: "Notes: Sweet and round.*"
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    text: "Days Off Roast: 12 days"
+- takeScreenshot: brew-detail-aeropress-notes
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd
+- tapOn:
+    id: brew-detail-back
+- extendedWaitUntil:
+    visible:
+      id: aeropress-list
+    timeout: 10000
+- tapOn: "Coffees"
+- extendedWaitUntil:
+    visible:
+      id: coffee-search
+    timeout: 30000
+- tapOn:
+    id: coffee-search
+- inputText: "guji"
+- extendedWaitUntil:
+    visible:
+      text: "Ethiopia Guji.*"
+      childOf:
+        id: "coffee-row-.*"
+    timeout: 10000
+- tapOn:
+    text: "Ethiopia Guji.*"
+    childOf:
+      id: "coffee-row-.*"
+- extendedWaitUntil:
+    visible:
+      id: coffee-detail
+    timeout: 30000
+- takeScreenshot: coffee-detail-brews
+- tapOn:
+    text: "AeroPress · .*"
+- extendedWaitUntil:
+    visible:
+      text: "Method: Standard"
+    timeout: 30000
+- takeScreenshot: brew-detail-from-coffee
+- tapOn:
+    id: brew-detail-back
+- extendedWaitUntil:
+    visible:
+      id: coffee-detail
+    timeout: 10000

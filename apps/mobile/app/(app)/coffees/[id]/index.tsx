@@ -6,6 +6,7 @@ import { LoadError } from '../../../../src/home/load-error'
 import { Loading } from '../../../../src/home/loading'
 import { useSignedIn } from '../../../../src/home/signed-in'
 import { useCoffeeParam } from '../../../../src/home/use-coffee'
+import { BREW_METHODS } from '../../../../src/method-brew/copy'
 
 export default function CoffeeScreen() {
   const focused = useIsFocused()
@@ -33,6 +34,10 @@ export default function CoffeeScreen() {
       coffee={coffee}
       onBack={() => router.back()}
       onEdit={() => router.push(`/coffees/${coffee.id}/edit`)}
+      onOpenBrew={(brew) => {
+        const method = BREW_METHODS.find((each) => each.name === brew.method)
+        if (method) router.push(`/brews/${method.id}/${brew.id}`)
+      }}
     />
   )
 }

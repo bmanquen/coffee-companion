@@ -48,3 +48,12 @@ export function roastedByBrewDate(roastDate: string, brewedAt: Date): boolean {
     .slice(0, 10)
   return roastDate <= earliestZoneDate
 }
+
+export function daysOffRoast(
+  roastDate: string | null,
+  brewedAt: Date,
+): number | null {
+  if (!roastDate) return null
+  const days = calendarDaysUntil(roastDate, brewedAt)
+  return days < 0 ? null : days
+}
