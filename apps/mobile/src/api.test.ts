@@ -1061,6 +1061,13 @@ describe('createLiveBrewDetailApi', () => {
 
   it("reads each method's own water, time and temperature columns", async () => {
     serve({
+      'espressoShot.getById': { ...shared, yield: '38', time: 29 },
+      'aeropressBrew.getById': {
+        ...shared,
+        method: { name: 'Inverted' },
+        water: '230',
+        steepTime: 95,
+      },
       'pouroverBrew.getById': {
         ...shared,
         method: { name: 'Hoffmann' },
@@ -1084,6 +1091,24 @@ describe('createLiveBrewDetailApi', () => {
     })
     const api = createLiveBrewDetailApi()
 
+    await expect(api.get('espresso', 'brew-1')).resolves.toEqual({
+      ...read,
+      method: 'Espresso',
+      variant: null,
+      output: '38',
+      time: 29,
+      waterTemp: null,
+      brewEnvironment: null,
+    })
+    await expect(api.get('aeropress', 'brew-1')).resolves.toEqual({
+      ...read,
+      method: 'AeroPress',
+      variant: 'Inverted',
+      output: '230',
+      time: 95,
+      waterTemp: null,
+      brewEnvironment: null,
+    })
     await expect(api.get('pourover', 'brew-1')).resolves.toEqual({
       ...read,
       method: 'Pour Over',
