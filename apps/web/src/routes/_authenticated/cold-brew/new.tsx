@@ -16,6 +16,7 @@ import { DeviceDialedInReference } from '@/components/brews/device-dialed-in-ref
 import { brewsLogLocation } from '@/components/brews/methods'
 import { SteepMinutesInput } from '@/components/form/steep-minutes-input'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
+import { roastDateNotAfter } from '@/components/form/roast-date'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -168,7 +169,7 @@ function NewColdBrewBrew() {
             </>
           )}
         </form.AppField>
-        <form.AppField name="roastDate">
+        <form.AppField name="roastDate" validators={roastDateNotAfter()}>
           {(field) => <field.DatePicker label="Roast Date" />}
         </form.AppField>
         <form.AppField name="dose">

@@ -24,6 +24,7 @@ import { DeviceDialedInReference } from '@/components/brews/device-dialed-in-ref
 import { brewsLogLocation } from '@/components/brews/methods'
 import { FormBanner } from '@/components/form/form-banner'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
+import { roastDateNotAfter } from '@/components/form/roast-date'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -644,6 +645,7 @@ export function NewEspressoShot() {
         </form.AppField>
         <form.AppField
           name="roastDate"
+          validators={roastDateNotAfter()}
           listeners={{
             onChange: () => markTouched('roastDate'),
           }}

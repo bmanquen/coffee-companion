@@ -14,6 +14,7 @@ import { Check } from 'lucide-react'
 import { brewsLogLocation } from '@/components/brews/methods'
 import { MinutesSecondsInput } from '@/components/form/minutes-seconds-input'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
+import { roastDateNotAfter } from '@/components/form/roast-date'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -158,7 +159,10 @@ function EditFrenchpressBrew() {
             <field.SearchSelect label="Brewing Device" {...brewingDevice} />
           )}
         </form.AppField>
-        <form.AppField name="roastDate">
+        <form.AppField
+          name="roastDate"
+          validators={roastDateNotAfter(brew.createdAt)}
+        >
           {(field) => (
             <field.DatePicker label="Roast Date" latest={brew.createdAt} />
           )}
