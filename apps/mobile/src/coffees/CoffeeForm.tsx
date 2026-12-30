@@ -1,3 +1,9 @@
+import {
+  NAME_MAX_LENGTH,
+  NAME_TOO_LONG,
+  NOTES_MAX_LENGTH,
+  NOTES_TOO_LONG,
+} from '@coffee-companion/api/lib/text-limits'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import {
@@ -64,7 +70,7 @@ type Draft = {
   origins: Array<OriginDraft>
 }
 type DraftErrors = Partial<
-  Record<'name' | 'roasterId' | 'roastLevelId', string>
+  Record<'name' | 'roasterId' | 'roastLevelId' | 'notes', string>
 >
 
 const emptyOrigin: OriginDraft = { countryId: '', regionId: '', processId: '' }
@@ -94,7 +100,10 @@ function parseDraft(
   | { ok: false; errors: DraftErrors } {
   const errors: DraftErrors = {}
   const name = draft.name.trim()
+  const notes = draft.notes.trim()
   if (!name) errors.name = ENTER_A_NAME
+  else if (name.length > NAME_MAX_LENGTH) errors.name = NAME_TOO_LONG
+  if (notes.length > NOTES_MAX_LENGTH) errors.notes = NOTES_TOO_LONG
   if (!draft.roasterId) errors.roasterId = SELECT_A_ROASTER
   if (!draft.roastLevelId) errors.roastLevelId = SELECT_A_ROAST_LEVEL
   if (Object.keys(errors).length > 0) return { ok: false, errors }
@@ -104,7 +113,7 @@ function parseDraft(
       name,
       roasterId: draft.roasterId,
       roastLevelId: draft.roastLevelId,
-      notes: draft.notes.trim() || null,
+      notes: notes || null,
       origins: draft.origins
         .filter((origin) => origin.countryId !== '')
         .map((origin) => ({
@@ -244,6 +253,7 @@ export function CoffeeForm({
             value={draft.name}
             onChange={(name) => edit({ name })}
             error={errors.name}
+            maxLength={NAME_MAX_LENGTH}
             disabled={busy}
           />
           <SelectField
@@ -311,7 +321,9 @@ export function CoffeeForm({
             label={LABEL_NOTES}
             value={draft.notes}
             onChange={(notes) => edit({ notes })}
+            error={errors.notes}
             multiline
+            maxLength={NOTES_MAX_LENGTH}
             disabled={busy}
           />
           {save.isError ? (

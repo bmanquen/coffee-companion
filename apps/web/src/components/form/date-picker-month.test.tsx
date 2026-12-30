@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { format } from 'date-fns'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppForm } from '@/hooks/form'
 import type { ReactNode } from 'react'
 
@@ -60,24 +61,38 @@ vi.mock('@/components/ui/popover', async () => {
 
 const SELECTED_DAY = 15
 const SELECTED_DAY_NAME = new RegExp(`${SELECTED_DAY}th`)
+const PREVIOUS_MONTH_NAME = /Go to the Previous Month/i
 const NEXT_MONTH_NAME = /Go to the Next Month/i
 
-function dateInNextMonth(day: number): Date {
+function dayButton(date: Date) {
+  const label = format(date, 'PPPP')
+  return screen.getByRole('button', {
+    name: (name) => name.includes(label),
+  })
+}
+
+function dateInPreviousMonth(day: number): Date {
   const today = new Date()
-  return new Date(today.getFullYear(), today.getMonth() + 1, day)
+  return new Date(today.getFullYear(), today.getMonth() - 1, day)
 }
 
 const noRoastDate: { roastDate: string | null } = { roastDate: null }
 
-function Harness() {
+function Harness({
+  latest,
+  roastDate = noRoastDate,
+}: {
+  latest?: Date
+  roastDate?: { roastDate: string | null }
+}) {
   const form = useAppForm({
-    defaultValues: noRoastDate,
+    defaultValues: roastDate,
   })
   return (
     <form.AppField name="roastDate">
       {(field) => (
         <>
-          <field.DatePicker label="Roast date" />
+          <field.DatePicker label="Roast date" latest={latest} />
           <output data-testid="stored-roast-date">
             {JSON.stringify(field.state.value)}
           </output>
@@ -94,18 +109,67 @@ async function openPicker() {
 }
 
 describe('DatePicker month', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('offers no day after the latest date', async () => {
+    const today = new Date()
+    const latest = new Date(today.getFullYear(), today.getMonth(), 10)
+    const dayAfter = new Date(today.getFullYear(), today.getMonth(), 11)
+    render(<Harness latest={latest} />)
+    await openPicker()
+
+    expect(dayButton(latest)).toHaveProperty('disabled', false)
+    expect(dayButton(dayAfter)).toHaveProperty('disabled', true)
+  })
+
+  it('opens on the month of the latest date when none is picked', async () => {
+    const today = new Date()
+    const latest = new Date(today.getFullYear(), today.getMonth() - 3, 10)
+    render(<Harness latest={latest} />)
+    await openPicker()
+
+    expect(dayButton(latest)).toHaveProperty('disabled', false)
+  })
+
+  it('opens on the latest month when the saved date is past it', async () => {
+    const latest = new Date(2026, 5, 10)
+    render(<Harness latest={latest} roastDate={{ roastDate: '2036-06-15' }} />)
+    await openPicker()
+
+    expect(dayButton(latest)).toHaveProperty('disabled', false)
+  })
+
+  it('offers no day after today by default', async () => {
+    const today = new Date()
+    const tomorrow = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + 1,
+    )
+    render(<Harness />)
+    await openPicker()
+    expect(dayButton(today)).toHaveProperty('disabled', false)
+    if (tomorrow.getMonth() !== today.getMonth()) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: NEXT_MONTH_NAME }))
+      })
+    }
+
+    expect(dayButton(tomorrow)).toHaveProperty('disabled', true)
+  })
+
   it('keeps a date from another month when that day is tapped again', async () => {
-    const nextMonthDate = dateInNextMonth(SELECTED_DAY)
-    const expectedStored = `"${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}-${String(SELECTED_DAY).padStart(2, '0')}"`
-    const expectedMonth = nextMonthDate.toLocaleString('en-US', {
+    const otherMonthDate = dateInPreviousMonth(SELECTED_DAY)
+    const expectedStored = `"${otherMonthDate.getFullYear()}-${String(otherMonthDate.getMonth() + 1).padStart(2, '0')}-${String(SELECTED_DAY).padStart(2, '0')}"`
+    const expectedMonth = otherMonthDate.toLocaleString('en-US', {
       month: 'long',
     })
-    const expectedYear = String(nextMonthDate.getFullYear())
+    const expectedYear = String(otherMonthDate.getFullYear())
 
     render(<Harness />)
     await openPicker()
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: NEXT_MONTH_NAME }))
+      fireEvent.click(screen.getByRole('button', { name: PREVIOUS_MONTH_NAME }))
     })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: SELECTED_DAY_NAME }))
@@ -138,10 +202,11 @@ describe('DatePicker month', () => {
   })
 
   it('keeps an open calendar clickable when the form re-renders', async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 5, 12), toFake: ['Date'] })
     const today = new Date()
     const { rerender } = render(<Harness />)
     await openPicker()
-    const day = screen.getByRole('button', { name: SELECTED_DAY_NAME })
+    const day = dayButton(today)
 
     // An async prefill landing while the calendar is open re-renders it.
     rerender(<Harness />)
@@ -150,7 +215,7 @@ describe('DatePicker month', () => {
     })
 
     expect(screen.getByTestId('stored-roast-date').textContent).toBe(
-      `"${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${SELECTED_DAY}"`,
+      '"2027-01-05"',
     )
   })
 })

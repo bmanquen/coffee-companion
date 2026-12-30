@@ -343,6 +343,34 @@ describe('a Sealed shot', () => {
       .where(eq(espressoShots.id, coffees[1].shotId))
     expect(stored.dose).toBe('18')
   })
+
+  it('stays refused as Sealed when its saved notes are over the limit', async () => {
+    const id = coffees[1].shotId
+    await db
+      .update(espressoShots)
+      .set({ notes: 'x'.repeat(2001) })
+      .where(eq(espressoShots.id, id))
+
+    try {
+      await expect(
+        asUser.espressoShot.update({
+          id,
+          coffeeId: coffees[1].id,
+          grinderId,
+          brewingDeviceId: deviceId,
+          dose: '18',
+          yield: '36',
+          time: 30,
+          grindSetting: '1.5',
+        }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    } finally {
+      await db
+        .update(espressoShots)
+        .set({ notes: null })
+        .where(eq(espressoShots.id, id))
+    }
+  })
 })
 
 // Sealing is one-way, so anything that can promote a Coffee back onto the Shelf

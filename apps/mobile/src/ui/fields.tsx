@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { useMemo, useRef, useState } from 'react'
 import {
   FlatList,
@@ -88,6 +89,7 @@ export function Field({
   secureTextEntry = false,
   autoComplete,
   autoCapitalize,
+  maxLength,
 }: {
   label: string
   value: string
@@ -99,6 +101,7 @@ export function Field({
   secureTextEntry?: boolean
   autoComplete?: TextInputProps['autoComplete']
   autoCapitalize?: TextInputProps['autoCapitalize']
+  maxLength?: number
 }) {
   return (
     <View style={styles.field}>
@@ -117,6 +120,11 @@ export function Field({
         secureTextEntry={secureTextEntry}
         autoComplete={autoComplete}
         autoCapitalize={autoCapitalize}
+        maxLength={
+          maxLength === undefined
+            ? undefined
+            : Math.max(maxLength, value.length)
+        }
         placeholderTextColor={colors.mutedForeground}
         style={[
           styles.input,
@@ -266,6 +274,7 @@ export function SelectField({
                 accessibilityLabel={`Search ${label}`}
                 testID={selectSearchTestId(label)}
                 placeholder={SEARCH_PLACEHOLDER}
+                maxLength={NAME_MAX_LENGTH}
                 value={query}
                 onChangeText={(next) => {
                   setAddError(null)

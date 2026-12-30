@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { applyCoffeePrefill } from '@coffee-companion/brew-display'
 import { normalizeDecimal } from '@coffee-companion/api/lib/espresso'
@@ -382,6 +386,7 @@ export function ShotForm({
             label={LABEL_GRIND}
             value={draft.grindSetting}
             error={fieldErrors.grindSetting}
+            maxLength={NAME_MAX_LENGTH}
             disabled={busy}
             onChange={(value) => setField('grindSetting', value)}
           />
@@ -389,6 +394,7 @@ export function ShotForm({
             label={LABEL_NOTES}
             value={draft.notes}
             multiline
+            maxLength={NOTES_MAX_LENGTH}
             disabled={busy}
             onChange={(value) => setField('notes', value)}
           />

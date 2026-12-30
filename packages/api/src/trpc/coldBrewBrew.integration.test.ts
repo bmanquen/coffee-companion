@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
-import { brewingDeviceTypes } from '../db/schema'
+import { daysAgo } from '../db/seed-e2e'
+import { brewingDeviceTypes, coldBrewBrews } from '../db/schema'
 import { COLD_BREW_DEVICE_TYPE } from '../lib/cold-brew'
 import { FRENCH_PRESS_DEVICE_TYPE } from '../lib/frenchpress'
 import {
   UNKNOWN_UUID,
+  calendarDaysAgo,
   callerFor,
   createCoffeeFor,
   seedUsers,
@@ -179,6 +181,47 @@ describe('coldBrewBrew.getById', () => {
 })
 
 describe('coldBrewBrew.update', () => {
+  it('refuses an edit that leaves saved notes over the limit in place', async () => {
+    const { id } = await asA.coldBrewBrew.create(baseBrew())
+    await db
+      .update(coldBrewBrews)
+      .set({ notes: 'x'.repeat(2001) })
+      .where(eq(coldBrewBrews.id, id))
+
+    await expect(
+      asA.coldBrewBrew.update({ ...baseBrew(), id }),
+    ).rejects.toThrow('Use 2,000 characters or fewer')
+    const cleared = await asA.coldBrewBrew.update({
+      ...baseBrew(),
+      id,
+      notes: null,
+    })
+    expect(cleared.notes).toBeNull()
+  })
+
+  it('refuses an edit that leaves a roast date after the brew day in place', async () => {
+    const { id } = await asA.coldBrewBrew.create(baseBrew())
+    const afterBrew = calendarDaysAgo(5)
+    await db
+      .update(coldBrewBrews)
+      .set({ createdAt: daysAgo(10), roastDate: afterBrew })
+      .where(eq(coldBrewBrews.id, id))
+    const refused = "Roast date can't be after the brew date"
+
+    await expect(
+      asA.coldBrewBrew.update({ ...baseBrew(), id, roastDate: afterBrew }),
+    ).rejects.toThrow(refused)
+    await expect(
+      asA.coldBrewBrew.update({ ...baseBrew(), id }),
+    ).rejects.toThrow(refused)
+    const cleared = await asA.coldBrewBrew.update({
+      ...baseBrew(),
+      id,
+      roastDate: null,
+    })
+    expect(cleared.roastDate).toBeNull()
+  })
+
   it('updates fields on the user’s brew', async () => {
     const created = await asA.coldBrewBrew.create(baseBrew())
     const updated = await asA.coldBrewBrew.update({

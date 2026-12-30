@@ -2,6 +2,7 @@ import { useFieldContext } from '@/hooks/form-context'
 import { Field, FieldContent, FieldDescription, FieldError } from '../ui/field'
 import { Textarea } from '../ui/textarea'
 import { FormLabel } from './form-label'
+import { OverCapCount } from './over-cap-count'
 import { useFieldError } from './use-field-error'
 import { useFieldRequired } from './use-field-required'
 
@@ -10,6 +11,7 @@ type Props = {
   showLabel?: boolean
   description?: string
   placeholder?: string
+  maxLength?: number
 }
 
 export function TextArea({
@@ -17,6 +19,7 @@ export function TextArea({
   showLabel = true,
   description,
   placeholder,
+  maxLength,
 }: Props) {
   const field = useFieldContext<string | null>()
   const required = useFieldRequired()
@@ -36,6 +39,7 @@ export function TextArea({
           id={field.name}
           name={field.name}
           placeholder={placeholder}
+          maxLength={maxLength}
           value={field.state.value ?? ''}
           onBlur={field.handleBlur}
           onChange={(e) => field.handleChange(e.target.value)}
@@ -46,8 +50,11 @@ export function TextArea({
         />
         {description && <FieldDescription>{description}</FieldDescription>}
         {error.shown && (
-          <FieldError id={error.errorId}>{error.messages.join(', ')}</FieldError>
+          <FieldError id={error.errorId}>
+            {error.messages.join(', ')}
+          </FieldError>
         )}
+        <OverCapCount value={field.state.value} cap={maxLength} />
       </FieldContent>
     </Field>
   )

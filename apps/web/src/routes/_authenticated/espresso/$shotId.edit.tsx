@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { insertEspressoShotSchema } from '@coffee-companion/api/db/zod'
 import { ESPRESSO_DEVICE_TYPE } from '@coffee-companion/api/lib/espresso'
 import {
@@ -10,6 +14,7 @@ import { Check } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { brewsLogLocation } from '@/components/brews/methods'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
+import { roastDateNotAfter } from '@/components/form/roast-date'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -137,8 +142,13 @@ function EditEspressoShot() {
             <field.SearchSelect label="Brewing Device" {...brewingDevice} />
           )}
         </form.AppField>
-        <form.AppField name="roastDate">
-          {(field) => <field.DatePicker label="Roast Date" />}
+        <form.AppField
+          name="roastDate"
+          validators={roastDateNotAfter(shot.createdAt)}
+        >
+          {(field) => (
+            <field.DatePicker label="Roast Date" latest={shot.createdAt} />
+          )}
         </form.AppField>
         <form.AppField name="dose">
           {(field) => (
@@ -170,11 +180,20 @@ function EditEspressoShot() {
           )}
         </form.AppField>
         <form.AppField name="grindSetting">
-          {(field) => <field.TextField label="Grind Setting" />}
+          {(field) => (
+            <field.TextField
+              label="Grind Setting"
+              maxLength={NAME_MAX_LENGTH}
+            />
+          )}
         </form.AppField>
         <form.AppField name="notes">
           {(field) => (
-            <field.TextArea label="Notes" placeholder="Tasting notes..." />
+            <field.TextArea
+              label="Notes"
+              maxLength={NOTES_MAX_LENGTH}
+              placeholder="Tasting notes..."
+            />
           )}
         </form.AppField>
         <MutationErrorNotices

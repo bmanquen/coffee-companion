@@ -18,6 +18,7 @@ import {
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
+import { refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
 
 const withRelations = (userId: string) =>
@@ -184,19 +185,30 @@ export const aeropressBrewRouter = createTRPCRouter({
       const updated = await withStampedShelf(
         ctx.session.user.id,
         ctx.plan,
-        async (tx, shelf) =>
-          (await sealedNow(tx, aeropressBrews, id, ctx.session.user.id, shelf))
-            ? null
-            : tx
-                .update(aeropressBrews)
-                .set(data)
-                .where(
-                  and(
-                    eq(aeropressBrews.id, id),
-                    eq(aeropressBrews.userId, ctx.session.user.id),
-                  ),
-                )
-                .returning(),
+        async (tx, shelf) => {
+          if (
+            await sealedNow(tx, aeropressBrews, id, ctx.session.user.id, shelf)
+          ) {
+            return null
+          }
+          refuseInvalidEdit(
+            data,
+            await tx.query.aeropressBrews.findFirst({
+              where: { id, userId: ctx.session.user.id },
+              columns: { createdAt: true, roastDate: true, notes: true },
+            }),
+          )
+          return tx
+            .update(aeropressBrews)
+            .set(data)
+            .where(
+              and(
+                eq(aeropressBrews.id, id),
+                eq(aeropressBrews.userId, ctx.session.user.id),
+              ),
+            )
+            .returning()
+        },
       )
       if (updated === null) {
         throw new TRPCError({

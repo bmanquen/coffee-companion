@@ -21,13 +21,18 @@ import { FormLabel } from './form-label'
 type DatePickerProps = {
   label: string
   showLabel?: boolean
+  latest?: Date
 }
 
-function monthToOpenOn(selected: Date | undefined): Date {
-  return selected ?? new Date()
+function monthToOpenOn(selected: Date | undefined, latest: Date): Date {
+  return selected && selected <= latest ? selected : latest
 }
 
-export function DatePicker({ label, showLabel = true }: DatePickerProps) {
+export function DatePicker({
+  label,
+  showLabel = true,
+  latest = new Date(),
+}: DatePickerProps) {
   const field = useFieldContext<string | null>()
   const required = useFieldRequired()
   const error = useFieldError()
@@ -35,7 +40,9 @@ export function DatePicker({ label, showLabel = true }: DatePickerProps) {
   const selected = field.state.value
     ? localDateFromCalendarDate(field.state.value)
     : undefined
-  const [visibleMonth, setVisibleMonth] = useState(() => monthToOpenOn(selected))
+  const [visibleMonth, setVisibleMonth] = useState(() =>
+    monthToOpenOn(selected, latest),
+  )
 
   return (
     <Field data-invalid={error.shown || undefined}>
@@ -50,7 +57,7 @@ export function DatePicker({ label, showLabel = true }: DatePickerProps) {
         <Popover
           open={open}
           onOpenChange={(next) => {
-            if (next) setVisibleMonth(monthToOpenOn(selected))
+            if (next) setVisibleMonth(monthToOpenOn(selected, latest))
             setOpen(next)
           }}
         >
@@ -72,6 +79,7 @@ export function DatePicker({ label, showLabel = true }: DatePickerProps) {
               mode="single"
               required // re-clicking the selected day would otherwise unselect
               selected={selected}
+              disabled={{ after: latest }}
               month={visibleMonth}
               onMonthChange={setVisibleMonth}
               onSelect={(date) => {
@@ -81,6 +89,11 @@ export function DatePicker({ label, showLabel = true }: DatePickerProps) {
             />
           </PopoverContent>
         </Popover>
+        {error.shown && (
+          <FieldError id={error.errorId}>
+            {error.messages.join(', ')}
+          </FieldError>
+        )}
         {/* The calendar cannot unselect a day, so an optional date that was
             filled in (by hand or by prefill) needs its own way back to blank. */}
         {!required && field.state.value ? (
@@ -88,7 +101,7 @@ export function DatePicker({ label, showLabel = true }: DatePickerProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="self-start"
+            className="-ml-3 self-start text-muted-foreground"
             aria-label={`Clear ${label}`}
             onClick={() => {
               field.handleChange(null)
@@ -99,11 +112,6 @@ export function DatePicker({ label, showLabel = true }: DatePickerProps) {
             Clear
           </Button>
         ) : null}
-        {error.shown && (
-          <FieldError id={error.errorId}>
-            {error.messages.join(', ')}
-          </FieldError>
-        )}
       </FieldContent>
     </Field>
   )

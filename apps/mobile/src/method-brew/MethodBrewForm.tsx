@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { applyCoffeePrefill } from '@coffee-companion/brew-display'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
@@ -380,9 +384,15 @@ export function MethodBrewForm({
           <Field
             label={LABEL_GRIND}
             error={errors.grindSetting}
+            maxLength={NAME_MAX_LENGTH}
             {...fieldProps('grindSetting')}
           />
-          <Field label={LABEL_NOTES} multiline {...fieldProps('notes')} />
+          <Field
+            label={LABEL_NOTES}
+            multiline
+            maxLength={NOTES_MAX_LENGTH}
+            {...fieldProps('notes')}
+          />
           {prefillFailed ? <ErrorBanner message={ERROR_PREFILL_BREW} /> : null}
           {unsure || save.isError ? (
             <ErrorBanner

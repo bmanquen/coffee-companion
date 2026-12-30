@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NAME_TOO_LONG,
+} from '@coffee-companion/api/lib/text-limits'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import {
@@ -69,7 +73,9 @@ function parseDraft(
   const name = draft.name.trim()
   const brand = draft.brand.trim()
   if (!name) errors.name = ENTER_A_NAME
+  else if (name.length > NAME_MAX_LENGTH) errors.name = NAME_TOO_LONG
   if (!brand) errors.brand = ENTER_A_BRAND
+  else if (brand.length > NAME_MAX_LENGTH) errors.brand = NAME_TOO_LONG
   if (open.kind === 'device' && !draft.typeId) errors.typeId = SELECT_A_TYPE
   if (Object.keys(errors).length > 0) return { ok: false, errors }
   const id = open.gear ? { id: open.gear.id } : {}
@@ -189,6 +195,7 @@ export function EquipmentForm({
             value={draft.name}
             onChange={(name) => edit({ name })}
             error={errors.name}
+            maxLength={NAME_MAX_LENGTH}
             disabled={busy}
           />
           <Field
@@ -196,6 +203,7 @@ export function EquipmentForm({
             value={draft.brand}
             onChange={(brand) => edit({ brand })}
             error={errors.brand}
+            maxLength={NAME_MAX_LENGTH}
             disabled={busy}
           />
           {open.kind === 'device' ? (

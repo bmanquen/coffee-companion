@@ -40,6 +40,15 @@ export function calendarDaysUntil(from: string, at: Date): number {
   )
 }
 
+const EARLIEST_UTC_OFFSET_MS = 14 * 3_600_000
+
+export function roastedByBrewDate(roastDate: string, brewedAt: Date): boolean {
+  const earliestZoneDate = new Date(brewedAt.getTime() + EARLIEST_UTC_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10)
+  return roastDate <= earliestZoneDate
+}
+
 export function daysOffRoast(
   roastDate: string | null,
   brewedAt: Date,

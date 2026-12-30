@@ -6,6 +6,12 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  NAME_MAX_LENGTH,
+  NAME_TOO_LONG,
+  NOTES_MAX_LENGTH,
+  NOTES_TOO_LONG,
+} from '@coffee-companion/api/lib/text-limits'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -260,6 +266,10 @@ describe('Add and edit a Coffee', () => {
 
     const name = await screen.findByTestId(fieldTestId(LABEL_NAME))
     expect(name.props.value).toBe('Ethiopia Guji')
+    expect(name.props.maxLength).toBe(NAME_MAX_LENGTH)
+    expect(screen.getByTestId(fieldTestId(LABEL_NOTES)).props.maxLength).toBe(
+      NOTES_MAX_LENGTH,
+    )
     expect(
       (await screen.findByTestId(selectValueTestId(originLabel(1, 'region'))))
         .props.children,
@@ -283,6 +293,31 @@ describe('Add and edit a Coffee', () => {
       ],
     })
     expect(await screen.findByTestId(COFFEE_LIST_TEST_ID)).toBeTruthy()
+  })
+
+  it('asks to shorten a saved name and notes over the limit before saving an edit', async () => {
+    const api = fakeApi({
+      list: jest.fn(() =>
+        Promise.resolve([
+          { ...GUJI, name: 'N'.repeat(121), notes: 'x'.repeat(2001) },
+        ]),
+      ),
+    })
+    await renderHome(api)
+    await fireEvent.press(
+      screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI.id}`),
+    )
+    await fireEvent.press(await screen.findByTestId(EDIT_COFFEE_TEST_ID))
+    const name = await screen.findByTestId(fieldTestId(LABEL_NAME))
+    expect(name.props.maxLength).toBe(121)
+    expect(screen.getByTestId(fieldTestId(LABEL_NOTES)).props.maxLength).toBe(
+      2001,
+    )
+    await fireEvent.press(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID))
+
+    expect(screen.getByText(NAME_TOO_LONG)).toBeTruthy()
+    expect(screen.getByText(NOTES_TOO_LONG)).toBeTruthy()
+    expect(api.save).not.toHaveBeenCalled()
   })
 
   it('clears the region when the country changes', async () => {

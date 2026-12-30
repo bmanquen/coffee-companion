@@ -1,0 +1,82 @@
+appId: dev.offbyonelabs.coffeecompanion
+---
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "sign-in-screen|welcome-screen"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: sign-in-screen
+    commands:
+      - tapOn:
+          id: e2e-sign-in
+- extendedWaitUntil:
+    visible:
+      id: shot-list
+    timeout: 60000
+- tapOn:
+    id: log-shot
+- assertVisible:
+    id: shot-form
+- tapOn:
+    id: select-trigger-coffee
+- tapOn:
+    id: select-option-00000000-0000-4000-8000-000000000001
+- extendedWaitUntil:
+    visible:
+      id: select-value-brewing-device
+    timeout: 15000
+- tapOn:
+    id: field-roast-date
+- evalScript: ${output.later = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)}
+- eraseText: 20
+- inputText: ${output.later}
+- tapOn: "Log Espresso Shot"
+- scrollUntilVisible:
+    element:
+      id: field-dose-g
+    centerElement: true
+- tapOn:
+    id: field-dose-g
+- inputText: "18"
+- scrollUntilVisible:
+    element:
+      id: field-yield-g
+    centerElement: true
+- tapOn:
+    id: field-yield-g
+- inputText: "36"
+- scrollUntilVisible:
+    element:
+      id: field-time-s
+    centerElement: true
+- tapOn:
+    id: field-time-s
+- inputText: "30"
+- scrollUntilVisible:
+    element:
+      id: field-grind-setting
+    centerElement: true
+- tapOn:
+    id: field-grind-setting
+- inputText: "7"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: shot-form-log
+    centerElement: true
+- tapOn:
+    id: shot-form-log
+- scrollUntilVisible:
+    element:
+      text: "Roast date can't be after the brew date"
+    direction: UP
+- assertVisible:
+    id: shot-form
+- takeScreenshot: roast-date-refused

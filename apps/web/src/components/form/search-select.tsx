@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
@@ -173,6 +174,7 @@ export function SearchSelect({
             <Command shouldFilter={true}>
               <CommandInput
                 placeholder="Search..."
+                maxLength={NAME_MAX_LENGTH}
                 value={search}
                 onValueChange={handleSearchChange}
               />

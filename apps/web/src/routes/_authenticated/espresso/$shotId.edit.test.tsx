@@ -120,6 +120,18 @@ describe('EditEspressoShot form', () => {
     )
   })
 
+  it('stops the grind setting at 120 characters and notes at 2,000', () => {
+    const { Wrapper } = seeded()
+    render(<EditEspressoShot />, { wrapper: Wrapper })
+
+    expect(
+      screen.getByLabelText(/^Grind Setting/).getAttribute('maxlength'),
+    ).toBe('120')
+    expect(screen.getByLabelText(/^Notes/).getAttribute('maxlength')).toBe(
+      '2000',
+    )
+  })
+
   it('offers only Espresso-type brewing devices', () => {
     const { Wrapper } = seeded()
     render(<EditEspressoShot />, { wrapper: Wrapper })
@@ -144,6 +156,41 @@ describe('EditEspressoShot form', () => {
     expect(screen.getByDisplayValue('36')).toBeTruthy()
     expect(screen.getByText('May 1st, 2026')).toBeTruthy()
     expect(screen.queryByText('April 30th, 2026')).toBeNull()
+  })
+
+  it('names a saved roast date after the brew day at the field and sends nothing', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(trpcSuccess())
+    try {
+      const { Wrapper, queryClient, trpc } = seeded()
+      queryClient.setQueryData(
+        trpc.espressoShot.getById.queryKey(SHOT),
+        makeRecentShot({
+          id: SHOT,
+          coffeeId: COFFEE,
+          grinderId: GRINDER,
+          brewingDeviceId: ESP_DEVICE,
+          dose: '18',
+          yield: '36',
+          createdAt: new Date(2026, 5, 1, 18),
+          roastDate: '2026-06-02',
+        }),
+      )
+      render(<EditEspressoShot />, { wrapper: Wrapper })
+
+      fireEvent.change(screen.getByLabelText(/^Dose/), {
+        target: { value: '19' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(
+        await screen.findByText("Roast date can't be after the brew date"),
+      ).toBeTruthy()
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      fetchSpy.mockRestore()
+    }
   })
 
   it('submits an update carrying the shot id', async () => {

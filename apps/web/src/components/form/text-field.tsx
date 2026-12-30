@@ -7,6 +7,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { useFieldContext } from '@/hooks/form-context'
 import { FormLabel } from './form-label'
+import { OverCapCount } from './over-cap-count'
 import { useFieldError } from './use-field-error'
 import { useFieldRequired } from './use-field-required'
 
@@ -18,6 +19,7 @@ export function TextField({
   type = 'text',
   inputMode,
   step,
+  maxLength,
 }: {
   label: string
   showLabel?: boolean
@@ -26,6 +28,7 @@ export function TextField({
   type?: React.ComponentProps<'input'>['type']
   inputMode?: React.ComponentProps<'input'>['inputMode']
   step?: React.ComponentProps<'input'>['step']
+  maxLength?: number
 }) {
   const field = useFieldContext<string>()
   const required = useFieldRequired()
@@ -47,6 +50,7 @@ export function TextField({
           type={type}
           inputMode={inputMode}
           step={step}
+          maxLength={maxLength}
           placeholder={placeholder}
           value={field.state.value}
           onBlur={field.handleBlur}
@@ -57,8 +61,11 @@ export function TextField({
         />
         {description && <FieldDescription>{description}</FieldDescription>}
         {error.shown && (
-          <FieldError id={error.errorId}>{error.messages.join(', ')}</FieldError>
+          <FieldError id={error.errorId}>
+            {error.messages.join(', ')}
+          </FieldError>
         )}
+        <OverCapCount value={field.state.value} cap={maxLength} />
       </FieldContent>
     </Field>
   )

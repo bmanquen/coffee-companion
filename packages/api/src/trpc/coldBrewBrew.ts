@@ -18,6 +18,7 @@ import {
   onOwnCoffee,
   ownGear,
 } from '../lib/brew-ownership'
+import { refuseInvalidEdit } from '../lib/edit-checks'
 import { authedProcedure, createTRPCRouter } from './init'
 
 // Cold brew is methodless (ADR-0001), so there is no method relation here.
@@ -163,19 +164,30 @@ export const coldBrewBrewRouter = createTRPCRouter({
       const updated = await withStampedShelf(
         ctx.session.user.id,
         ctx.plan,
-        async (tx, shelf) =>
-          (await sealedNow(tx, coldBrewBrews, id, ctx.session.user.id, shelf))
-            ? null
-            : tx
-                .update(coldBrewBrews)
-                .set(data)
-                .where(
-                  and(
-                    eq(coldBrewBrews.id, id),
-                    eq(coldBrewBrews.userId, ctx.session.user.id),
-                  ),
-                )
-                .returning(),
+        async (tx, shelf) => {
+          if (
+            await sealedNow(tx, coldBrewBrews, id, ctx.session.user.id, shelf)
+          ) {
+            return null
+          }
+          refuseInvalidEdit(
+            data,
+            await tx.query.coldBrewBrews.findFirst({
+              where: { id, userId: ctx.session.user.id },
+              columns: { createdAt: true, roastDate: true, notes: true },
+            }),
+          )
+          return tx
+            .update(coldBrewBrews)
+            .set(data)
+            .where(
+              and(
+                eq(coldBrewBrews.id, id),
+                eq(coldBrewBrews.userId, ctx.session.user.id),
+              ),
+            )
+            .returning()
+        },
       )
       if (updated === null) {
         throw new TRPCError({

@@ -1,4 +1,8 @@
-import { isCalendarDate } from '@coffee-companion/api/lib/calendar-date'
+import {
+  calendarDateFromLocalDate,
+  isCalendarDate,
+} from '@coffee-companion/api/lib/calendar-date'
+import { ROAST_DATE_AFTER_BREW } from '@coffee-companion/api/lib/text-limits'
 import {
   SEALED_SHOT,
   formatBrewRatio,
@@ -107,6 +111,8 @@ export function parseMethodBrewDraft(
   if (!draft.grindSetting) errors.grindSetting = ENTER_A_GRIND_SETTING
   if (draft.roastDate && !isCalendarDate(draft.roastDate))
     errors.roastDate = USE_CALENDAR_DATE
+  else if (draft.roastDate > calendarDateFromLocalDate(new Date()))
+    errors.roastDate = ROAST_DATE_AFTER_BREW
 
   if (Object.keys(errors).length > 0) return { ok: false, errors }
   return {

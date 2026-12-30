@@ -379,3 +379,102 @@ describe('insertBrewingDeviceSchema', () => {
     ).toBe(false)
   })
 })
+
+describe('roast dates and text limits', () => {
+  const brew = {
+    coffeeId: uuid,
+    grinderId: uuid,
+    brewingDeviceId: uuid,
+    methodId: uuid,
+    dose: '18',
+    water: '300',
+    brewTime: 165,
+    waterTemp: 94,
+    grindSetting: '22',
+  }
+  const shot = {
+    coffeeId: uuid,
+    grinderId: uuid,
+    brewingDeviceId: uuid,
+    dose: '18',
+    yield: '36',
+    time: 30,
+    grindSetting: '12',
+  }
+  const daysFromNow = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+  const messages = (result: {
+    error?: { issues: Array<{ message: string }> }
+  }) => result.error?.issues.map((issue) => issue.message) ?? []
+
+  it('refuses a roast date after the day the brew is logged', () => {
+    const later = daysFromNow(2)
+    expect(
+      messages(
+        insertPouroverBrewSchema.safeParse({ ...brew, roastDate: later }),
+      ),
+    ).toEqual(["Roast date can't be after the brew date"])
+    expect(
+      messages(
+        insertEspressoShotSchema.safeParse({ ...shot, roastDate: later }),
+      ),
+    ).toEqual(["Roast date can't be after the brew date"])
+    expect(
+      insertPouroverBrewSchema.safeParse({
+        ...brew,
+        roastDate: daysFromNow(-1),
+      }).success,
+    ).toBe(true)
+  })
+
+  it('caps grind settings at 120 characters and notes at 2,000', () => {
+    expect(
+      insertPouroverBrewSchema.safeParse({
+        ...brew,
+        grindSetting: 'g'.repeat(120),
+        notes: 'n'.repeat(2000),
+      }).success,
+    ).toBe(true)
+    expect(
+      messages(
+        insertPouroverBrewSchema.safeParse({
+          ...brew,
+          grindSetting: 'g'.repeat(121),
+        }),
+      ),
+    ).toEqual(['Use 120 characters or fewer'])
+    expect(
+      messages(
+        insertEspressoShotSchema.safeParse({
+          ...shot,
+          notes: 'n'.repeat(2001),
+        }),
+      ),
+    ).toEqual(['Use 2,000 characters or fewer'])
+  })
+
+  it('caps coffee, grinder and device names and brands at 120 characters', () => {
+    const long = 'x'.repeat(121)
+    expect(
+      messages(
+        insertCoffeeSchema.safeParse({
+          name: long,
+          roasterId: uuid,
+          roastLevelId: uuid,
+        }),
+      ),
+    ).toEqual(['Use 120 characters or fewer'])
+    expect(
+      messages(insertGrinderSchema.safeParse({ name: long, brand: long })),
+    ).toEqual(['Use 120 characters or fewer', 'Use 120 characters or fewer'])
+    expect(
+      messages(
+        insertBrewingDeviceSchema.safeParse({
+          name: 'x'.repeat(120),
+          brand: long,
+          typeId: uuid,
+        }),
+      ),
+    ).toEqual(['Use 120 characters or fewer'])
+  })
+})

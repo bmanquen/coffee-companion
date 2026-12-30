@@ -14,6 +14,10 @@ import {
   Keyboard,
   StyleSheet,
 } from 'react-native'
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { TRPC_CONFLICT } from '../api-error'
 import { App } from '../App'
 import { QueryProvider } from '../query'
@@ -44,6 +48,7 @@ import {
   LABEL_DOSE,
   LABEL_GRIND,
   LABEL_GRINDER,
+  LABEL_NOTES,
   LABEL_ROAST_DATE,
   LABEL_TIME,
   LABEL_YIELD,
@@ -650,6 +655,19 @@ describe('log espresso shot', () => {
     expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
     expect(created).toHaveLength(0)
     expect(screen.getByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
+  })
+
+  it('caps the grind setting and notes at their saved lengths', async () => {
+    const { api } = fakeApi(catalog())
+    await renderApp(<App auth={signedIn} espresso={api} />)
+    await openForm()
+
+    expect(screen.getByLabelText(LABEL_GRIND).props.maxLength).toBe(
+      NAME_MAX_LENGTH,
+    )
+    expect(screen.getByLabelText(LABEL_NOTES).props.maxLength).toBe(
+      NOTES_MAX_LENGTH,
+    )
   })
 
   it('clears the roast date error when another coffee resets the date', async () => {

@@ -1,3 +1,7 @@
+import {
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '@coffee-companion/api/lib/text-limits'
 import { useRef } from 'react'
 import { insertPouroverBrewSchema } from '@coffee-companion/api/db/zod'
 import { POUR_OVER_DEVICE_TYPE } from '@coffee-companion/api/lib/pourover'
@@ -12,6 +16,7 @@ import { DeviceDialedInReference } from '@/components/brews/device-dialed-in-ref
 import { brewsLogLocation } from '@/components/brews/methods'
 import { MinutesSecondsInput } from '@/components/form/minutes-seconds-input'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
+import { roastDateNotAfter } from '@/components/form/roast-date'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -178,7 +183,7 @@ function NewPouroverBrew() {
             </>
           )}
         </form.AppField>
-        <form.AppField name="roastDate">
+        <form.AppField name="roastDate" validators={roastDateNotAfter()}>
           {(field) => <field.DatePicker label="Roast Date" />}
         </form.AppField>
         <form.AppField name="dose">
@@ -215,11 +220,20 @@ function NewPouroverBrew() {
           {(field) => <field.TextField label="Water Temp (°C)" type="number" />}
         </form.AppField>
         <form.AppField name="grindSetting">
-          {(field) => <field.TextField label="Grind Setting" />}
+          {(field) => (
+            <field.TextField
+              label="Grind Setting"
+              maxLength={NAME_MAX_LENGTH}
+            />
+          )}
         </form.AppField>
         <form.AppField name="notes">
           {(field) => (
-            <field.TextArea label="Notes" placeholder="Tasting notes..." />
+            <field.TextArea
+              label="Notes"
+              maxLength={NOTES_MAX_LENGTH}
+              placeholder="Tasting notes..."
+            />
           )}
         </form.AppField>
         <MutationErrorNotices

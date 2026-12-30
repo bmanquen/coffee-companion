@@ -1,4 +1,5 @@
 import { insertEspressoShotSchema } from '@coffee-companion/api/db/zod'
+import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
@@ -22,13 +23,16 @@ vi.mock('@/components/ui/command', () => ({
     value,
     onValueChange,
     placeholder,
+    maxLength,
   }: {
     value: string
     onValueChange: (value: string) => void
     placeholder?: string
+    maxLength?: number
   }) => (
     <input
       placeholder={placeholder}
+      maxLength={maxLength}
       value={value}
       onChange={(e) => onValueChange(e.target.value)}
     />
@@ -120,6 +124,18 @@ describe('SearchSelect', () => {
       fireEvent.click(screen.getByRole('button', { name: /Add/ }))
     })
     expect(onAddItem).toHaveBeenCalledWith('Heart')
+  })
+
+  it('stops a typed name at the saved length', async () => {
+    render(<Harness onAddItem={vi.fn()} />)
+    await act(async () => {
+      fireEvent.click(screen.getByText('Select Roaster'))
+    })
+
+    expect(screen.getByPlaceholderText('Search...')).toHaveProperty(
+      'maxLength',
+      NAME_MAX_LENGTH,
+    )
   })
 
   it('keeps the popover open and names a CONFLICT inside it', async () => {

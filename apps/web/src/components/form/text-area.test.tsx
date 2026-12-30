@@ -84,3 +84,26 @@ describe('TextArea', () => {
     expect(screen.getByLabelText('Notes')).toBeTruthy()
   })
 })
+
+function CappedHarness({ notes }: { notes: string }) {
+  const form = useAppForm({ defaultValues: { notes } })
+  return (
+    <form.AppField name="notes">
+      {(field) => <field.TextArea label="Notes" maxLength={2000} />}
+    </form.AppField>
+  )
+}
+
+describe('TextArea over its cap', () => {
+  it('says how long saved notes are against the cap', () => {
+    render(<CappedHarness notes={'a'.repeat(2135)} />)
+
+    expect(screen.getByText('2,135 of 2,000 characters')).toBeTruthy()
+  })
+
+  it('shows no count at the cap', () => {
+    render(<CappedHarness notes={'a'.repeat(2000)} />)
+
+    expect(screen.queryByText(/of 2,000 characters/)).toBeNull()
+  })
+})

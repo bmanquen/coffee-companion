@@ -1,4 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import {
+  NAME_MAX_LENGTH,
+  NAME_TOO_LONG,
+} from '@coffee-companion/api/lib/text-limits'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { ACCOUNT_EQUIPMENT_TEST_ID } from '../account/copy'
 import { TRY_AGAIN } from '../espresso/copy'
@@ -249,6 +253,11 @@ describe('Equipment', () => {
     )
     expect(await screen.findByText(GEAR.grinder.edit)).toBeTruthy()
     expect(screen.getByTestId(fieldTestId(LABEL_NAME)).props.value).toBe('Zero')
+    for (const label of [LABEL_NAME, LABEL_BRAND]) {
+      expect(screen.getByTestId(fieldTestId(label)).props.maxLength).toBe(
+        NAME_MAX_LENGTH,
+      )
+    }
     expect(screen.queryByTestId(selectTriggerTestId(LABEL_TYPE))).toBeNull()
     await type(LABEL_NAME, 'Zero (Black)')
     await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
@@ -260,6 +269,32 @@ describe('Equipment', () => {
       name: 'Zero (Black)',
       brand: 'Niche',
     })
+  })
+
+  it('asks to shorten a saved name and brand over the limit before saving an edit', async () => {
+    const api = fakeApi({
+      list: jest.fn(() =>
+        Promise.resolve({
+          ...EQUIPMENT,
+          grinders: [
+            {
+              id: 'grinder-niche',
+              name: 'Z'.repeat(121),
+              brand: 'N'.repeat(121),
+            },
+          ],
+        }),
+      ),
+    })
+    await openEquipment(api)
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+    )
+    expect(await screen.findByText(GEAR.grinder.edit)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    expect(screen.getAllByText(NAME_TOO_LONG)).toHaveLength(2)
+    expect(api.save).not.toHaveBeenCalled()
   })
 
   it("shows the server's refusal and keeps the form", async () => {

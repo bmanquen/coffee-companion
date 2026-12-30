@@ -267,3 +267,6 @@ export function seedUsers(
     await db.$client.end()
   })
 }
+
+export const calendarDaysAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
