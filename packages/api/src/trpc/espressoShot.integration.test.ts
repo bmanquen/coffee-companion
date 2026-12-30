@@ -1,4 +1,12 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { brewDayWindow } from '../lib/calendar-date'
@@ -358,6 +366,13 @@ describe('espressoShot.getById', () => {
 })
 
 describe('espressoShot.create brew day', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   const shot = () => ({
     coffeeId: coffeeAId,
     grinderId,

@@ -1,4 +1,12 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
 import { brewingDeviceTypes, pouroverBrews } from '../db/schema'
@@ -103,6 +111,13 @@ const baseBrew = () => ({
 })
 
 describe('pouroverBrew.create', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('creates a brew on a pour over device', async () => {
     const brew = await asA.pouroverBrew.create(baseBrew())
     expect(brew.userId).toBe(USER_A)
@@ -216,6 +231,13 @@ describe('pouroverBrew.getById', () => {
 })
 
 describe('pouroverBrew.update', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('refuses an edit that leaves saved notes over the limit in place', async () => {
     const { id } = await asA.pouroverBrew.create(baseBrew())
     await db

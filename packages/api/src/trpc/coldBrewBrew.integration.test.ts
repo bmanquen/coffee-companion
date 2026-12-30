@@ -1,4 +1,12 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
 import { brewDayWindow } from '../lib/calendar-date'
@@ -103,6 +111,13 @@ const baseBrew = () => ({
 })
 
 describe('coldBrewBrew.create', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('stores the brew day the app sends and refuses a roast date after it', async () => {
     const { earliest, latest } = brewDayWindow(new Date())
     const brew = await asA.coldBrewBrew.create({

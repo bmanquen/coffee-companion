@@ -381,13 +381,15 @@ function throwIfKeyDeleted<T>(value: T | null | undefined): asserts value is T {
   })
 }
 
+const createShotInput = insertEspressoShotSchema.extend({
+  idempotencyKey: uuidInput(),
+  ...brewDayInput,
+})
+
 async function insertShotWithKey(
   userId: string,
   plan: PlanId,
-  input: z.infer<typeof insertEspressoShotSchema> & {
-    idempotencyKey: string
-    brewedOn?: string
-  },
+  input: z.infer<typeof createShotInput>,
 ) {
   const { idempotencyKey, ...sent } = input
   const shot = { ...sent, brewedOn: brewDayFor(sent, new Date()) }
@@ -576,12 +578,7 @@ export const espressoShotRouter = createTRPCRouter({
   ),
 
   create: authedProcedure
-    .input(
-      insertEspressoShotSchema.extend({
-        idempotencyKey: uuidInput(),
-        ...brewDayInput,
-      }),
-    )
+    .input(createShotInput)
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id
       let keyRow = await loadIdempotencyKey(userId, input.idempotencyKey)

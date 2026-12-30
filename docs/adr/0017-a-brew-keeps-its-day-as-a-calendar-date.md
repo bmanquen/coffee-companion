@@ -17,7 +17,10 @@ the days it could be somewhere on Earth right now, UTC−12 to UTC+14. A
 request without one, from an older build, gets the later of the server's UTC
 day and the Roast Date, so it never stores a Roast Date after its own day.
 Brews logged before this got the same rule from `created_at`, raising the
-UTC day to the Roast Date only when UTC+14 still allowed it.
+UTC day to the Roast Date only when UTC+14 still allowed it. An old Brew logged
+late in the evening west of UTC gets the next day, so its Days Off Roast
+reads one day higher than before and an edit allows a Roast Date one day
+later. No zone was stored, so the local day can't be recovered.
 
 We keep no time zone on a Brew. Only the day matters to these rules, and a
 zone name is one more value to keep right.
