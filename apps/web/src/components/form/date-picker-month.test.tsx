@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { format } from 'date-fns'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppForm } from '@/hooks/form'
 import type { ReactNode } from 'react'
 
@@ -103,6 +103,8 @@ async function openPicker() {
 }
 
 describe('DatePicker month', () => {
+  afterEach(() => vi.useRealTimers())
+
   it('offers no day after the latest date', async () => {
     const today = new Date()
     const latest = new Date(today.getFullYear(), today.getMonth(), 10)
@@ -186,10 +188,11 @@ describe('DatePicker month', () => {
   })
 
   it('keeps an open calendar clickable when the form re-renders', async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 5, 12), toFake: ['Date'] })
     const today = new Date()
     const { rerender } = render(<Harness />)
     await openPicker()
-    const day = screen.getByRole('button', { name: SELECTED_DAY_NAME })
+    const day = dayButton(today)
 
     // An async prefill landing while the calendar is open re-renders it.
     rerender(<Harness />)
@@ -198,7 +201,7 @@ describe('DatePicker month', () => {
     })
 
     expect(screen.getByTestId('stored-roast-date').textContent).toBe(
-      `"${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${SELECTED_DAY}"`,
+      '"2027-01-05"',
     )
   })
 })

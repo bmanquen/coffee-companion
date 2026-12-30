@@ -120,7 +120,11 @@ export function Field({
         secureTextEntry={secureTextEntry}
         autoComplete={autoComplete}
         autoCapitalize={autoCapitalize}
-        maxLength={maxLength}
+        maxLength={
+          maxLength === undefined
+            ? undefined
+            : Math.max(maxLength, value.length)
+        }
         placeholderTextColor={colors.mutedForeground}
         style={[
           styles.input,

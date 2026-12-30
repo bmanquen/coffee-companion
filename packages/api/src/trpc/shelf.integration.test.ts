@@ -351,22 +351,25 @@ describe('a Sealed shot', () => {
       .set({ notes: 'x'.repeat(2001) })
       .where(eq(espressoShots.id, id))
 
-    await expect(
-      asUser.espressoShot.update({
-        id,
-        coffeeId: coffees[1].id,
-        grinderId,
-        brewingDeviceId: deviceId,
-        dose: '18',
-        yield: '36',
-        time: 30,
-        grindSetting: '1.5',
-      }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await db
-      .update(espressoShots)
-      .set({ notes: null })
-      .where(eq(espressoShots.id, id))
+    try {
+      await expect(
+        asUser.espressoShot.update({
+          id,
+          coffeeId: coffees[1].id,
+          grinderId,
+          brewingDeviceId: deviceId,
+          dose: '18',
+          yield: '36',
+          time: 30,
+          grindSetting: '1.5',
+        }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    } finally {
+      await db
+        .update(espressoShots)
+        .set({ notes: null })
+        .where(eq(espressoShots.id, id))
+    }
   })
 })
 

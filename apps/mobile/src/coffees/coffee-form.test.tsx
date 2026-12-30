@@ -308,7 +308,11 @@ describe('Add and edit a Coffee', () => {
       screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI.id}`),
     )
     await fireEvent.press(await screen.findByTestId(EDIT_COFFEE_TEST_ID))
-    await screen.findByTestId(fieldTestId(LABEL_NAME))
+    const name = await screen.findByTestId(fieldTestId(LABEL_NAME))
+    expect(name.props.maxLength).toBe(121)
+    expect(screen.getByTestId(fieldTestId(LABEL_NOTES)).props.maxLength).toBe(
+      2001,
+    )
     await fireEvent.press(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID))
 
     expect(screen.getByText(NAME_TOO_LONG)).toBeTruthy()
