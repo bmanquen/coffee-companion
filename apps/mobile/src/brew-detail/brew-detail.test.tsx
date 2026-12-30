@@ -480,6 +480,39 @@ describe('Brew detail', () => {
     }
   })
 
+  it('drops a brew that is gone from the list it was opened from', async () => {
+    let shots = [SHOT]
+    const listShots = jest.fn(() =>
+      Promise.resolve({ items: shots, total: shots.length, nextCursor: null }),
+    )
+    const brews: BrewDetailApi = {
+      get: () =>
+        Promise.reject(
+          Object.assign(new Error('Brew not found'), {
+            data: { code: 'NOT_FOUND' },
+          }),
+        ),
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={{ ...espressoApi, listShots }}
+        pourOver={pourOverApi}
+        brews={brews}
+      />,
+    )
+    const row = `${OPEN_BREW_TEST_ID_PREFIX}${SHOT.id}`
+    await screen.findByTestId(row)
+    shots = []
+    await fireEvent.press(screen.getByTestId(row))
+
+    await screen.findByText(BREW_NOT_FOUND)
+    await fireEvent.press(screen.getByTestId(BREW_DETAIL_BACK_TEST_ID))
+
+    await waitFor(() => expect(screen.queryByTestId(row)).toBeNull())
+  })
+
   it('goes back to the list from the back button and from Android Back', async () => {
     const addListener = jest.spyOn(BackHandler, 'addEventListener')
     try {

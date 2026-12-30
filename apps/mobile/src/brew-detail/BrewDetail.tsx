@@ -7,7 +7,7 @@ import {
   formatBrewRatio,
   formatBrewSeconds,
 } from '@coffee-companion/brew-display'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import {
   ActivityIndicator,
@@ -18,9 +18,12 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import { apiErrorMessage, isNotFound } from '../api-error'
+import { BREW_COFFEE_IDS_QUERY_KEY } from '../brew-filters/copy'
+import { COFFEE_BREWS_QUERY_KEY } from '../coffees/CoffeeList'
 import { SEALED_BREW } from '../coffees/copy'
 import { DialedInToggle } from '../dialed-in/DialedInToggle'
 import { BACK, TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
+import { ESPRESSO_SHOTS_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
@@ -157,14 +160,25 @@ export function BrewDetail({
   onBack: () => void
   active?: boolean
 }) {
+  const queryClient = useQueryClient()
   const brew = useQuery({
     queryKey: [BREW_DETAIL_QUERY_KEY, userId, method, id],
     queryFn: async ({ signal }) => {
       try {
         return await api.get(method, id, signal)
       } catch (error) {
-        if (isNotFound(error)) return null
-        throw error
+        if (!isNotFound(error)) throw error
+        const list =
+          METHOD_BREW_KINDS.find((kind) => kind.id === method)?.queryKey ??
+          ESPRESSO_SHOTS_QUERY_KEY
+        for (const key of [
+          list,
+          COFFEE_BREWS_QUERY_KEY,
+          BREW_COFFEE_IDS_QUERY_KEY,
+        ]) {
+          void queryClient.invalidateQueries({ queryKey: [key, userId] })
+        }
+        return null
       }
     },
     staleTime: 0,
