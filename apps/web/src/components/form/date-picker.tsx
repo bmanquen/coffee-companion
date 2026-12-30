@@ -89,6 +89,11 @@ export function DatePicker({
             />
           </PopoverContent>
         </Popover>
+        {error.shown && (
+          <FieldError id={error.errorId}>
+            {error.messages.join(', ')}
+          </FieldError>
+        )}
         {/* The calendar cannot unselect a day, so an optional date that was
             filled in (by hand or by prefill) needs its own way back to blank. */}
         {!required && field.state.value ? (
@@ -96,7 +101,7 @@ export function DatePicker({
             type="button"
             variant="ghost"
             size="sm"
-            className="self-start"
+            className="-ml-3 self-start text-muted-foreground"
             aria-label={`Clear ${label}`}
             onClick={() => {
               field.handleChange(null)
@@ -107,11 +112,6 @@ export function DatePicker({
             Clear
           </Button>
         ) : null}
-        {error.shown && (
-          <FieldError id={error.errorId}>
-            {error.messages.join(', ')}
-          </FieldError>
-        )}
       </FieldContent>
     </Field>
   )
