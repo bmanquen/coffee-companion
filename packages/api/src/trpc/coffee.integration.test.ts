@@ -389,12 +389,11 @@ describe('coffee.update', () => {
       .update(coffees)
       .set({ notes: 'x'.repeat(2001) })
       .where(eq(coffees.id, created.id))
-    const edit = {
-      id: created.id,
-      name: created.name,
-      roasterId: created.roasterId!,
-      roastLevelId: created.roastLevelId!,
+    const { roasterId, roastLevelId } = created
+    if (!roasterId || !roastLevelId) {
+      throw new Error('coffee has no roaster or roast level')
     }
+    const edit = { id: created.id, name: created.name, roasterId, roastLevelId }
 
     await expect(asA.coffee.update(edit)).rejects.toThrow(
       'Use 2,000 characters or fewer',

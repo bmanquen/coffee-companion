@@ -24,8 +24,8 @@ type DatePickerProps = {
   latest?: Date
 }
 
-function monthToOpenOn(selected: Date | undefined): Date {
-  return selected ?? new Date()
+function monthToOpenOn(selected: Date | undefined, latest: Date): Date {
+  return selected ?? latest
 }
 
 export function DatePicker({
@@ -40,7 +40,9 @@ export function DatePicker({
   const selected = field.state.value
     ? localDateFromCalendarDate(field.state.value)
     : undefined
-  const [visibleMonth, setVisibleMonth] = useState(() => monthToOpenOn(selected))
+  const [visibleMonth, setVisibleMonth] = useState(() =>
+    monthToOpenOn(selected, latest),
+  )
 
   return (
     <Field data-invalid={error.shown || undefined}>
@@ -55,7 +57,7 @@ export function DatePicker({
         <Popover
           open={open}
           onOpenChange={(next) => {
-            if (next) setVisibleMonth(monthToOpenOn(selected))
+            if (next) setVisibleMonth(monthToOpenOn(selected, latest))
             setOpen(next)
           }}
         >

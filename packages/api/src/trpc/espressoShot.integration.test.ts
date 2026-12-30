@@ -12,6 +12,7 @@ import {
 import { ESPRESSO_DEVICE_TYPE, encodeEspressoShotCursor } from '../lib/espresso'
 import {
   UNKNOWN_UUID,
+  calendarDaysAgo,
   callerFor,
   createCoffeeFor,
   grantPlan,
@@ -371,8 +372,6 @@ describe('espressoShot.update', () => {
       .update(espressoShots)
       .set({ createdAt: daysAgo(10) })
       .where(eq(espressoShots.id, created.id))
-    const calendarDaysAgo = (days: number) =>
-      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
     const edit = (roastDate: string) =>
       asA.espressoShot.update({
         id: created.id,
@@ -389,9 +388,8 @@ describe('espressoShot.update', () => {
     await expect(edit(calendarDaysAgo(5))).rejects.toThrow(
       "Roast date can't be after the brew date",
     )
-    expect((await edit(calendarDaysAgo(11))).roastDate).toBe(
-      calendarDaysAgo(11),
-    )
+    const beforeBrew = calendarDaysAgo(11)
+    expect((await edit(beforeBrew)).roastDate).toBe(beforeBrew)
   })
 
   it('refuses an edit that leaves saved notes over the limit in place', async () => {

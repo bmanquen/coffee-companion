@@ -622,11 +622,6 @@ export const espressoShotRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const { id, ...data } = input
       await assertOwnEspressoGear(data, ctx.session.user.id)
-      const brewed = await db.query.espressoShots.findFirst({
-        where: { id, userId: ctx.session.user.id },
-        columns: { createdAt: true, roastDate: true, notes: true },
-      })
-      refuseInvalidEdit(data, brewed)
 
       // Every edit stamps, not only a move, so a stale read of the Brew's
       // Coffee cannot skip the stamp (ADR-0004). A Sealed Brew reaches the
@@ -637,19 +632,30 @@ export const espressoShotRouter = createTRPCRouter({
       const updated = await withStampedShelf(
         ctx.session.user.id,
         ctx.plan,
-        async (tx, shelf) =>
-          (await sealedNow(tx, espressoShots, id, ctx.session.user.id, shelf))
-            ? null
-            : tx
-                .update(espressoShots)
-                .set(data)
-                .where(
-                  and(
-                    eq(espressoShots.id, id),
-                    eq(espressoShots.userId, ctx.session.user.id),
-                  ),
-                )
-                .returning(),
+        async (tx, shelf) => {
+          if (
+            await sealedNow(tx, espressoShots, id, ctx.session.user.id, shelf)
+          ) {
+            return null
+          }
+          refuseInvalidEdit(
+            data,
+            await tx.query.espressoShots.findFirst({
+              where: { id, userId: ctx.session.user.id },
+              columns: { createdAt: true, roastDate: true, notes: true },
+            }),
+          )
+          return tx
+            .update(espressoShots)
+            .set(data)
+            .where(
+              and(
+                eq(espressoShots.id, id),
+                eq(espressoShots.userId, ctx.session.user.id),
+              ),
+            )
+            .returning()
+        },
       )
       if (updated === null) {
         throw new TRPCError({

@@ -114,6 +114,15 @@ describe('DatePicker month', () => {
     expect(dayButton(dayAfter)).toHaveProperty('disabled', true)
   })
 
+  it('opens on the month of the latest date when none is picked', async () => {
+    const today = new Date()
+    const latest = new Date(today.getFullYear(), today.getMonth() - 3, 10)
+    render(<Harness latest={latest} />)
+    await openPicker()
+
+    expect(dayButton(latest)).toHaveProperty('disabled', false)
+  })
+
   it('offers no day after today by default', async () => {
     const today = new Date()
     const tomorrow = new Date(

@@ -6,6 +6,7 @@ import { brewingDeviceTypes, pouroverBrews } from '../db/schema'
 import { POUR_OVER_DEVICE_TYPE } from '../lib/pourover'
 import {
   UNKNOWN_UUID,
+  calendarDaysAgo,
   callerFor,
   createCoffeeFor,
   seedUsers,
@@ -186,8 +187,6 @@ describe('pouroverBrew.update', () => {
 
   it('refuses an edit that leaves a roast date after the brew day in place', async () => {
     const { id } = await asA.pouroverBrew.create(baseBrew())
-    const calendarDaysAgo = (days: number) =>
-      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
     await db
       .update(pouroverBrews)
       .set({ createdAt: daysAgo(10), roastDate: calendarDaysAgo(5) })
@@ -208,17 +207,14 @@ describe('pouroverBrew.update', () => {
       .update(pouroverBrews)
       .set({ createdAt: daysAgo(10) })
       .where(eq(pouroverBrews.id, created.id))
-    const calendarDaysAgo = (days: number) =>
-      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
     const edit = (roastDate: string) =>
       asA.pouroverBrew.update({ ...baseBrew(), id: created.id, roastDate })
 
     await expect(edit(calendarDaysAgo(5))).rejects.toThrow(
       "Roast date can't be after the brew date",
     )
-    expect((await edit(calendarDaysAgo(11))).roastDate).toBe(
-      calendarDaysAgo(11),
-    )
+    const beforeBrew = calendarDaysAgo(11)
+    expect((await edit(beforeBrew)).roastDate).toBe(beforeBrew)
   })
 
   it('updates fields on the user’s brew', async () => {

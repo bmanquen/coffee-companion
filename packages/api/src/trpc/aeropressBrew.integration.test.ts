@@ -6,6 +6,7 @@ import { aeropressBrews, brewingDeviceTypes } from '../db/schema'
 import { AEROPRESS_DEVICE_TYPE } from '../lib/aeropress'
 import {
   UNKNOWN_UUID,
+  calendarDaysAgo,
   callerFor,
   createCoffeeFor,
   seedUsers,
@@ -180,8 +181,6 @@ describe('aeropressBrew.update', () => {
 
   it('refuses an edit that leaves a roast date after the brew day in place', async () => {
     const { id } = await asA.aeropressBrew.create(baseBrew())
-    const calendarDaysAgo = (days: number) =>
-      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
     const afterBrew = calendarDaysAgo(5)
     await db
       .update(aeropressBrews)
