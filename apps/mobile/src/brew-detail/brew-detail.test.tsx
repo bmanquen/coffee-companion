@@ -425,6 +425,46 @@ describe('Brew detail', () => {
     }
   })
 
+  it('stops showing a brew that is gone when it refreshes', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    })
+    let gone = false
+    const api: BrewDetailApi = {
+      get: () =>
+        gone
+          ? Promise.reject(
+              Object.assign(new Error('Brew not found'), {
+                data: { code: 'NOT_FOUND' },
+              }),
+            )
+          : Promise.resolve(POUR_OVER_DETAIL),
+    }
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <BrewDetail
+            api={api}
+            dialedIn={idleDialedInApi}
+            userId="user-ada"
+            method="pourover"
+            id={POUR_OVER_DETAIL.id}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>,
+      )
+      await screen.findByLabelText(/^Grinder: /)
+      gone = true
+      await act(() => client.invalidateQueries())
+
+      await screen.findByText('Brew not found')
+      expect(screen.queryByLabelText(/^Grinder: /)).toBeNull()
+      expect(screen.queryByText(POUR_OVER_DETAIL.coffeeName)).toBeNull()
+    } finally {
+      client.clear()
+    }
+  })
+
   it('goes back to the list from the back button and from Android Back', async () => {
     const addListener = jest.spyOn(BackHandler, 'addEventListener')
     try {

@@ -17,7 +17,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
-import { apiErrorMessage } from '../api-error'
+import { apiErrorMessage, isNotFound } from '../api-error'
 import { SEALED_BREW } from '../coffees/copy'
 import { DialedInToggle } from '../dialed-in/DialedInToggle'
 import { BACK, TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
@@ -202,7 +202,7 @@ export function BrewDetail({
           />
         </View>
       ) : null}
-      {brew.data ? (
+      {brew.data && !isNotFound(brew.error) ? (
         <Loaded brew={brew.data} dialedIn={dialedIn} userId={userId} />
       ) : brew.isError ? null : (
         <View accessibilityLabel={LOADING_BREW}>

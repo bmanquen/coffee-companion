@@ -68,6 +68,10 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   return error.message
 }
 
+export function isNotFound(error: unknown): boolean {
+  return trpcCodeOf(error) === TRPC_NOT_FOUND
+}
+
 // The API answers a refusal with a tRPC code before it saves anything; a lost
 // response, or a server error, may have come after the save committed.
 export function mayHaveCommitted(error: unknown): boolean {
