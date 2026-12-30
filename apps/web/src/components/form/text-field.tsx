@@ -7,6 +7,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { useFieldContext } from '@/hooks/form-context'
 import { FormLabel } from './form-label'
+import { OverCapCount } from './over-cap-count'
 import { useFieldError } from './use-field-error'
 import { useFieldRequired } from './use-field-required'
 
@@ -64,6 +65,7 @@ export function TextField({
             {error.messages.join(', ')}
           </FieldError>
         )}
+        <OverCapCount value={field.state.value} cap={maxLength} />
       </FieldContent>
     </Field>
   )

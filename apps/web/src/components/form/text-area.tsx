@@ -2,6 +2,7 @@ import { useFieldContext } from '@/hooks/form-context'
 import { Field, FieldContent, FieldDescription, FieldError } from '../ui/field'
 import { Textarea } from '../ui/textarea'
 import { FormLabel } from './form-label'
+import { OverCapCount } from './over-cap-count'
 import { useFieldError } from './use-field-error'
 import { useFieldRequired } from './use-field-required'
 
@@ -53,6 +54,7 @@ export function TextArea({
             {error.messages.join(', ')}
           </FieldError>
         )}
+        <OverCapCount value={field.state.value} cap={maxLength} />
       </FieldContent>
     </Field>
   )

@@ -230,3 +230,26 @@ describe('TextField', () => {
     expect(screen.queryByText('*')).toBeNull()
   })
 })
+
+function CappedHarness({ name }: { name: string }) {
+  const form = useAppForm({ defaultValues: { name } })
+  return (
+    <form.AppField name="name">
+      {(field) => <field.TextField label="Name" maxLength={120} />}
+    </form.AppField>
+  )
+}
+
+describe('TextField over its cap', () => {
+  it('says how long a saved name is against the cap', () => {
+    render(<CappedHarness name={'a'.repeat(122)} />)
+
+    expect(screen.getByText('122 of 120 characters')).toBeTruthy()
+  })
+
+  it('shows no count at the cap', () => {
+    render(<CappedHarness name={'a'.repeat(120)} />)
+
+    expect(screen.queryByText(/of 120 characters/)).toBeNull()
+  })
+})
