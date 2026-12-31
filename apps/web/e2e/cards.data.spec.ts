@@ -492,7 +492,10 @@ for (const { width, textSize } of [
           document.documentElement.scrollWidth -
           document.documentElement.clientWidth,
         card: el.scrollWidth - el.clientWidth,
-        title: title.scrollWidth - title.clientWidth,
+        title: Math.max(
+          title.scrollWidth - title.clientWidth,
+          title.scrollHeight - title.clientHeight,
+        ),
         right: titleBox.right - cardBox.right,
         lines: titleBox.height / parseFloat(getComputedStyle(title).lineHeight),
       }
@@ -501,7 +504,7 @@ for (const { width, textSize } of [
     if (!layout) return
     expect(layout.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
     expect(layout.card, 'card scrolls sideways').toBeLessThanOrEqual(0)
-    expect(layout.title, 'title overflows').toBeLessThanOrEqual(1)
+    expect(layout.title, 'title clipped').toBeLessThanOrEqual(1)
     expect(layout.right, 'title past the card edge').toBeLessThanOrEqual(0)
     expect(layout.lines).toBeGreaterThan(1.5)
   })
