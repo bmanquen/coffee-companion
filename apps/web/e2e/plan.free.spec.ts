@@ -5,6 +5,10 @@ import {
   OFF_SHELF_DIALED_IN_COFFEE,
   ON_SHELF_COFFEE,
 } from '@coffee-companion/api/db/e2e-library'
+import {
+  clearFreeBrewingDevices,
+  fillFreeBrewingDevices,
+} from '@coffee-companion/api/db/seed-e2e'
 import { expect, test } from '@playwright/test'
 import { clickUntil, expandRow, pickOption, rowFor } from './helpers'
 import type { Page } from '@playwright/test'
@@ -213,54 +217,62 @@ test('at normal text on a 390px phone, the grinder limit sits beside its heading
   expect(sentenceBox.y).toBeLessThan(buttonBox.y + buttonBox.height)
 })
 
-for (const { width, textSize } of [
-  { width: 320, textSize: '200%' },
-  { width: 560, textSize: '200%' },
-  { width: 520, textSize: '175%' },
-  { width: 430, textSize: '150%' },
-  { width: 350, textSize: '125%' },
-]) {
-  for (const { gear, heading: name, tab } of [
-    { gear: 'grinder', heading: 'Grinders', tab: null },
-    {
-      gear: 'brewing device',
-      heading: 'Brewing Devices',
-      tab: 'Brewing Devices',
-    },
-  ]) {
-    test(`at ${textSize} text on a ${width}px phone, the ${gear} limit stays inside its panel`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 844 })
-      await page.goto('/equipment')
-      const heading = page.getByRole('heading', { name })
-      if (tab) {
-        await clickUntil(page.getByRole('tab', { name: tab }), heading)
-      }
-      const panel = page.locator('[data-slot="card"]').filter({ has: heading })
-      const seePlans = panel.getByRole('button', { name: 'See plans' })
-      await expect(seePlans).toBeVisible()
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size
-      }, textSize)
+test.describe('gear limits at large text', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.beforeAll(fillFreeBrewingDevices)
+  test.afterAll(clearFreeBrewingDevices)
 
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      )
-      expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
-      const contentRight = await panel.evaluate((el) => {
-        const box = el.getBoundingClientRect()
-        return box.right - parseFloat(getComputedStyle(el).paddingRight)
+  for (const { width, textSize } of [
+    { width: 320, textSize: '200%' },
+    { width: 560, textSize: '200%' },
+    { width: 520, textSize: '175%' },
+    { width: 430, textSize: '150%' },
+    { width: 350, textSize: '125%' },
+  ]) {
+    for (const { gear, heading: name, tab } of [
+      { gear: 'grinder', heading: 'Grinders', tab: null },
+      {
+        gear: 'brewing device',
+        heading: 'Brewing Devices',
+        tab: 'Brewing Devices',
+      },
+    ]) {
+      test(`at ${textSize} text on a ${width}px phone, the ${gear} limit stays inside its panel`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 844 })
+        await page.goto('/equipment')
+        const heading = page.getByRole('heading', { name })
+        if (tab) {
+          await clickUntil(page.getByRole('tab', { name: tab }), heading)
+        }
+        const panel = page
+          .locator('[data-slot="card"]')
+          .filter({ has: heading })
+        const seePlans = panel.getByRole('button', { name: 'See plans' })
+        await expect(seePlans).toBeVisible()
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = size
+        }, textSize)
+
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        )
+        expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+        const contentRight = await panel.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          return box.right - parseFloat(getComputedStyle(el).paddingRight)
+        })
+        const box = await seePlans.boundingBox()
+        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
+          contentRight + 1,
+        )
       })
-      const box = await seePlans.boundingBox()
-      expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
-        contentRight + 1,
-      )
-    })
+    }
   }
-}
+})
 
 test('at normal text on a 390px phone, the method menu keeps last-brewed beside each method and the Shelf count beside its slots', async ({
   page,

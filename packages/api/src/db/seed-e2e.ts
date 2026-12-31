@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { AEROPRESS_DEVICE_TYPE } from '../lib/aeropress'
 import { E2E_USER_DELETE, E2E_USER_FREE, E2E_USER_WITH_DATA } from '../lib/e2e-auth'
 import {
@@ -328,16 +328,33 @@ async function seedFreeUser() {
     })
     .returning()
 
+  await seedLibrary(E2E_USER_FREE, grinder.id, device.id)
+}
+
+const FREE_EXTRA_DEVICES = ['Bambino Plus', 'Gaggia Classic']
+
+export async function clearFreeBrewingDevices() {
+  await db
+    .delete(brewingDevices)
+    .where(
+      and(
+        eq(brewingDevices.userId, E2E_USER_FREE),
+        inArray(brewingDevices.name, FREE_EXTRA_DEVICES),
+      ),
+    )
+}
+
+export async function fillFreeBrewingDevices() {
+  await clearFreeBrewingDevices()
+  const typeId = await deviceTypeId('Espresso')
   await db.insert(brewingDevices).values(
-    ['Bambino Plus', 'Gaggia Classic'].map((name) => ({
+    FREE_EXTRA_DEVICES.map((name) => ({
       userId: E2E_USER_FREE,
       name,
       brand: 'Espresso',
       typeId,
     })),
   )
-
-  await seedLibrary(E2E_USER_FREE, grinder.id, device.id)
 }
 
 export async function resetE2eDeleteUser() {

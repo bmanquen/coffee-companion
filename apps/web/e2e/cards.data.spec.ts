@@ -172,6 +172,10 @@ test.describe('phone layout at large text', () => {
         expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
           width,
         )
+        const clippedLabel = await button.evaluate(
+          (el) => el.scrollHeight - el.clientHeight,
+        )
+        expect(clippedLabel, 'button label cut off').toBeLessThanOrEqual(1)
 
         if (empty) return
         const titleEms = await page
