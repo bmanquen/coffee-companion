@@ -238,6 +238,12 @@ test.describe('dashboard brew cards', () => {
     }, 'Bloom')
     await page.mouse.move(drag.x - 20, drag.y)
     await page.mouse.down()
+    expect(
+      await card.evaluate(
+        (cardEl, point) => document.elementFromPoint(point.x, point.y) === cardEl,
+        { x: drag.x, y: drag.bottom - 6 },
+      ),
+    ).toBe(true)
     await page.mouse.move(drag.x, drag.bottom - 6)
     await page.mouse.up()
     const selected = await page.evaluate(() => window.getSelection()?.toString() ?? '')
@@ -270,6 +276,29 @@ test.describe('dashboard brew cards', () => {
     const value = await row.locator('dd').boundingBox()
     expect(Math.abs((value?.y ?? Infinity) - (label?.y ?? 0))).toBeLessThan(4)
     expect(value?.x ?? 0).toBeGreaterThan((label?.x ?? Infinity) + 20)
+
+    const shortNote = await card.evaluate((cardEl) => {
+      const box = cardEl.getBoundingClientRect()
+      const style = getComputedStyle(cardEl)
+      const notesRow = [...cardEl.querySelectorAll('dl > div')].find(
+        (el) => el.querySelector('dt')?.textContent === 'Notes',
+      )
+      const paragraph = notesRow?.querySelector('dd p')
+      if (paragraph) paragraph.textContent = 'Short'
+      const notesLabel = notesRow?.querySelector('dt')?.getBoundingClientRect()
+      const notesValue = notesRow?.querySelector('dd')?.getBoundingClientRect()
+      return {
+        contentLeft: box.left + parseFloat(style.paddingLeft),
+        contentRight: box.right - parseFloat(style.paddingRight),
+        labelBottom: notesLabel?.bottom ?? Infinity,
+        valueTop: notesValue?.top ?? 0,
+        valueLeft: notesValue?.left ?? Infinity,
+        valueRight: notesValue?.right ?? 0,
+      }
+    })
+    expect(shortNote.valueTop).toBeGreaterThanOrEqual(shortNote.labelBottom - 1)
+    expect(Math.abs(shortNote.valueLeft - shortNote.contentLeft)).toBeLessThan(2)
+    expect(Math.abs(shortNote.valueRight - shortNote.contentRight)).toBeLessThan(2)
   })
 
   test('desktop: a table row expands into a detail sub-row', async ({ page }) => {
