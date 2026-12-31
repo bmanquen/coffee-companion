@@ -143,6 +143,15 @@ for (const path of ['/brews', '/dashboard?method=espresso']) {
     expect(await title.innerText()).toBe('Guatemala Huehuetenango')
     await expect(card.getByText('Sey', { exact: true })).toBeVisible()
 
+    await waitForHydration(card)
+    await card.click()
+    await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(await title.innerText()).toBe('Guatemala Huehuetenango')
+    await expect(card.getByText('Sey', { exact: true })).toBeVisible()
+
     await page.setViewportSize(desktop)
     const cell = page
       .getByRole('row')
