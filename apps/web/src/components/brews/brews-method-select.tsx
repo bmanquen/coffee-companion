@@ -63,7 +63,7 @@ export function BrewsMethodSelect({
   }
 
   return (
-    <div className="flex w-full flex-col gap-2 sm:w-72">
+    <div className="flex grow basis-28 flex-col gap-2 sm:w-72 sm:flex-initial">
       <Label id={labelId} htmlFor={triggerId} className="sr-only">
         Brewing method
       </Label>

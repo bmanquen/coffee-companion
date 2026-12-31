@@ -19,7 +19,7 @@ import { DeleteWithBrewsDialog } from '@/components/delete-with-brews-dialog'
 import { EquipmentAddAction } from '@/components/equipment-add-action'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { PageCard } from '@/components/page-card'
 import { Input } from '@/components/ui/input'
 import { useTRPC } from '@/integrations/trpc/react'
 import { cn } from '@/lib/utils'
@@ -208,8 +208,8 @@ function GrindersSection() {
   })
 
   return (
-    <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex justify-between items-center w-full">
+    <PageCard>
+      <div className="flex flex-wrap justify-between items-center gap-3 w-full">
         <h2 className="text-lg font-semibold">Grinders</h2>
         <EquipmentAddAction
           to="/equipment/grinders/new"
@@ -240,7 +240,7 @@ function GrindersSection() {
           <DataTable table={table} paginated />
         </>
       )}
-    </Card>
+    </PageCard>
   )
 }
 
@@ -268,8 +268,8 @@ function BrewingDevicesSection() {
   })
 
   return (
-    <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex justify-between items-center w-full">
+    <PageCard>
+      <div className="flex flex-wrap justify-between items-center gap-3 w-full">
         <h2 className="text-lg font-semibold">Brewing Devices</h2>
         <EquipmentAddAction
           to="/equipment/brewing-devices/new"
@@ -300,7 +300,7 @@ function BrewingDevicesSection() {
           <DataTable table={table} paginated />
         </>
       )}
-    </Card>
+    </PageCard>
   )
 }
 
@@ -318,7 +318,7 @@ function EquipmentIndex() {
     <div className="flex flex-col items-center w-full max-w-4xl mx-auto gap-8">
       <H1 className="w-full">Equipment</H1>
       <div className="flex flex-col w-full">
-        <div className="flex gap-1 pl-3 -mb-px" role="tablist">
+        <div className="flex flex-wrap gap-1 pl-3 -mb-px" role="tablist">
           {equipmentTypes.map((type) => {
             const isActive = selectedType === type.value
             return (

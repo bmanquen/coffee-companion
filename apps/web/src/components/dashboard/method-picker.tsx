@@ -44,7 +44,7 @@ export function MethodPicker({
   return (
     <div
       ref={containerRef}
-      className="relative w-full sm:w-72"
+      className="relative grow basis-28 sm:w-72 sm:flex-initial"
       onBlur={(e) => {
         if (!containerRef.current?.contains(e.relatedTarget)) {
           setOpen(false)

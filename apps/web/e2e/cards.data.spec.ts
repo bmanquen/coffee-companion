@@ -78,6 +78,53 @@ test.describe('dashboard brew cards', () => {
   })
 })
 
+test.describe('phone layout at 200% text', () => {
+  const pages = [
+    { path: '/dashboard', action: /Log (Shot|Brew)/ },
+    { path: '/brews', action: /Log Shot/ },
+    { path: '/coffees', action: /Add Coffee/ },
+    { path: '/equipment', action: /Add Grinder/ },
+  ]
+  for (const width of [390, 320]) {
+    for (const { path, action } of pages) {
+      test(`${path} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 })
+        await page.goto(path)
+        await expect(page.locator(mobileCards).first()).toBeVisible()
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '200%'
+        })
+
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        )
+        expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+
+        const button = page.getByRole('button', { name: action }).first()
+        const box = await button.boundingBox()
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)
+        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
+          width,
+        )
+
+        const titleEms = await page
+          .locator(mobileCards)
+          .first()
+          .locator('.font-medium')
+          .first()
+          .evaluate(
+            (title) =>
+              title.getBoundingClientRect().width /
+              parseFloat(getComputedStyle(title).fontSize),
+          )
+        expect(titleEms, 'card name squeezed').toBeGreaterThanOrEqual(5)
+      })
+    }
+  }
+})
+
 test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await page.setViewportSize(mobile)
   await page.goto('/coffees')
