@@ -131,6 +131,15 @@ test.describe('phone layout at 200% text', () => {
         )
         expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
 
+        const clippedOptions = await page
+          .getByRole('option')
+          .evaluateAll((options) =>
+            options
+              .filter((option) => option.scrollWidth > option.clientWidth)
+              .map((option) => option.textContent),
+          )
+        expect(clippedOptions, 'menu options cut off').toEqual([])
+
         const button = page.getByRole('button', { name: action }).first()
         const box = await button.boundingBox()
         expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)

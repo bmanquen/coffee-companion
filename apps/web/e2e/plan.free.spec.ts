@@ -6,7 +6,7 @@ import {
   ON_SHELF_COFFEE,
 } from '@coffee-companion/api/db/e2e-library'
 import { expect, test } from '@playwright/test'
-import { expandRow, pickOption, rowFor } from './helpers'
+import { clickUntil, expandRow, pickOption, rowFor } from './helpers'
 import type { Page } from '@playwright/test'
 
 // The Free reading experience, driven in a real browser. Runs in the
@@ -174,4 +174,48 @@ test('a Free user can export Sealed Brews in full', async ({ page }) => {
   expect(download.suggestedFilename()).toBe('coffee-companion-export.json')
   expect(sealed?.grindSetting).toBe(OFF_SHELF_DIALED_IN_COFFEE.grindSetting)
   expect(sealed?.dose).toBe('18')
+})
+
+test('at 200% text on a 320px phone, the grinder limit stays on screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/equipment')
+  const seePlans = page.getByRole('button', { name: 'See plans' })
+  await expect(seePlans).toBeVisible()
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  )
+  expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+  const box = await seePlans.boundingBox()
+  expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(320)
+})
+
+test('at 200% text on a 320px phone, method picker options fit the menu', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/dashboard')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  await clickUntil(
+    page.getByRole('button', { name: /Brewing method/ }),
+    page.getByRole('option', { name: /AeroPress/ }),
+  )
+
+  const clippedOptions = await page
+    .getByRole('option')
+    .evaluateAll((options) =>
+      options
+        .filter((option) => option.scrollWidth > option.clientWidth)
+        .map((option) => option.textContent),
+    )
+  expect(clippedOptions).toEqual([])
 })

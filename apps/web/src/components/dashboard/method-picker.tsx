@@ -83,6 +83,7 @@ export function MethodPicker({
                       key={item.method}
                       value={item.label}
                       onSelect={() => handleSelect(item.method)}
+                      className="@max-3xs:flex-wrap"
                     >
                       <CheckIcon
                         className={cn(
@@ -93,7 +94,7 @@ export function MethodPicker({
                       <span className="flex-1">{item.label}</span>
                       <span
                         className={cn(
-                          'text-xs',
+                          'text-xs @max-3xs:basis-full @max-3xs:pl-6',
                           item.lastBrewedAt === null
                             ? 'text-muted-foreground/60'
                             : 'text-muted-foreground',
