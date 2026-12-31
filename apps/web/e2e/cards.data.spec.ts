@@ -668,10 +668,12 @@ test('at normal text on a 1440px screen, the coffee filter matches the search bo
         label.getBoundingClientRect().height /
         parseFloat(getComputedStyle(label).lineHeight),
       align: getComputedStyle(label).textAlign,
+      clipped: el.scrollHeight - el.clientHeight,
     }
   })
   expect(wrapped).not.toBeNull()
   if (!wrapped) return
   expect(wrapped.lines).toBeGreaterThan(1.5)
   expect(wrapped.align).toBe('center')
+  expect(wrapped.clipped, 'wrapped name cut off').toBeLessThanOrEqual(1)
 })
