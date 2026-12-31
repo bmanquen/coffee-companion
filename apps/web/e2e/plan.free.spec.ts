@@ -318,6 +318,33 @@ test('at normal text on a 390px phone, a Sealed row keeps Unlock beside its mess
   )
 })
 
+test('at normal text on a 768px screen, the off-Shelf banner keeps its buttons side by side', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.goto('/coffees')
+  await expect(page.getByRole('group', { name: 'Your Shelf' })).toBeVisible()
+  const offShelf = page
+    .locator('div.lg\\:hidden > div.rounded-lg.border')
+    .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
+  const logBrew = offShelf.getByRole('link', { name: 'Log a brew' })
+  await clickUntil(offShelf, logBrew)
+
+  const logBox = await logBrew.boundingBox()
+  const proBox = await offShelf
+    .getByRole('link', { name: 'See Pro' })
+    .boundingBox()
+  expect(proBox?.x ?? 0).toBeGreaterThanOrEqual(
+    (logBox?.x ?? Infinity) + (logBox?.width ?? 0),
+  )
+  expect(proBox?.y ?? Infinity).toBeLessThan(
+    (logBox?.y ?? 0) + (logBox?.height ?? 0),
+  )
+  expect(logBox?.y ?? Infinity).toBeLessThan(
+    (proBox?.y ?? 0) + (proBox?.height ?? 0),
+  )
+})
+
 for (const path of ['/brews', '/coffees']) {
   for (const width of [320, 340]) {
     test(`at 200% text on a ${width}px phone, ${path} with Sealed and off-Shelf rows stays on screen`, async ({
