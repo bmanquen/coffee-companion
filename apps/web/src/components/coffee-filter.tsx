@@ -76,8 +76,9 @@ export function CoffeeFilter({
             <CommandInput placeholder="Search coffees..." autoFocus />
             <CommandList>
               <CommandEmpty>No coffees found.</CommandEmpty>
-              <CommandGroup>
+              <CommandGroup className="@max-3xs:px-0.5">
                 <CommandItem
+                  className="@max-3xs:gap-1 @max-3xs:px-1"
                   value="All coffees"
                   onSelect={() => handleSelect('')}
                 >
@@ -91,6 +92,7 @@ export function CoffeeFilter({
                 </CommandItem>
                 {options.map((option) => (
                   <CommandItem
+                    className="@max-3xs:gap-1 @max-3xs:px-1"
                     // cmdk reads keywords only when an item mounts, so a
                     // renamed coffee remounts to be found by its new label.
                     key={`${option.value}:${option.label}`}

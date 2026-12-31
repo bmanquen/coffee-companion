@@ -604,6 +604,12 @@ for (const { width, textSize } of [
     const longWord = 'Wolfeschlegelsteinhausenbergerdorff'
 
     await openFilter()
+    const optionName = await option.evaluate(measure, null)
+    expect(optionName.brokenWords).toEqual([])
+    expect(optionName.clipped, 'option name cut off').toBeLessThanOrEqual(1)
+    expect(optionName.right).toBeLessThanOrEqual(0)
+    expect(optionName.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+
     const longOption = await option.evaluate(measure, longWord)
     expect(longOption.text).toBe(longWord)
     expect(longOption.clipped, 'option label cut off').toBeLessThanOrEqual(1)
