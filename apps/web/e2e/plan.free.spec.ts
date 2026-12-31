@@ -269,6 +269,27 @@ for (const { width, textSize } of [
           .map((option) => option.textContent),
       )
     expect(clippedOptions).toEqual([])
+    const hiddenRecency = await page
+      .getByRole('option')
+      .evaluateAll((options) =>
+        options
+          .filter((option) => {
+            const box = option.getBoundingClientRect()
+            const recency = option.querySelector('span > span:last-child')
+            const edge = recency?.getBoundingClientRect()
+            return !(
+              edge &&
+              edge.width > 0 &&
+              edge.left >= box.left &&
+              edge.right <= box.right + 0.5
+            )
+          })
+          .map((option) => option.textContent),
+      )
+    expect(hiddenRecency, 'last-brewed text hidden or cut off').toEqual([])
+    await expect(
+      page.getByRole('option', { name: /AeroPress/ }).getByText('No brews yet'),
+    ).toBeVisible()
   })
 }
 

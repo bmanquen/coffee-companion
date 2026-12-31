@@ -232,6 +232,26 @@ test.describe('phone layout at large text', () => {
         document.documentElement.style.fontSize = size
       }, textSize)
 
+      if (textSize === '100%') {
+        const besideTitle = await cards.evaluateAll((elements) =>
+          elements.map((card) => {
+            const title = card.querySelector('.font-medium')?.getBoundingClientRect()
+            const toggle = card
+              .querySelector('button[aria-label^="Dialed in"]')
+              ?.getBoundingClientRect()
+            return Boolean(
+              title &&
+                toggle &&
+                toggle.left >= title.right - 1 &&
+                toggle.top < title.bottom &&
+                title.top < toggle.bottom,
+            )
+          }),
+        )
+        expect(besideTitle.length).toBeGreaterThan(0)
+        for (const beside of besideTitle) expect(beside).toBe(true)
+      }
+
       const layouts = await titles.evaluateAll((elements) =>
         elements.map((el) => {
           el.append(' Yirgacheffe')
