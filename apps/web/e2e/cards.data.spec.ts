@@ -466,3 +466,38 @@ for (const width of [320, 390]) {
     expect(headingBox.y).toBeLessThan(buttonBox.y + buttonBox.height)
   })
 }
+
+test('a card name with one word wider than the card wraps inside it at 320px and 200% text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/brews?method=aeropress')
+  const card = page.locator(mobileCards).first()
+  await expect(card).toBeVisible()
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  const layout = await card.evaluate((el) => {
+    const title = el.querySelector('.font-medium')
+    if (!title) return null
+    title.textContent = 'Wolfeschlegelsteinhausenbergerdorff'
+    const titleBox = title.getBoundingClientRect()
+    const cardBox = el.getBoundingClientRect()
+    return {
+      page:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+      card: el.scrollWidth - el.clientWidth,
+      title: title.scrollWidth - title.clientWidth,
+      right: titleBox.right - cardBox.right,
+      lines: titleBox.height / parseFloat(getComputedStyle(title).lineHeight),
+    }
+  })
+  expect(layout).not.toBeNull()
+  if (!layout) return
+  expect(layout.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+  expect(layout.card, 'card scrolls sideways').toBeLessThanOrEqual(0)
+  expect(layout.title, 'title overflows').toBeLessThanOrEqual(1)
+  expect(layout.right, 'title past the card edge').toBeLessThanOrEqual(0)
+  expect(layout.lines).toBeGreaterThan(1.5)
+})
