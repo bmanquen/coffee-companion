@@ -1,3 +1,4 @@
+import { BREW_SETUP_HEADING } from '@coffee-companion/brew-display'
 import { expect, test } from '@playwright/test'
 import { brewsMethodSelect, clickUntil, waitForHydration } from './helpers'
 import type { Locator, Page } from '@playwright/test'
@@ -142,7 +143,7 @@ test.describe('phone layout at large text', () => {
         await page.goto(path)
         await expect(
           empty
-            ? page.getByRole('link', { name: 'Log your first brew' })
+            ? page.getByRole('region', { name: BREW_SETUP_HEADING })
             : page.locator(mobileCards).first(),
         ).toBeVisible()
         await page.evaluate((size) => {
@@ -630,3 +631,47 @@ for (const { width, textSize } of [
     expect(longName.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
   })
 }
+
+test('at normal text on a 1440px screen, the coffee filter matches the search box and centers a wrapped name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/brews?method=espresso')
+  const trigger = page.getByRole('button', { name: 'All coffees' })
+  const search = page.getByPlaceholder('Filter shots...')
+  await expect(trigger).toBeVisible()
+  await expect(search).toBeVisible()
+  await expect(async () => {
+    const triggerBox = await trigger.boundingBox()
+    const searchBox = await search.boundingBox()
+    expect(triggerBox).not.toBeNull()
+    expect(searchBox).not.toBeNull()
+    expect(
+      Math.abs((triggerBox?.height ?? 0) - (searchBox?.height ?? Infinity)),
+    ).toBeLessThanOrEqual(0.5)
+  }).toPass({ timeout: 10_000 })
+
+  const option = page.getByRole('option', { name: 'Guatemala Huehuetenango' })
+  await clickUntil(trigger, option)
+  await option.click()
+  const selected = page.getByRole('button', {
+    name: 'Guatemala Huehuetenango',
+    exact: true,
+  })
+  await expect(selected).toBeVisible()
+  const wrapped = await selected.evaluate((el) => {
+    const label = el.querySelector('span')
+    if (!label) return null
+    label.textContent = 'Guatemala Huehuetenango · Counter Culture Coffee'
+    return {
+      lines:
+        label.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(label).lineHeight),
+      align: getComputedStyle(label).textAlign,
+    }
+  })
+  expect(wrapped).not.toBeNull()
+  if (!wrapped) return
+  expect(wrapped.lines).toBeGreaterThan(1.5)
+  expect(wrapped.align).toBe('center')
+})
