@@ -35,8 +35,10 @@ import { submitFormMutation } from '@/lib/form-error'
 import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/pourover/new')({
-  loader: async ({ context }) => {
+  beforeLoad: async ({ context }) => {
     await redirectToMissingSetup(context.queryClient, context.trpc, 'pourover')
+  },
+  loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(
       context.trpc.pouroverMethod.list.queryOptions(),
     )

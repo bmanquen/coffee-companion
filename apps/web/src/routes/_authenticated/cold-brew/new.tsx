@@ -40,8 +40,10 @@ type ColdBrewDraft = Omit<ColdBrewInput, 'brewEnvironment'> & {
 }
 
 export const Route = createFileRoute('/_authenticated/cold-brew/new')({
-  loader: async ({ context }) => {
+  beforeLoad: async ({ context }) => {
     await redirectToMissingSetup(context.queryClient, context.trpc, 'coldbrew')
+  },
+  loader: async ({ context }) => {
     // Used to prefill the form from the coffee's most recent brew.
     await context.queryClient.ensureQueryData(
       context.trpc.coldBrewBrew.getAll.queryOptions(),

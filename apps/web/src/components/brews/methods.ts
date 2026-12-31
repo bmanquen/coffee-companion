@@ -2,11 +2,7 @@
 // order and with the same labels the page used when they were tabs.
 
 export type BrewMethod =
-  | 'espresso'
-  | 'pourover'
-  | 'frenchpress'
-  | 'aeropress'
-  | 'coldbrew'
+  'espresso' | 'pourover' | 'frenchpress' | 'aeropress' | 'coldbrew'
 
 export const brewMethods: Array<{ value: BrewMethod; label: string }> = [
   { value: 'espresso', label: 'Espresso' },

@@ -58,14 +58,15 @@ describe('a Sealed row', () => {
     const unlock = await screen.findAllByRole('link', { name: 'Unlock' })
     expect(unlock[0].getAttribute('href')).toBe('/pricing')
     expect(
-      (await screen.findAllByText(/sealed — upgrade to pro to reopen history/i)).length,
+      (await screen.findAllByText(/sealed — upgrade to pro to reopen history/i))
+        .length,
     ).toBeGreaterThan(0)
     expect(screen.queryAllByText('-')).toEqual([])
 
     // The user can still see which coffee they would be unlocking.
-    expect((await screen.findAllByText('Ethiopia Guji')).length).toBeGreaterThan(
-      0,
-    )
+    expect(
+      (await screen.findAllByText('Ethiopia Guji')).length,
+    ).toBeGreaterThan(0)
   })
 
   it('keeps edit and delete on a readable row', async () => {

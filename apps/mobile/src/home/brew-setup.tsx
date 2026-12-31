@@ -15,6 +15,7 @@ import { ListRow } from '../ui/list-row'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import type { BrewSetupStep } from '@coffee-companion/brew-display'
+import type { UseQueryResult } from '@tanstack/react-query'
 import type { EspressoCatalog } from '../espresso/types'
 import type { MethodBrewKind, MobileBrewMethod } from '../method-brew/copy'
 import type { MethodBrewApi } from '../method-brew/types'
@@ -29,10 +30,15 @@ export function useBrewSetup(
     userId,
     brewApi,
     espressoCatalog,
+    espressoEquipment,
   }: {
     userId: string
     brewApi: Record<MethodBrewKind['id'], MethodBrewApi>
     espressoCatalog: EspressoCatalog | null
+    espressoEquipment: Pick<
+      UseQueryResult<unknown>,
+      'isError' | 'isFetching' | 'refetch'
+    >
   },
 ) {
   const kind = METHOD_BREW_KINDS.find((each) => each.id === method)
@@ -41,16 +47,18 @@ export function useBrewSetup(
     queryFn: () => (kind ? brewApi[kind.id].catalog() : null),
     enabled: kind != null,
   })
-  const failed = kind != null && catalog.isError
-  const status = {
-    pending:
-      kind != null && (catalog.data == null || failed || catalog.isFetching),
-    failed,
-    retrying: failed && catalog.isFetching,
-    retry: () => void catalog.refetch(),
-  }
+  const source = kind ? catalog : espressoEquipment
   const loaded = kind ? catalog.data : espressoCatalog
-  if (!loaded) return { steps: null, ...status }
+  const failed = source.isError
+  const ready = loaded != null && !failed
+  const status = {
+    ready,
+    pending: !ready || source.isFetching,
+    failed,
+    retrying: failed && source.isFetching,
+    retry: () => void source.refetch(),
+  }
+  if (!loaded || failed) return { steps: null, ...status }
   const steps = brewSetupSteps(method, {
     coffee: loaded.coffees.length > 0,
     grinder: loaded.grinders.length > 0,

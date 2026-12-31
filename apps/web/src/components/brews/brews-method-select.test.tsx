@@ -170,8 +170,6 @@ describe('BrewsMethodSelect', () => {
       />,
     )
 
-    expect(document.activeElement).toBe(
-      screen.getByLabelText('Brewing method'),
-    )
+    expect(document.activeElement).toBe(screen.getByLabelText('Brewing method'))
   })
 })

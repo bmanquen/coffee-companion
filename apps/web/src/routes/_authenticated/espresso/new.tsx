@@ -49,7 +49,7 @@ import type { PrefillKeep } from '@coffee-companion/brew-display'
 import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/espresso/new')({
-  loader: async ({ context }) => {
+  beforeLoad: async ({ context }) => {
     await redirectToMissingSetup(context.queryClient, context.trpc, 'espresso')
   },
   component: NewEspressoShot,

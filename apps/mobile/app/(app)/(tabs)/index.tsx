@@ -52,9 +52,11 @@ export default function BrewsTab() {
     loadMoreError,
     filters: shotFilters,
     setFilters: setShotFilters,
+    equipment,
   } = espresso
   const {
     steps: setupSteps,
+    ready: setupReady,
     pending: setupPending,
     failed: setupFailed,
     retrying: setupRetrying,
@@ -63,10 +65,13 @@ export default function BrewsTab() {
     userId,
     brewApi,
     espressoCatalog: catalog,
+    espressoEquipment: equipment,
   })
   const setup = setupSteps ? (
     <BrewSetupChecklist steps={setupSteps} method={method} />
-  ) : undefined
+  ) : setupReady ? undefined : (
+    <View />
+  )
   const logOr = (log: () => void) => () => {
     const missing = setupSteps && firstMissingStep(setupSteps)
     if (missing) openSetupStep(missing, method)
@@ -114,7 +119,7 @@ export default function BrewsTab() {
           />
         </View>
       ) : null}
-      {brewKind && setupFailed ? (
+      {setupFailed && (brewKind || !loadError) ? (
         <View style={styles.loadError}>
           <Text accessibilityRole="alert" variant="error">
             {ERROR_LOAD_BREW_FORM}
@@ -174,7 +179,7 @@ export default function BrewsTab() {
         <ShotList
           shots={shots}
           // The form needs the equipment catalog, not only the history.
-          canLog={!loading && catalog != null}
+          canLog={!loading && catalog != null && !setupPending}
           hasMore={hasMore}
           refreshing={refreshing}
           loading={loading}

@@ -22,6 +22,13 @@ import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 
 export const SETUP_RETURN = 'setup'
 
+export const SETUP_LOAD_FAILED = "We couldn't load your coffees and gear."
+
+type BrewSetupState =
+  | { status: 'pending' }
+  | { status: 'failed'; retrying: boolean; retry: () => void }
+  | { status: 'ready'; steps: Array<BrewSetupStep> | null }
+
 type SetupLists = {
   coffees: Array<unknown>
   grinders: Array<unknown>
@@ -38,7 +45,7 @@ function setupSteps(method: BrewSetupMethod, lists: SetupLists) {
   })
 }
 
-export function useBrewSetup(method: BrewSetupMethod) {
+export function useBrewSetup(method: BrewSetupMethod): BrewSetupState {
   const trpc = useTRPC()
   const staleTime = ESPRESSO_COFFEES_STALE_TIME_MS
   const coffees = useQuery({ ...trpc.coffee.getAll.queryOptions(), staleTime })
@@ -47,13 +54,27 @@ export function useBrewSetup(method: BrewSetupMethod) {
     ...trpc.brewingDevice.list.queryOptions(),
     staleTime,
   })
-  if (!coffees.data || !grinders.data || !devices.data) return null
+  const lists = [coffees, grinders, devices]
+  if (lists.some((list) => list.isError)) {
+    return {
+      status: 'failed',
+      retrying: lists.some((list) => list.isFetching),
+      retry: () => {
+        for (const list of lists) {
+          if (list.isError) void list.refetch()
+        }
+      },
+    }
+  }
+  if (!coffees.data || !grinders.data || !devices.data) {
+    return { status: 'pending' }
+  }
   const steps = setupSteps(method, {
     coffees: coffees.data,
     grinders: grinders.data,
     devices: devices.data,
   })
-  return firstMissingStep(steps) ? steps : null
+  return { status: 'ready', steps: firstMissingStep(steps) ? steps : null }
 }
 
 export async function redirectToMissingSetup(

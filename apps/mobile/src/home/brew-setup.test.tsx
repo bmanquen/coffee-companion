@@ -396,6 +396,47 @@ describe('first brew setup', () => {
 
     expect(await screen.findByText(ERROR_LOAD_BREW_FORM)).toBeTruthy()
     expect(logBrewDisabled()).toBe(true)
+    expect(screen.queryByTestId(BREW_SETUP_TEST_ID)).toBeNull()
+  })
+
+  it('holds Log Shot with a retry, and hides the stale checklist, when the espresso catalog fails to refresh after a gear save', async () => {
+    const { espresso, equipment } = account({ coffees: [COFFEE] })
+    let reads = 0
+    let failRefresh = true
+    const flakyEspresso: EspressoApi = {
+      ...espresso,
+      load: () => {
+        reads += 1
+        return reads > 1 && failRefresh
+          ? Promise.reject(new Error('offline'))
+          : espresso.load()
+      },
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={flakyEspresso}
+        equipment={equipment}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+
+    await fireEvent.press(screen.getByTestId(LOG_SHOT_TEST_ID))
+    await addGear('Niche Zero')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    expect(await screen.findByText(ERROR_LOAD_BREW_FORM)).toBeTruthy()
+    expect(screen.queryByTestId(BREW_SETUP_TEST_ID)).toBeNull()
+    expect(
+      screen.getByTestId(LOG_SHOT_TEST_ID).props.accessibilityState?.disabled,
+    ).toBe(true)
+
+    failRefresh = false
+    await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+    expect(checked('grinder')).toBe(true)
+    expect(screen.queryByText(ERROR_LOAD_BREW_FORM)).toBeNull()
   })
 
   it('offers Add a coffee in an empty Coffee picker', async () => {
