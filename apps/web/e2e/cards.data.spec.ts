@@ -202,27 +202,43 @@ test.describe('dashboard brew cards', () => {
       'true',
     )
 
-    const bloom = await notes.evaluate((el) => {
-      const text = el.firstChild
-      const range = document.createRange()
-      range.setStart(text ?? el, 0)
-      range.setEnd(text ?? el, 'Bloom'.length)
-      window.scrollBy(0, range.getBoundingClientRect().top - window.innerHeight / 3)
-      const rect = range.getBoundingClientRect()
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    })
-    await page.mouse.dblclick(bloom.x, bloom.y)
-    expect(await page.evaluate(() => window.getSelection()?.toString().trim() ?? '')).toBe('Bloom')
+    await expect(async () => {
+      const bloom = await notes.evaluate((el) => {
+        const text = el.firstChild
+        const range = document.createRange()
+        range.setStart(text ?? el, 0)
+        range.setEnd(text ?? el, 'Bloom'.length)
+        window.scrollBy(0, range.getBoundingClientRect().top - window.innerHeight / 3)
+        const rect = range.getBoundingClientRect()
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      })
+      await page.mouse.dblclick(bloom.x, bloom.y)
+      expect(await page.evaluate(() => window.getSelection()?.toString().trim() ?? '')).toBe('Bloom')
+    }).toPass({ timeout: 10_000 })
     await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
       'aria-expanded',
       'true',
     )
 
     await page.evaluate(() => window.getSelection()?.removeAllRanges())
-    const detailsBox = await card.locator('dl').last().boundingBox()
-    await page.mouse.move(bloom.x - 20, bloom.y)
+    const drag = await card.evaluate((cardEl, notesText) => {
+      window.scrollBy(0, cardEl.getBoundingClientRect().bottom - (window.innerHeight - 40))
+      const text = [...cardEl.querySelectorAll('p')].find((p) =>
+        p.textContent.startsWith(notesText),
+      )?.firstChild
+      const range = document.createRange()
+      range.setStart(text ?? cardEl, 0)
+      range.setEnd(text ?? cardEl, notesText.length)
+      const word = range.getBoundingClientRect()
+      return {
+        x: word.left + word.width / 2,
+        y: word.top + word.height / 2,
+        bottom: cardEl.getBoundingClientRect().bottom,
+      }
+    }, 'Bloom')
+    await page.mouse.move(drag.x - 20, drag.y)
     await page.mouse.down()
-    await page.mouse.move(bloom.x, (detailsBox?.y ?? 0) + (detailsBox?.height ?? 0) + 6)
+    await page.mouse.move(drag.x, drag.bottom - 6)
     await page.mouse.up()
     const selected = await page.evaluate(() => window.getSelection()?.toString() ?? '')
     expect(selected).toContain('Bloom')

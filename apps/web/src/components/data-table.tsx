@@ -408,10 +408,7 @@ function DataCard<T extends RowData>({
                 </div>
               )}
               {footerActions.length > 0 && (
-                <div
-                  className="mt-3 flex justify-end gap-1 border-t pt-3"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="mt-3 flex justify-end gap-1 border-t pt-3">
                   {footerActions.map((cell) => (
                     <Fragment key={cell.id}>
                       {flexRender(
