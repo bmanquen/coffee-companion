@@ -570,7 +570,16 @@ for (const path of ['/brews', '/coffees']) {
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%'
       })
-      for (const control of required) await expect(control).toBeVisible()
+      for (const control of required) {
+        await expect(control).toBeVisible()
+        const clipped = await control.evaluate((el) =>
+          Math.max(
+            el.scrollWidth - el.clientWidth,
+            el.scrollHeight - el.clientHeight,
+          ),
+        )
+        expect(clipped, 'message or action cut off').toBeLessThanOrEqual(1)
+      }
 
       const overflow = await page.evaluate(
         () =>
