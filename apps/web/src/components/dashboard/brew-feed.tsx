@@ -265,7 +265,9 @@ export function BrewFeed<T extends BrewRow>({
               <DataTable
                 table={table}
                 renderSubComponent={renderDetails}
-                renderCardSubtitle={(row) => row.original.coffee.roaster?.name}
+                renderCardSubtitle={(row) =>
+                  row.original.coffee.roaster?.name?.trim()
+                }
                 replaceRow={(row) =>
                   row.original.sealed ? <SealedRowNotice /> : null
                 }

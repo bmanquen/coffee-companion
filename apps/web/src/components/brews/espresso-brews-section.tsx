@@ -294,7 +294,7 @@ export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
                       renderBrewDetails(row.original)
                     }
                     renderCardSubtitle={(row) =>
-                      row.original.coffee.roaster?.name
+                      row.original.coffee.roaster?.name?.trim()
                     }
                     replaceRow={(row) =>
                       row.original.sealed ? <SealedRowNotice /> : null

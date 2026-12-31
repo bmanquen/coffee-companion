@@ -937,7 +937,7 @@ describe('EspressoBrewsSection', () => {
     }
   })
 
-  it('names same-name coffees with their roaster', () => {
+  it('names same-name coffees with their roaster, sealed or not', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
     seedLog(queryClient, trpc, [
       makeRecentShot({
@@ -958,6 +958,8 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({
         id: 's2',
         coffeeId: 'c2',
+        sealed: true,
+        sealedAt: new Date('2026-07-01T00:00:00.000Z'),
         coffee: {
           ...makeRecentCoffee({ id: 'c2', name: 'Ethiopia Guji' }),
           roaster: {
@@ -974,8 +976,12 @@ describe('EspressoBrewsSection', () => {
 
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     const table = within(screen.getByRole('table'))
-    expect(table.getByTitle('Ethiopia Guji · Sey')).toBeTruthy()
-    expect(table.getByTitle('Ethiopia Guji · Onyx')).toBeTruthy()
+    expect(table.getByTitle('Ethiopia Guji · Sey').textContent).toBe(
+      'Ethiopia Guji · Sey',
+    )
+    expect(table.getByTitle('Ethiopia Guji · Onyx').textContent).toBe(
+      'Ethiopia Guji · Onyx',
+    )
     expect(screen.getByText('Sey', { selector: 'p' })).toBeTruthy()
     expect(screen.getByText('Onyx', { selector: 'p' })).toBeTruthy()
   })

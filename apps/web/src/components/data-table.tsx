@@ -252,7 +252,7 @@ function DataCard<T extends RowData>({
   })
 
   const replacement = replaceRow?.(row) ?? null
-  const subtitle = replacement == null ? renderSubtitle?.(row) : null
+  const subtitle = renderSubtitle?.(row)
 
   const hasDetail =
     detailCells.length > 0 ||
