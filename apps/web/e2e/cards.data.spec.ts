@@ -79,6 +79,40 @@ test.describe('dashboard brew cards', () => {
     expect(brand?.y ?? 0).toBeGreaterThan(name?.y ?? Infinity)
   })
 
+  for (const width of [320, 390]) {
+    test(`mobile ${width}px at 200% text: gear and notes take the card's full width and long labels wrap`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/brews?method=aeropress')
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%'
+      })
+      const card = page.locator(mobileCards).first()
+      await expect(card).toBeVisible()
+      await waitForHydration(card)
+      await card.click()
+      await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
+
+      for (const label of ['Grinder', 'Device', 'Notes']) {
+        const row = card.locator('dl > div').filter({
+          has: page.getByText(label, { exact: true }),
+        })
+        const rowBox = await row.boundingBox()
+        const valueBox = await row.locator('dd').boundingBox()
+        expect(Math.abs((valueBox?.width ?? 0) - (rowBox?.width ?? Infinity))).toBeLessThan(2)
+      }
+
+      const overflow = await card
+        .getByText('Grinder', { exact: true })
+        .evaluate((label) => {
+          label.textContent = 'Brew Environment'
+          return label.scrollWidth - label.clientWidth
+        })
+      expect(overflow).toBeLessThanOrEqual(0)
+    })
+  }
+
   test('mobile: long notes stop at four lines until Show more reveals them', async ({
     page,
   }) => {
@@ -128,6 +162,12 @@ test.describe('dashboard brew cards', () => {
     await waitForHydration(table.locator('tbody tr').first())
     await table.locator('tbody tr').first().click()
     await expect.poll(() => region.boundingBox().then((b) => b?.height ?? 0)).toBeGreaterThan(20)
+
+    const gear = region.locator('dd').filter({ hasText: 'Niche Zero' })
+    expect(await gear.innerText()).toBe('Niche Zero (Niche)')
+    const name = await gear.getByText('Niche Zero', { exact: true }).boundingBox()
+    const brand = await gear.getByText('Niche', { exact: true }).boundingBox()
+    expect(Math.abs((brand?.y ?? Infinity) - (name?.y ?? 0))).toBeLessThan(2)
   })
 })
 
