@@ -79,7 +79,13 @@ test.describe('dashboard brew cards', () => {
 })
 
 test.describe('phone layout at large text', () => {
-  const pages = [
+  const pages: Array<{
+    name: string
+    path: string
+    action: RegExp
+    open?: (page: Page) => Promise<void>
+    empty?: boolean
+  }> = [
     {
       name: 'dashboard with the method picker open',
       path: '/dashboard?method=aeropress',
@@ -100,6 +106,17 @@ test.describe('phone layout at large text', () => {
           page.getByRole('option', { name: 'Espresso', exact: true }),
         ),
     },
+    {
+      name: 'aeropress brews',
+      path: '/brews?method=aeropress',
+      action: /Log Brew/,
+    },
+    ...['pourover', 'frenchpress', 'coldbrew'].map((method) => ({
+      name: `empty ${method} brews`,
+      path: `/brews?method=${method}`,
+      action: /Log Brew/,
+      empty: true,
+    })),
     { name: 'coffees', path: '/coffees', action: /Add Coffee/ },
     { name: 'grinders', path: '/equipment', action: /Add Grinder/ },
     {
@@ -119,11 +136,15 @@ test.describe('phone layout at large text', () => {
     { width: 560, textSize: '200%' },
     { width: 350, textSize: '125%' },
   ]) {
-    for (const { name, path, action, open } of pages) {
+    for (const { name, path, action, open, empty } of pages) {
       test(`${name} at ${width}px and ${textSize} text`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 })
         await page.goto(path)
-        await expect(page.locator(mobileCards).first()).toBeVisible()
+        await expect(
+          empty
+            ? page.getByRole('link', { name: 'Log your first brew' })
+            : page.locator(mobileCards).first(),
+        ).toBeVisible()
         await page.evaluate((size) => {
           document.documentElement.style.fontSize = size
         }, textSize)
@@ -152,6 +173,7 @@ test.describe('phone layout at large text', () => {
           width,
         )
 
+        if (empty) return
         const titleEms = await page
           .locator(mobileCards)
           .first()
@@ -420,5 +442,27 @@ for (const { textSize, framed } of [
     } else {
       expect(frame).toEqual({ border: 0, padding: 0 })
     }
+  })
+}
+
+for (const width of [320, 390]) {
+  test(`coffees page at ${width}px and normal text keeps Add Coffee beside the heading`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/coffees')
+    const heading = page.getByRole('heading', { name: 'Coffees', level: 1 })
+    const button = page.getByRole('button', { name: /Add Coffee/ })
+    await expect(button).toBeVisible()
+    const headingBox = await heading.boundingBox()
+    const buttonBox = await button.boundingBox()
+    expect(headingBox).not.toBeNull()
+    expect(buttonBox).not.toBeNull()
+    if (!headingBox || !buttonBox) return
+    expect(buttonBox.x).toBeGreaterThanOrEqual(
+      headingBox.x + headingBox.width - 1,
+    )
+    expect(buttonBox.y).toBeLessThan(headingBox.y + headingBox.height)
+    expect(headingBox.y).toBeLessThan(buttonBox.y + buttonBox.height)
   })
 }
