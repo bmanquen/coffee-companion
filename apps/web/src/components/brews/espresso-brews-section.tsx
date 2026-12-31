@@ -276,6 +276,7 @@ export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
             ) : null}
             {shots.length === 0 && !filtering && !loadError ? (
               <BrewsEmptyState
+                method="espresso"
                 message="No espresso shots yet."
                 to="/espresso/new"
                 linkLabel="Log your first shot"

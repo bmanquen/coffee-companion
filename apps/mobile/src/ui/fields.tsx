@@ -148,6 +148,7 @@ export function SelectField({
   disabled = false,
   onAdd,
   hidden,
+  emptyAction,
 }: {
   label: string
   value: string
@@ -160,6 +161,7 @@ export function SelectField({
   onAdd?: (name: string) => Promise<string>
   // Left off the list but still known, so their names are not added again.
   hidden?: ReadonlySet<string>
+  emptyAction?: { label: string; onPress: () => void }
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -305,7 +307,21 @@ export function SelectField({
                 keyExtractor={(option) => option.id}
                 keyboardShouldPersistTaps="handled"
                 ListEmptyComponent={
-                  canAdd ? undefined : <Text variant="muted">{NO_RESULTS}</Text>
+                  canAdd ? undefined : emptyAction && options.length === 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      testID={selectAddTestId(label)}
+                      onPress={() => {
+                        close()
+                        emptyAction.onPress()
+                      }}
+                      style={styles.option}
+                    >
+                      <Text style={styles.add}>{emptyAction.label}</Text>
+                    </Pressable>
+                  ) : (
+                    <Text variant="muted">{NO_RESULTS}</Text>
+                  )
                 }
                 renderItem={({ item }) => {
                   const text = optionText(item)

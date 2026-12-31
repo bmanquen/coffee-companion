@@ -1,9 +1,12 @@
 import {
+  ADD_A_COFFEE,
+  applyCoffeePrefill,
+} from '@coffee-companion/brew-display'
+import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { applyCoffeePrefill } from '@coffee-companion/brew-display'
 import { normalizeDecimal } from '@coffee-companion/api/lib/espresso'
 import {
   AccessibilityInfo,
@@ -15,6 +18,7 @@ import {
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import { DialedInReference } from '../dialed-in/DialedInReference'
@@ -297,6 +301,7 @@ export function ShotForm({
             value={draft.coffeeId}
             options={catalog.coffees}
             placeholder={SELECT_COFFEE}
+            emptyAction={{ label: ADD_A_COFFEE, onPress: openAddCoffee }}
             error={fieldErrors.coffeeId}
             disabled={busy}
             onChange={(coffeeId) => {

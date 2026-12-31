@@ -14,6 +14,9 @@ import {
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
+import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
+import { cancelSetupCatalogReads } from '../home/brew-setup'
+import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
@@ -96,10 +99,12 @@ export function EquipmentForm({
   onBack,
   active = true,
   onSavingChange,
+  typeName,
 }: {
   api: EquipmentApi
   userId: string
   open: OpenGear
+  typeName?: string
   onDone: () => void
   onBack: () => void
   active?: boolean
@@ -116,13 +121,31 @@ export function EquipmentForm({
     queryFn: () => api.deviceTypes(),
     enabled: open.kind === 'device',
   })
+  const presetTypeId =
+    types.data?.find((type) => type.name === typeName)?.id ?? ''
+  const shown = draft.typeId ? draft : { ...draft, typeId: presetTypeId }
   const afterChange = async () => {
+    await cancelSetupCatalogReads(queryClient, userId)
     void queryClient.invalidateQueries({
       predicate: (query) => query.queryKey[0] !== BREW_COUNT_QUERY_KEY,
     })
-    await queryClient.refetchQueries({
-      queryKey: [EQUIPMENT_QUERY_KEY, userId],
-    })
+    const joinInvalidate = { cancelRefetch: false }
+    await Promise.all([
+      queryClient.refetchQueries(
+        { queryKey: [EQUIPMENT_QUERY_KEY, userId] },
+        joinInvalidate,
+      ),
+      queryClient.refetchQueries(
+        { queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId] },
+        joinInvalidate,
+      ),
+      ...METHOD_BREW_KINDS.map((kind) =>
+        queryClient.refetchQueries(
+          { queryKey: [kind.catalogKey, userId] },
+          joinInvalidate,
+        ),
+      ),
+    ])
     onDone()
   }
   const save = useMutation({
@@ -210,7 +233,7 @@ export function EquipmentForm({
             <>
               <SelectField
                 label={LABEL_TYPE}
-                value={draft.typeId}
+                value={shown.typeId}
                 options={types.data ?? []}
                 placeholder={SELECT_PLACEHOLDER}
                 onChange={(typeId) => edit({ typeId })}
@@ -246,7 +269,7 @@ export function EquipmentForm({
             disabled={busy}
             testID={EQUIPMENT_SAVE_TEST_ID}
             onPress={() => {
-              const parsed = parseDraft(open, draft)
+              const parsed = parseDraft(open, shown)
               if (!parsed.ok) {
                 setErrors(parsed.errors)
                 AccessibilityInfo.announceForAccessibility(

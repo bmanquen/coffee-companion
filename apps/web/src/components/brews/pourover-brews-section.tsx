@@ -216,6 +216,7 @@ export function PouroverBrewsSection({ picker }: { picker: ReactNode }) {
       </div>
       {brews.length === 0 ? (
         <BrewsEmptyState
+          method="pourover"
           message="No pour over brews yet."
           to="/pourover/new"
           linkLabel="Log your first brew"

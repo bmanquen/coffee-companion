@@ -5,14 +5,16 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { SETUP_RETURN } from '@/components/brews/brew-setup'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppForm } from '@/hooks/form'
 import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
+import { useMounted } from '@/hooks/use-mounted'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
 import type { InsertBrewingDevice } from '@coffee-companion/api/db/zod'
@@ -22,6 +24,12 @@ const deviceMutationFields = { CONFLICT: 'name' } as const
 export const Route = createFileRoute(
   '/_authenticated/equipment/brewing-devices/new',
 )({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { from?: typeof SETUP_RETURN; type?: string } => ({
+    ...(search.from === SETUP_RETURN ? { from: SETUP_RETURN } : {}),
+    ...(typeof search.type === 'string' ? { type: search.type } : {}),
+  }),
   loader: ({ context }) => {
     context.queryClient.ensureQueryData(
       context.trpc.brewingDeviceType.list.queryOptions(),
@@ -34,6 +42,9 @@ function NewBrewingDevice() {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
+  const search = Route.useSearch()
+  const mounted = useMounted()
 
   const { data: types } = useSuspenseQuery(
     trpc.brewingDeviceType.list.queryOptions(),
@@ -53,9 +64,12 @@ function NewBrewingDevice() {
 
   const createDevice = useMutation(
     trpc.brewingDevice.create.mutationOptions({
-      onSuccess: () => {
-        queryClient.invalidateQueries(trpc.brewingDevice.list.queryOptions())
-        navigate({ to: '/equipment' })
+      onSuccess: async () => {
+        await queryClient.cancelQueries(trpc.brewingDevice.list.queryFilter())
+        await queryClient.refetchQueries(trpc.brewingDevice.list.queryFilter())
+        if (!mounted.current) return
+        if (search.from && router.history.canGoBack()) router.history.back()
+        else navigate({ to: '/equipment' })
       },
     }),
   )
@@ -63,7 +77,7 @@ function NewBrewingDevice() {
   const defaultDevice: InsertBrewingDevice = {
     name: '',
     brand: '',
-    typeId: '',
+    typeId: types.find((each) => each.name === search.type)?.id ?? '',
   }
 
   const form = useAppForm({

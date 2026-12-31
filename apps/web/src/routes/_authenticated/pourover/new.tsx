@@ -25,24 +25,22 @@ import { useAppForm } from '@/hooks/form'
 import { useMounted } from '@/hooks/use-mounted'
 import { useBrewingDeviceSelect } from '@/hooks/use-brewing-device-select'
 import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
+import {
+  AddCoffeeLink,
+  redirectToMissingSetup,
+} from '@/components/brews/brew-setup'
 import { useTRPC } from '@/integrations/trpc/react'
 import { track } from '@/lib/analytics'
 import { submitFormMutation } from '@/lib/form-error'
 import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/pourover/new')({
+  beforeLoad: async ({ context }) => {
+    await redirectToMissingSetup(context.queryClient, context.trpc, 'pourover')
+  },
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(
-      context.trpc.coffee.getAll.queryOptions(),
-    )
-    await context.queryClient.ensureQueryData(
       context.trpc.pouroverMethod.list.queryOptions(),
-    )
-    await context.queryClient.ensureQueryData(
-      context.trpc.grinder.list.queryOptions(),
-    )
-    await context.queryClient.ensureQueryData(
-      context.trpc.brewingDevice.list.queryOptions(),
     )
     // Used to prefill the form from the coffee's most recent brew.
     await context.queryClient.ensureQueryData(
@@ -163,7 +161,13 @@ function NewPouroverBrew() {
             },
           }}
         >
-          {(field) => <field.SearchSelect label="Coffee" {...coffee} />}
+          {(field) => (
+            <field.SearchSelect
+              label="Coffee"
+              {...coffee}
+              emptyAction={<AddCoffeeLink />}
+            />
+          )}
         </form.AppField>
         <form.AppField name="methodId">
           {(field) => <field.SearchSelect label="Method" {...method} />}
