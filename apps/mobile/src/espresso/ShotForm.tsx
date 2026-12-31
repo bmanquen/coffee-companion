@@ -19,10 +19,10 @@ import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import {
   ErrorBanner,
-  FORM_KEYBOARD_AVOIDING,
-  FORM_SCROLL_KEYBOARD,
   Field,
   SelectField,
+  formKeyboardAvoiding,
+  formScrollKeyboard,
   useFieldChain,
 } from '../ui/fields'
 import { openAddCoffee } from '../home/brew-setup'
@@ -283,7 +283,7 @@ export function ShotForm({
 
   return (
     <KeyboardAvoidingView
-      behavior={FORM_KEYBOARD_AVOIDING}
+      behavior={formKeyboardAvoiding()}
       testID={SHOT_FORM_KEYBOARD_TEST_ID}
       style={styles.keyboard}
     >
@@ -291,7 +291,7 @@ export function ShotForm({
         accessibilityLabel={SHOT_FORM_A11Y_LABEL}
         testID={SHOT_FORM_TEST_ID}
         keyboardShouldPersistTaps="handled"
-        {...FORM_SCROLL_KEYBOARD}
+        {...formScrollKeyboard()}
         contentContainerStyle={styles.form}
         style={styles.scroll}
       >

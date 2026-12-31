@@ -12,6 +12,7 @@ import {
   AccessibilityInfo,
   BackHandler,
   Keyboard,
+  Platform,
   StyleSheet,
   TextInput,
 } from 'react-native'
@@ -272,7 +273,7 @@ async function raiseKeyboardOver(
   })
   await act(async () => {
     for (const [event, handler] of keyboardListeners.mock.calls) {
-      if (event !== 'keyboardWillShow') continue
+      if (event !== 'keyboardWillShow' && event !== 'keyboardDidShow') continue
       handler({
         duration: 0,
         endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 },
@@ -370,23 +371,28 @@ describe('log espresso shot', () => {
 
   it('moves from Dose to Yield and Time with the return key and closes the keyboard on drag', async () => {
     const focus = jest.spyOn(TextInput.prototype, 'focus')
-    const { api } = fakeApi(catalog())
-    await renderApp(<App auth={signedIn} espresso={api} />)
-    await openForm()
-    const field = (label: string) => screen.getByTestId(fieldTestId(label))
+    try {
+      const { api } = fakeApi(catalog())
+      await renderApp(<App auth={signedIn} espresso={api} />)
+      await openForm()
+      const field = (label: string) => screen.getByTestId(fieldTestId(label))
 
-    expect(field(LABEL_DOSE).props.keyboardType).toBe('numbers-and-punctuation')
-    expect(field(LABEL_DOSE).props.returnKeyType).toBe('next')
-    await fireEvent(field(LABEL_DOSE), 'submitEditing')
-    await fireEvent(field(LABEL_YIELD), 'submitEditing')
-    expect(focus.mock.contexts.map((input) => input.props.testID)).toEqual([
-      fieldTestId(LABEL_YIELD),
-      fieldTestId(LABEL_TIME),
-    ])
-    expect(
-      screen.getByTestId(SHOT_FORM_TEST_ID).props.keyboardDismissMode,
-    ).toBe('interactive')
-    focus.mockRestore()
+      expect(field(LABEL_DOSE).props.keyboardType).toBe(
+        'numbers-and-punctuation',
+      )
+      expect(field(LABEL_DOSE).props.returnKeyType).toBe('next')
+      await fireEvent(field(LABEL_DOSE), 'submitEditing')
+      await fireEvent(field(LABEL_YIELD), 'submitEditing')
+      expect(focus.mock.contexts.map((input) => input.props.testID)).toEqual([
+        fieldTestId(LABEL_YIELD),
+        fieldTestId(LABEL_TIME),
+      ])
+      expect(
+        screen.getByTestId(SHOT_FORM_TEST_ID).props.keyboardDismissMode,
+      ).toBe('interactive')
+    } finally {
+      focus.mockRestore()
+    }
   })
 
   it('sends a comma decimal dose as dotted text', async () => {
@@ -952,6 +958,27 @@ describe('log espresso shot', () => {
       ).toBeUndefined()
     } finally {
       keyboardListeners.mockRestore()
+    }
+  })
+
+  it('pads the recipe fields over the keyboard on Android', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const keyboardListeners = jest.spyOn(Keyboard, 'addListener')
+    try {
+      const { api } = fakeApi(catalog())
+      await renderApp(<App auth={signedIn} espresso={api} />)
+      await openForm()
+      await fireEvent(screen.getByTestId(fieldTestId(LABEL_DOSE)), 'focus')
+
+      expect(
+        screen.getByTestId(SHOT_FORM_TEST_ID).props.keyboardDismissMode,
+      ).toBe('on-drag')
+      expect(
+        await raiseKeyboardOver(SHOT_FORM_KEYBOARD_TEST_ID, keyboardListeners),
+      ).toBe(300)
+    } finally {
+      keyboardListeners.mockRestore()
+      platform.restore()
     }
   })
 

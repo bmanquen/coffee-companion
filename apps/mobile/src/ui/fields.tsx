@@ -28,15 +28,18 @@ const NO_RESULTS = 'No results found.'
 const ADD_FAILED = 'Something went wrong. Try again.'
 const ADDING = 'Adding…'
 
-export const FORM_KEYBOARD_AVOIDING: KeyboardAvoidingViewProps['behavior'] =
-  Platform.OS === 'ios' ? undefined : 'padding'
+export function formKeyboardAvoiding(): KeyboardAvoidingViewProps['behavior'] {
+  return Platform.OS === 'ios' ? undefined : 'padding'
+}
 
-export const FORM_SCROLL_KEYBOARD: Pick<
+export function formScrollKeyboard(): Pick<
   ScrollViewProps,
   'keyboardDismissMode' | 'automaticallyAdjustKeyboardInsets'
-> = {
-  keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
-  automaticallyAdjustKeyboardInsets: true,
+> {
+  return {
+    keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
+    automaticallyAdjustKeyboardInsets: true,
+  }
 }
 
 const NUMBER_PADS = new Set(['decimal-pad', 'number-pad', 'numeric'])
@@ -53,7 +56,10 @@ export function useFieldChain<TKey extends string>(keys: Array<TKey>) {
         if (input) inputs.current.set(key, input)
         else inputs.current.delete(key)
       },
-      onNext: index < keys.length - 1 ? () => focus(index + 1) : undefined,
+      onNext:
+        index >= 0 && index < keys.length - 1
+          ? () => focus(index + 1)
+          : undefined,
     }
   }
 }

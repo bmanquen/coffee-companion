@@ -23,10 +23,10 @@ import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import {
   ErrorBanner,
-  FORM_KEYBOARD_AVOIDING,
-  FORM_SCROLL_KEYBOARD,
   Field,
   SelectField,
+  formKeyboardAvoiding,
+  formScrollKeyboard,
 } from '../ui/fields'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
@@ -227,12 +227,12 @@ export function CoffeeForm({
   const selectsDisabled = busy || !pickLists
 
   return (
-    <KeyboardAvoidingView behavior={FORM_KEYBOARD_AVOIDING} style={styles.fill}>
+    <KeyboardAvoidingView behavior={formKeyboardAvoiding()} style={styles.fill}>
       <ScrollView
         accessibilityLabel={coffee ? EDIT_COFFEE : ADD_COFFEE}
         testID={COFFEE_FORM_TEST_ID}
         keyboardShouldPersistTaps="handled"
-        {...FORM_SCROLL_KEYBOARD}
+        {...formScrollKeyboard()}
         contentContainerStyle={styles.form}
         style={styles.fill}
       >

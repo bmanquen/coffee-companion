@@ -42,10 +42,10 @@ import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import {
   ErrorBanner,
-  FORM_KEYBOARD_AVOIDING,
-  FORM_SCROLL_KEYBOARD,
   Field,
   SelectField,
+  formKeyboardAvoiding,
+  formScrollKeyboard,
   useFieldChain,
 } from '../ui/fields'
 import { openAddCoffee } from '../home/brew-setup'
@@ -278,12 +278,12 @@ export function MethodBrewForm({
   })
 
   return (
-    <KeyboardAvoidingView behavior={FORM_KEYBOARD_AVOIDING} style={styles.fill}>
+    <KeyboardAvoidingView behavior={formKeyboardAvoiding()} style={styles.fill}>
       <ScrollView
         testID={kind.formTestId}
         accessibilityLabel={kind.logHeading}
         keyboardShouldPersistTaps="handled"
-        {...FORM_SCROLL_KEYBOARD}
+        {...formScrollKeyboard()}
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
