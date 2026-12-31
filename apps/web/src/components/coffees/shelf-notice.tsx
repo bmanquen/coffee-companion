@@ -20,7 +20,7 @@ export function ShelfCount({ shelf }: { shelf: ShelfState }) {
       aria-label="Your Shelf"
       className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div aria-hidden className="flex gap-1">
           {Array.from({ length: shelf.size }, (_, slot) => (
             <span
@@ -67,7 +67,7 @@ export function OffShelfBanner() {
         This Coffee is off your Shelf. New brews stay readable — earlier ones
         are Sealed until you upgrade.
       </p>
-      <div className="flex shrink-0 gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button asChild size="sm">
           <Link to="/brews">Log a brew</Link>
         </Button>

@@ -66,7 +66,7 @@ export function MethodPicker({
         <ChevronDownIcon className="size-4 opacity-50" />
       </button>
       {open && (
-        <div className="absolute z-50 mt-1 w-full min-w-64 rounded-md border bg-popover shadow-md @max-3xs:min-w-0">
+        <div className="absolute z-50 mt-1 w-full min-w-[min(16rem,calc(100cqw-1.5rem-2px))] rounded-md border bg-popover shadow-md">
           <Command>
             {/* The autofocused input moves focus into the Command on open, so
                 cmdk's arrow-key/Enter/Escape handling (bound to the Command
@@ -83,7 +83,6 @@ export function MethodPicker({
                       key={item.method}
                       value={item.label}
                       onSelect={() => handleSelect(item.method)}
-                      className="@max-3xs:flex-wrap"
                     >
                       <CheckIcon
                         className={cn(
@@ -91,16 +90,22 @@ export function MethodPicker({
                           isActive ? 'opacity-100' : 'opacity-0',
                         )}
                       />
-                      <span className="flex-1">{item.label}</span>
-                      <span
-                        className={cn(
-                          'text-xs @max-3xs:basis-full @max-3xs:pl-6',
-                          item.lastBrewedAt === null
-                            ? 'text-muted-foreground/60'
-                            : 'text-muted-foreground',
-                        )}
-                      >
-                        {formatLastBrewed(item.lastBrewedAt, now, item.status)}
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
+                        <span>{item.label}</span>
+                        <span
+                          className={cn(
+                            'text-xs',
+                            item.lastBrewedAt === null
+                              ? 'text-muted-foreground/60'
+                              : 'text-muted-foreground',
+                          )}
+                        >
+                          {formatLastBrewed(
+                            item.lastBrewedAt,
+                            now,
+                            item.status,
+                          )}
+                        </span>
                       </span>
                     </CommandItem>
                   )

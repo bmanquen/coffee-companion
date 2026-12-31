@@ -197,25 +197,76 @@ test('at 200% text on a 320px phone, the grinder limit stays on screen', async (
   expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(320)
 })
 
-test('at 200% text on a 320px phone, method picker options fit the menu', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 844 })
-  await page.goto('/dashboard')
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%'
-  })
-  await clickUntil(
-    page.getByRole('button', { name: /Brewing method/ }),
-    page.getByRole('option', { name: /AeroPress/ }),
-  )
-
-  const clippedOptions = await page
-    .getByRole('option')
-    .evaluateAll((options) =>
-      options
-        .filter((option) => option.scrollWidth > option.clientWidth)
-        .map((option) => option.textContent),
+for (const [width, textSize] of [
+  [320, '112.5%'],
+  [360, '125%'],
+  [390, '137.5%'],
+  [430, '150%'],
+  [320, '200%'],
+]) {
+  test(`at ${textSize} text on a ${width}px phone, the method picker menu and its options fit`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: Number(width), height: 844 })
+    await page.goto('/dashboard')
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size
+    }, String(textSize))
+    await clickUntil(
+      page.getByRole('button', { name: /Brewing method/ }),
+      page.getByRole('option', { name: /AeroPress/ }),
     )
-  expect(clippedOptions).toEqual([])
-})
+
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    )
+    expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+    const clippedOptions = await page
+      .getByRole('option')
+      .evaluateAll((options) =>
+        options
+          .filter((option) => option.scrollWidth > option.clientWidth)
+          .map((option) => option.textContent),
+      )
+    expect(clippedOptions).toEqual([])
+  })
+}
+
+for (const path of ['/brews', '/coffees']) {
+  for (const width of [320, 340]) {
+    test(`at 200% text on a ${width}px phone, ${path} with Sealed and off-Shelf rows stays on screen`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(path)
+      await expect(
+        page.locator('div.lg\\:hidden > div.rounded-lg.border').first(),
+      ).toBeVisible()
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%'
+      })
+
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      )
+      expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+      const clipped = await page.locator('main').evaluate((main) => {
+        const viewport = document.documentElement.clientWidth
+        return [...main.querySelectorAll('button, a')]
+          .filter((el) => {
+            const box = el.getBoundingClientRect()
+            return (
+              box.width > 0 &&
+              (el.scrollWidth > el.clientWidth + 1 || box.right > viewport + 1)
+            )
+          })
+          .map((el) => el.textContent)
+      })
+      expect(clipped).toEqual([])
+    })
+  }
+}
