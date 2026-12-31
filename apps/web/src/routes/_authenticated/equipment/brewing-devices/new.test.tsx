@@ -147,6 +147,48 @@ describe('NewBrewingDevice from the first-brew checklist', () => {
     }
   })
 
+  it('drops a device list read begun before the save', async () => {
+    mocks.search = { from: 'setup', type: 'Espresso' }
+    mocks.back.mockClear()
+    const saved = [{ id: 'device-linea', name: 'Linea Mini' }]
+    let listReads = 0
+    let finishEarly: (value: Response) => void = () => {}
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) => {
+        if (!String(input).includes('brewingDevice.list')) {
+          return Promise.resolve(trpcSuccess({}))
+        }
+        listReads += 1
+        if (listReads === 1) {
+          return new Promise((resolve) => {
+            finishEarly = resolve
+          })
+        }
+        return Promise.resolve(trpcSuccess(saved))
+      })
+    try {
+      const { Wrapper, queryClient, trpc } = seeded()
+      void queryClient.prefetchQuery(trpc.brewingDevice.list.queryOptions())
+      await waitFor(() => expect(listReads).toBe(1))
+      render(<NewBrewingDevice />, { wrapper: Wrapper })
+
+      fillAndAdd()
+      await waitFor(() => expect(mocks.back).toHaveBeenCalledTimes(1))
+      finishEarly(trpcSuccess([]))
+
+      expect(
+        await queryClient.fetchQuery({
+          ...trpc.brewingDevice.list.queryOptions(),
+          staleTime: 30_000,
+        }),
+      ).toEqual(saved)
+    } finally {
+      mocks.search = {}
+      fetchSpy.mockRestore()
+    }
+  })
+
   it('stays put when the save settles after the form closed', async () => {
     mocks.search = { from: 'setup', type: 'Espresso' }
     mocks.navigate.mockClear()

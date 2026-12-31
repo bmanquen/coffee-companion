@@ -35,6 +35,7 @@ function NewGrinder() {
   const createGrinder = useMutation(
     trpc.grinder.create.mutationOptions({
       onSuccess: async () => {
+        await queryClient.cancelQueries(trpc.grinder.list.queryFilter())
         await queryClient.refetchQueries(trpc.grinder.list.queryFilter())
         if (!mounted.current) return
         if (search.from && router.history.canGoBack()) router.history.back()
