@@ -386,3 +386,39 @@ test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await cards.first().click()
   await expect.poll(() => regionHeight(cards.first())).toBeGreaterThan(20)
 })
+
+for (const { textSize, framed } of [
+  { textSize: '100%', framed: true },
+  { textSize: '200%', framed: false },
+]) {
+  test(`coffees page on a 320px phone at ${textSize} text ${framed ? 'keeps' : 'drops'} the panel frame`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.goto('/coffees')
+    const cards = page.locator(mobileCards)
+    await expect(cards.first()).toBeVisible()
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size
+    }, textSize)
+    const panel = page
+      .locator('[data-slot="card"]')
+      .filter({ has: cards.first() })
+    await expect(panel).toHaveCount(1)
+    const frame = await panel.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        border:
+          parseFloat(style.borderLeftWidth) +
+          parseFloat(style.borderRightWidth),
+        padding: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
+      }
+    })
+    if (framed) {
+      expect(frame.border).toBeGreaterThan(0)
+      expect(frame.padding).toBeGreaterThan(0)
+    } else {
+      expect(frame).toEqual({ border: 0, padding: 0 })
+    }
+  })
+}
