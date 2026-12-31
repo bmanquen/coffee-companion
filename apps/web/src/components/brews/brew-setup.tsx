@@ -1,8 +1,4 @@
-import { AEROPRESS_DEVICE_TYPE } from '@coffee-companion/api/lib/aeropress'
-import { COLD_BREW_DEVICE_TYPE } from '@coffee-companion/api/lib/cold-brew'
-import { ESPRESSO_DEVICE_TYPE } from '@coffee-companion/api/lib/espresso'
-import { FRENCH_PRESS_DEVICE_TYPE } from '@coffee-companion/api/lib/frenchpress'
-import { POUR_OVER_DEVICE_TYPE } from '@coffee-companion/api/lib/pourover'
+import { BREW_DEVICE_TYPE } from '@coffee-companion/api/lib/brew-device-types'
 import {
   ADD_A_COFFEE,
   BREW_SETUP_HEADING,
@@ -19,17 +15,12 @@ import type {
   BrewSetupMethod,
   BrewSetupStep,
 } from '@coffee-companion/brew-display'
+import type { QueryClient } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
+import type { TRPCOptionsProxy } from '@trpc/tanstack-react-query'
+import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 
 export const SETUP_RETURN = 'setup'
-
-const DEVICE_TYPE: Record<BrewSetupMethod, string> = {
-  espresso: ESPRESSO_DEVICE_TYPE,
-  pourover: POUR_OVER_DEVICE_TYPE,
-  frenchpress: FRENCH_PRESS_DEVICE_TYPE,
-  aeropress: AEROPRESS_DEVICE_TYPE,
-  coldbrew: COLD_BREW_DEVICE_TYPE,
-}
 
 type SetupLists = {
   coffees: Array<unknown>
@@ -42,7 +33,7 @@ function setupSteps(method: BrewSetupMethod, lists: SetupLists) {
     coffee: lists.coffees.length > 0,
     grinder: lists.grinders.length > 0,
     device: lists.devices.some(
-      (device) => device.type.name === DEVICE_TYPE[method],
+      (device) => device.type.name === BREW_DEVICE_TYPE[method],
     ),
   })
 }
@@ -65,11 +56,23 @@ export function useBrewSetup(method: BrewSetupMethod) {
   return firstMissingStep(steps) ? steps : null
 }
 
-export function redirectToMissingSetup(
+export async function redirectToMissingSetup(
+  queryClient: QueryClient,
+  trpc: TRPCOptionsProxy<TRPCRouter>,
   method: BrewSetupMethod,
-  lists: SetupLists,
 ) {
-  const missing = firstMissingStep(setupSteps(method, lists))
+  const staleTime = ESPRESSO_COFFEES_STALE_TIME_MS
+  const [coffees, grinders, devices] = await Promise.all([
+    queryClient.fetchQuery({ ...trpc.coffee.getAll.queryOptions(), staleTime }),
+    queryClient.fetchQuery({ ...trpc.grinder.list.queryOptions(), staleTime }),
+    queryClient.fetchQuery({
+      ...trpc.brewingDevice.list.queryOptions(),
+      staleTime,
+    }),
+  ])
+  const missing = firstMissingStep(
+    setupSteps(method, { coffees, grinders, devices }),
+  )
   if (missing) throw redirect(stepLink(missing, method))
 }
 
@@ -102,7 +105,7 @@ function stepLink(step: BrewSetupStep, method: BrewSetupMethod) {
   }
   return {
     to: '/equipment/brewing-devices/new',
-    search: { from: SETUP_RETURN, type: DEVICE_TYPE[method] },
+    search: { from: SETUP_RETURN, type: BREW_DEVICE_TYPE[method] },
   } satisfies Pick<LinkProps, 'to' | 'search'>
 }
 

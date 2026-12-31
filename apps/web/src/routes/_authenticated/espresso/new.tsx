@@ -50,16 +50,7 @@ import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/espresso/new')({
   loader: async ({ context }) => {
-    const coffees = await context.queryClient.ensureQueryData(
-      context.trpc.coffee.getAll.queryOptions(),
-    )
-    const grinders = await context.queryClient.ensureQueryData(
-      context.trpc.grinder.list.queryOptions(),
-    )
-    const devices = await context.queryClient.ensureQueryData(
-      context.trpc.brewingDevice.list.queryOptions(),
-    )
-    redirectToMissingSetup('espresso', { coffees, grinders, devices })
+    await redirectToMissingSetup(context.queryClient, context.trpc, 'espresso')
   },
   component: NewEspressoShot,
 })

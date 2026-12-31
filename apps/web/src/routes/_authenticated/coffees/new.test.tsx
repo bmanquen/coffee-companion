@@ -11,6 +11,7 @@ const ROAST_LEVEL = '00000000-0000-4000-8000-000000000002'
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   back: vi.fn(),
+  canGoBack: true,
   search: {},
   track: vi.fn(),
 }))
@@ -23,7 +24,9 @@ vi.mock('@tanstack/react-router', () => ({
     useSearch: () => mocks.search,
   }),
   useNavigate: () => mocks.navigate,
-  useRouter: () => ({ history: { back: mocks.back } }),
+  useRouter: () => ({
+    history: { back: mocks.back, canGoBack: () => mocks.canGoBack },
+  }),
 }))
 
 vi.mock('@/components/form/search-select', () => ({
@@ -115,33 +118,55 @@ describe('NewCoffee', () => {
     }
   })
 
-  it('goes back to the first-brew checklist after a save it was opened from', async () => {
-    mocks.search = { from: 'setup' }
-    mocks.navigate.mockClear()
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(() => Promise.resolve(trpcSuccess([])))
-    try {
-      const { Wrapper } = seeded()
-      render(<NewCoffee />, { wrapper: Wrapper })
-      fireEvent.change(screen.getByLabelText(/^Name/), {
-        target: { value: 'Ethiopia Guji' },
-      })
-      fireEvent.change(screen.getByRole('combobox', { name: 'Roaster' }), {
-        target: { value: ROASTER },
-      })
-      fireEvent.change(screen.getByRole('combobox', { name: 'Roast Level' }), {
-        target: { value: ROAST_LEVEL },
-      })
-      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  it.each([
+    { canGoBack: true, returns: 'goes back', expectBack: 1, expectTo: null },
+    {
+      canGoBack: false,
+      returns: 'opens Coffees, with no page behind it,',
+      expectBack: 0,
+      expectTo: '/coffees',
+    },
+  ])(
+    'after a save opened from the first-brew checklist, $returns',
+    async ({ canGoBack, expectBack, expectTo }) => {
+      mocks.search = { from: 'setup' }
+      mocks.canGoBack = canGoBack
+      mocks.navigate.mockClear()
+      mocks.back.mockClear()
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(() => Promise.resolve(trpcSuccess([])))
+      try {
+        const { Wrapper } = seeded()
+        render(<NewCoffee />, { wrapper: Wrapper })
+        fireEvent.change(screen.getByLabelText(/^Name/), {
+          target: { value: 'Ethiopia Guji' },
+        })
+        fireEvent.change(screen.getByRole('combobox', { name: 'Roaster' }), {
+          target: { value: ROASTER },
+        })
+        fireEvent.change(
+          screen.getByRole('combobox', { name: 'Roast Level' }),
+          { target: { value: ROAST_LEVEL } },
+        )
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-      await waitFor(() => expect(mocks.back).toHaveBeenCalledTimes(1))
-      expect(mocks.navigate).not.toHaveBeenCalled()
-    } finally {
-      mocks.search = {}
-      fetchSpy.mockRestore()
-    }
-  })
+        await waitFor(() =>
+          expect(
+            mocks.back.mock.calls.length + mocks.navigate.mock.calls.length,
+          ).toBe(1),
+        )
+        expect(mocks.back).toHaveBeenCalledTimes(expectBack)
+        if (expectTo) {
+          expect(mocks.navigate).toHaveBeenCalledWith({ to: expectTo })
+        }
+      } finally {
+        mocks.search = {}
+        mocks.canGoBack = true
+        fetchSpy.mockRestore()
+      }
+    },
+  )
 
   it('disables Add while create is pending', async () => {
     let finishCreate: (value: Response) => void = () => {}

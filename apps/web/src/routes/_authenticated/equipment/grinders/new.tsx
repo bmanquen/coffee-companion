@@ -34,7 +34,7 @@ function NewGrinder() {
     trpc.grinder.create.mutationOptions({
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.grinder.list.queryOptions())
-        if (search.from) router.history.back()
+        if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/equipment' })
       },
     }),

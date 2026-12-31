@@ -31,6 +31,7 @@ import {
 } from './brew-setup'
 import type { EquipmentApi, GearSave } from '../equipment/types'
 import type { EspressoApi, NamedOption } from '../espresso/types'
+import type { MethodBrewApi, MethodBrewCatalog } from '../method-brew/types'
 
 const COFFEE = { id: 'coffee-guji', name: 'Ethiopia Guji' }
 const TYPES = [
@@ -166,6 +167,50 @@ describe('first brew setup', () => {
 
     await fireEvent.press(screen.getByTestId(POUR_OVER.logBrewTestId))
     expect(await screen.findByTestId(COFFEE_FORM_TEST_ID)).toBeTruthy()
+  })
+
+  it('keeps Log Brew disabled until the method catalog loads', async () => {
+    const { espresso, equipment } = account({})
+    let resolveCatalog: (catalog: MethodBrewCatalog) => void = () => {}
+    const pourOver: MethodBrewApi = {
+      ...idleMethodBrewApi,
+      catalog: () =>
+        new Promise((resolve) => {
+          resolveCatalog = resolve
+        }),
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={espresso}
+        equipment={equipment}
+        pourOver={pourOver}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(LABEL_BREW_METHOD)),
+    )
+    await fireEvent.press(screen.getByTestId(selectOptionTestId(POUR_OVER.id)))
+
+    const logBrew = await screen.findByTestId(POUR_OVER.logBrewTestId)
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(POUR_OVER.logBrewTestId).props.accessibilityState
+          ?.disabled,
+      ).toBe(true),
+    )
+    await fireEvent.press(logBrew)
+    expect(screen.queryByTestId(COFFEE_FORM_TEST_ID)).toBeNull()
+
+    resolveCatalog({ coffees: [], methods: [], grinders: [], devices: [] })
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(POUR_OVER.logBrewTestId).props.accessibilityState
+          ?.disabled,
+      ).toBe(false),
+    )
   })
 
   it('offers Add a coffee in an empty Coffee picker', async () => {

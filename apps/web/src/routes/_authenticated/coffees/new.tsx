@@ -95,7 +95,7 @@ function NewCoffeeComponent() {
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.coffee.getAll.queryOptions())
         track('coffee_created')
-        if (search.from) router.history.back()
+        if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/coffees' })
       },
     }),

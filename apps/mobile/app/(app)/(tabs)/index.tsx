@@ -52,7 +52,7 @@ export default function BrewsTab() {
     filters: shotFilters,
     setFilters: setShotFilters,
   } = espresso
-  const setupSteps = useBrewSetup(method, {
+  const { steps: setupSteps, pending: setupPending } = useBrewSetup(method, {
     userId,
     brewApi,
     espressoCatalog: catalog,
@@ -144,6 +144,7 @@ export default function BrewsTab() {
           filters={brewFilters}
           onClearFilters={clearFilters}
           setup={setup}
+          canLog={!setupPending}
         />
       ) : (
         <ShotList

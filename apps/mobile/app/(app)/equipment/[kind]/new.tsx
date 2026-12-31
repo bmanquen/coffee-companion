@@ -29,7 +29,7 @@ export default function NewGear() {
         typeName={type}
         onDone={() =>
           leave(() =>
-            from === SETUP_RETURN
+            from === SETUP_RETURN && router.canGoBack()
               ? router.back()
               : router.dismissTo(`/equipment?kind=${kind}`),
           )

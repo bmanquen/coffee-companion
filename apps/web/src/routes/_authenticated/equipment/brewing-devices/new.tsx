@@ -64,7 +64,7 @@ function NewBrewingDevice() {
     trpc.brewingDevice.create.mutationOptions({
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.brewingDevice.list.queryOptions())
-        if (search.from) router.history.back()
+        if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/equipment' })
       },
     }),

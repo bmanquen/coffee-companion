@@ -1,8 +1,4 @@
-import { AEROPRESS_DEVICE_TYPE } from '@coffee-companion/api/lib/aeropress'
-import { COLD_BREW_DEVICE_TYPE } from '@coffee-companion/api/lib/cold-brew'
-import { ESPRESSO_DEVICE_TYPE } from '@coffee-companion/api/lib/espresso'
-import { FRENCH_PRESS_DEVICE_TYPE } from '@coffee-companion/api/lib/frenchpress'
-import { POUR_OVER_DEVICE_TYPE } from '@coffee-companion/api/lib/pourover'
+import { BREW_DEVICE_TYPE } from '@coffee-companion/api/lib/brew-device-types'
 import {
   BREW_SETUP_HEADING,
   BREW_SETUP_INTRO,
@@ -27,14 +23,6 @@ export const BREW_SETUP_TEST_ID = 'brew-setup'
 export const BREW_SETUP_STEP_TEST_ID_PREFIX = 'brew-setup-'
 export const SETUP_RETURN = 'brews'
 
-const DEVICE_TYPE: Record<MobileBrewMethod, string> = {
-  espresso: ESPRESSO_DEVICE_TYPE,
-  pourover: POUR_OVER_DEVICE_TYPE,
-  frenchpress: FRENCH_PRESS_DEVICE_TYPE,
-  aeropress: AEROPRESS_DEVICE_TYPE,
-  coldbrew: COLD_BREW_DEVICE_TYPE,
-}
-
 export function useBrewSetup(
   method: MobileBrewMethod,
   {
@@ -53,14 +41,15 @@ export function useBrewSetup(
     queryFn: () => (kind ? brewApi[kind.id].catalog() : null),
     enabled: kind != null,
   })
+  const pending = kind != null && catalog.isPending
   const loaded = kind ? catalog.data : espressoCatalog
-  if (!loaded) return null
+  if (!loaded) return { steps: null, pending }
   const steps = brewSetupSteps(method, {
     coffee: loaded.coffees.length > 0,
     grinder: loaded.grinders.length > 0,
     device: loaded.devices.length > 0,
   })
-  return firstMissingStep(steps) ? steps : null
+  return { steps: firstMissingStep(steps) ? steps : null, pending }
 }
 
 export function openAddCoffee() {
@@ -78,7 +67,11 @@ export function openSetupStep(step: BrewSetupStep, method: MobileBrewMethod) {
   } else {
     router.push({
       pathname: '/equipment/[kind]/new',
-      params: { kind: 'device', type: DEVICE_TYPE[method], from: SETUP_RETURN },
+      params: {
+        kind: 'device',
+        type: BREW_DEVICE_TYPE[method],
+        from: SETUP_RETURN,
+      },
     })
   }
 }

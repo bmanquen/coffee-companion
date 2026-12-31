@@ -21,7 +21,7 @@ export default function NewCoffee() {
         coffee={null}
         onSaved={() =>
           leave(() =>
-            from === SETUP_RETURN
+            from === SETUP_RETURN && router.canGoBack()
               ? router.back()
               : router.dismissTo('/coffees'),
           )

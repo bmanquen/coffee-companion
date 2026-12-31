@@ -36,23 +36,14 @@ import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/pourover/new')({
   loader: async ({ context }) => {
-    const coffees = await context.queryClient.ensureQueryData(
-      context.trpc.coffee.getAll.queryOptions(),
-    )
+    await redirectToMissingSetup(context.queryClient, context.trpc, 'pourover')
     await context.queryClient.ensureQueryData(
       context.trpc.pouroverMethod.list.queryOptions(),
-    )
-    const grinders = await context.queryClient.ensureQueryData(
-      context.trpc.grinder.list.queryOptions(),
-    )
-    const devices = await context.queryClient.ensureQueryData(
-      context.trpc.brewingDevice.list.queryOptions(),
     )
     // Used to prefill the form from the coffee's most recent brew.
     await context.queryClient.ensureQueryData(
       context.trpc.pouroverBrew.getAll.queryOptions(),
     )
-    redirectToMissingSetup('pourover', { coffees, grinders, devices })
   },
   component: NewPouroverBrew,
 })

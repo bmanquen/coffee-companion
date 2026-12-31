@@ -36,6 +36,7 @@
     "./lib/pourover": "./src/lib/pourover.ts",
     "./lib/frenchpress": "./src/lib/frenchpress.ts",
     "./lib/cold-brew": "./src/lib/cold-brew.ts",
+    "./lib/brew-device-types": "./src/lib/brew-device-types.ts",
     "./lib/calendar-date": "./src/lib/calendar-date.ts",
     "./lib/text-limits": "./src/lib/text-limits.ts",
     "./lib/dialed-in-brew": "./src/lib/dialed-in-brew.ts",
