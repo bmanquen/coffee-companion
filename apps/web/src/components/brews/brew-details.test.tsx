@@ -54,8 +54,11 @@ describe('BrewDetails', () => {
       const notes = screen.getByText('long notes')
       expect(notes.className).toContain('line-clamp-4')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+      const showMore = screen.getByRole('button', { name: 'Show more' })
+      showMore.focus()
+      fireEvent.click(showMore)
 
+      expect(document.activeElement).toBe(notes)
       expect(notes.className).not.toContain('line-clamp-4')
       expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
       expect(onCardClick).not.toHaveBeenCalled()

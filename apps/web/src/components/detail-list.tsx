@@ -4,11 +4,6 @@ import type { ReactNode } from 'react'
 
 export type DetailRow = { label: string; value: ReactNode; fullWidth?: boolean }
 
-// The label/value detail grid shared by the entity detail components
-// (BrewDetails, CoffeeDetails), rendered inside a card's expander or a desktop
-// table sub-row (see ADR-0003). Notes always spans the full width, with a
-// dimmed placeholder when empty. Each entity owns its own field mapping; this
-// owns only the presentation shell.
 export function DetailList({
   rows,
   notes,
@@ -76,8 +71,9 @@ function ClampedNotes({ notes }: { notes: string }) {
     <>
       <p
         ref={textRef}
+        tabIndex={-1}
         className={cn(
-          'whitespace-pre-wrap break-words',
+          'whitespace-pre-wrap break-words outline-none',
           !expanded && 'max-lg:line-clamp-4',
         )}
       >
@@ -89,6 +85,7 @@ function ClampedNotes({ notes }: { notes: string }) {
           className="mt-1 font-medium text-primary underline-offset-4 hover:underline"
           onClick={(e) => {
             e.stopPropagation()
+            textRef.current?.focus()
             setExpanded(true)
           }}
         >

@@ -98,9 +98,11 @@ test.describe('dashboard brew cards', () => {
     expect(clampedHeight).toBeGreaterThan(lineHeight * 3.5)
     expect(clampedHeight).toBeLessThan(lineHeight * 4.5)
 
-    await card.getByRole('button', { name: 'Show more' }).click()
+    await card.getByRole('button', { name: 'Show more' }).focus()
+    await page.keyboard.press('Enter')
 
     await expect(card.getByRole('button', { name: 'Show more' })).toHaveCount(0)
+    await expect(notes).toBeFocused()
     await expect
       .poll(async () => (await notes.boundingBox())?.height ?? 0)
       .toBeGreaterThan(lineHeight * 4.5)
