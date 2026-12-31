@@ -78,27 +78,49 @@ test.describe('dashboard brew cards', () => {
   })
 })
 
-test('coffees page: a collapsed card clamps its name and subtitle until expanded', async ({
-  page,
-}) => {
-  await page.setViewportSize(mobile)
-  await page.goto('/coffees')
-  const card = page.locator(mobileCards).filter({ hasText: 'Ethiopia Guji' })
-  await expect(card).toBeVisible()
-  const title = card.locator('.font-medium').first()
-  const subtitle = card.getByText('Ethiopia, Guji', { exact: true })
-  const clamp = (locator: Locator) =>
-    locator.evaluate((el) => getComputedStyle(el).webkitLineClamp)
+for (const width of [320, 390]) {
+  test(`coffees page ${width}px: a collapsed card clamps a long name to two lines and its subtitle to one until expanded`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/coffees')
+    const card = page.locator(mobileCards).filter({ hasText: 'Ethiopia Guji' })
+    await expect(card).toBeVisible()
+    await waitForHydration(card)
+    const title = await card.locator('.font-medium').first().elementHandle()
+    const subtitle = await card
+      .getByText('Ethiopia, Guji', { exact: true })
+      .elementHandle()
+    const longText = ' Washed Natural Anaerobic Honey Lot 42 Superlongunbrokenvarietalname'.repeat(3)
+    for (const element of [title, subtitle]) {
+      await element.evaluate((el, text) => {
+        el.append(text)
+      }, longText)
+    }
+    const lines = (element: typeof title) =>
+      element.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return {
+          lines: el.getBoundingClientRect().height / parseFloat(style.lineHeight),
+          overflow: el.scrollWidth - el.clientWidth,
+        }
+      })
 
-  expect(await clamp(title)).toBe('2')
-  expect(await clamp(subtitle)).toBe('1')
+    const collapsedTitle = await lines(title)
+    const collapsedSubtitle = await lines(subtitle)
+    expect(Math.round(collapsedTitle.lines)).toBe(2)
+    expect(Math.round(collapsedSubtitle.lines)).toBe(1)
 
-  await waitForHydration(card)
-  await card.click()
-  await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
-  expect(await clamp(title)).toBe('none')
-  expect(await clamp(subtitle)).toBe('none')
-})
+    await card.click()
+    await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
+    const expandedTitle = await lines(title)
+    const expandedSubtitle = await lines(subtitle)
+    expect(expandedTitle.lines).toBeGreaterThan(2.5)
+    expect(expandedSubtitle.lines).toBeGreaterThan(1.5)
+    expect(expandedTitle.overflow).toBeLessThanOrEqual(0)
+    expect(expandedSubtitle.overflow).toBeLessThanOrEqual(0)
+  })
+}
 
 test('brews page: the roaster moves from the title to the subtitle on phones', async ({
   page,

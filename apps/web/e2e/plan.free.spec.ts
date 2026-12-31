@@ -114,6 +114,34 @@ test('the coffee library says the Shelf is full and why an off-Shelf coffee read
   )
 })
 
+test('a phone card keeps the whole Off your Shelf badge inside its clamped title at 200% text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.goto('/coffees')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  const badge = page
+    .locator('div.lg\\:hidden > div.rounded-lg.border')
+    .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
+    .getByText('Off your Shelf', { exact: true })
+  await expect(badge).toBeVisible()
+
+  const overflow = await badge.evaluate((el) => {
+    const title = el.parentElement?.getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    return {
+      clipped: el.scrollWidth - el.clientWidth,
+      right: box.right - (title?.right ?? 0),
+      bottom: box.bottom - (title?.bottom ?? 0),
+    }
+  })
+  expect(overflow.clipped).toBeLessThanOrEqual(0)
+  expect(overflow.right).toBeLessThanOrEqual(0)
+  expect(overflow.bottom).toBeLessThanOrEqual(0)
+})
+
 test('an off-Shelf coffee is still loggable, and the new brew reads straight away', async ({
   page,
 }) => {
