@@ -77,6 +77,13 @@ test.describe('dashboard brew cards', () => {
     expect(Math.abs((name?.x ?? 0) - (label?.x ?? 100))).toBeLessThan(2)
     expect(name?.y ?? 0).toBeGreaterThan(label?.y ?? Infinity)
     expect(brand?.y ?? 0).toBeGreaterThan(name?.y ?? Infinity)
+
+    const gear = card.locator('dd').filter({ hasText: 'Niche Zero' })
+    expect(await gear.innerText()).toBe('Niche Zero\nNiche')
+    const color = (text: string) =>
+      card.getByText(text, { exact: true }).evaluate((el) => getComputedStyle(el).color)
+    expect(await color('Niche')).toBe(await color('Grinder'))
+    expect(await color('Niche')).not.toBe(await color('Niche Zero'))
   })
 
   for (const width of [320, 390]) {
@@ -212,6 +219,22 @@ test.describe('dashboard brew cards', () => {
     const label = await region.getByText('Grinder', { exact: true }).boundingBox()
     expect(Math.abs((name?.y ?? Infinity) - (label?.y ?? 0))).toBeLessThan(4)
     expect(name?.x ?? 0).toBeGreaterThan((label?.x ?? Infinity) + 20)
+  })
+
+  test('desktop: notes show in full with no Show more', async ({ page }) => {
+    await page.setViewportSize(desktop)
+    await page.goto('/brews?method=aeropress')
+    const detailRow = page.locator('div.lg\\:block tbody tr').filter({ hasText: 'Bloom 30s' })
+    const row = detailRow.locator('xpath=preceding-sibling::tr[1]')
+    await waitForHydration(row)
+    await row.click()
+    const notes = detailRow.getByText(/^Bloom 30s/)
+    await expect(notes).toBeVisible()
+    const lineHeight = await notes.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))
+    await expect
+      .poll(async () => (await notes.boundingBox())?.height ?? 0)
+      .toBeGreaterThan(lineHeight * 4.5)
+    await expect(detailRow.getByRole('button', { name: 'Show more' })).toHaveCount(0)
   })
 })
 
