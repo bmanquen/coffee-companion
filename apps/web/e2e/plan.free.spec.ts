@@ -293,6 +293,31 @@ for (const { width, textSize } of [
   })
 }
 
+test('at normal text on a 390px phone, a Sealed row keeps Unlock beside its message', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/brews')
+  const unlock = page
+    .locator('div.lg\\:hidden')
+    .getByRole('link', { name: 'Unlock' })
+    .first()
+  await expect(unlock).toBeVisible()
+  const message = unlock.locator('xpath=../span')
+
+  const messageBox = await message.boundingBox()
+  const unlockBox = await unlock.boundingBox()
+  expect(unlockBox?.x ?? 0).toBeGreaterThanOrEqual(
+    (messageBox?.x ?? Infinity) + (messageBox?.width ?? 0),
+  )
+  expect(unlockBox?.y ?? Infinity).toBeLessThan(
+    (messageBox?.y ?? 0) + (messageBox?.height ?? 0),
+  )
+  expect(messageBox?.y ?? Infinity).toBeLessThan(
+    (unlockBox?.y ?? 0) + (unlockBox?.height ?? 0),
+  )
+})
+
 for (const path of ['/brews', '/coffees']) {
   for (const width of [320, 340]) {
     test(`at 200% text on a ${width}px phone, ${path} with Sealed and off-Shelf rows stays on screen`, async ({

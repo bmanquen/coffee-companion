@@ -167,6 +167,30 @@ test.describe('phone layout at large text', () => {
     }
   }
 
+  for (const width of [320, 390]) {
+    test(`brewing devices header keeps Add beside its heading at ${width}px and normal text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/equipment')
+      const heading = page.getByRole('heading', { name: 'Brewing Devices' })
+      await clickUntil(page.getByRole('tab', { name: 'Brewing Devices' }), heading)
+      const add = page.getByRole('button', { name: /Add Brewing Device/ })
+
+      const headingBox = await heading.boundingBox()
+      const addBox = await add.boundingBox()
+      expect(addBox?.x ?? 0).toBeGreaterThanOrEqual(
+        (headingBox?.x ?? Infinity) + (headingBox?.width ?? 0) - 1,
+      )
+      expect(addBox?.y ?? Infinity).toBeLessThan(
+        (headingBox?.y ?? 0) + (headingBox?.height ?? 0),
+      )
+      expect(headingBox?.y ?? Infinity).toBeLessThan(
+        (addBox?.y ?? 0) + (addBox?.height ?? 0),
+      )
+    })
+  }
+
   for (const { width, textSize } of [
     { width: 350, textSize: '125%' },
     { width: 320, textSize: '112.5%' },
