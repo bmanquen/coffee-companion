@@ -543,90 +543,90 @@ for (const { width, textSize } of [
   })
 }
 
-test('the coffee filter keeps long coffee names inside it at 320px and 200% text', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 844 })
-  await page.goto('/brews?method=espresso')
-  const trigger = page.getByRole('button', { name: 'All coffees' })
-  await expect(trigger).toBeVisible()
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%'
-  })
-  const option = page.getByRole('option', { name: 'Guatemala Huehuetenango' })
-  await clickUntil(trigger, option)
-
-  const longWord = 'Wolfeschlegelsteinhausenbergerdorff'
-  const clipped = (el: Element) =>
-    Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight)
-  const pageOverflow = () =>
-    page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    )
-
-  const optionLayout = await option.evaluate((el, word) => {
-    const label = el.querySelector('span') ?? el
-    const text = [...label.childNodes].find((node) => node.nodeType === 3)
-    if (text) text.textContent = word
-    return {
-      replaced: el.textContent === word,
-      clipped: Math.max(
-        el.scrollWidth - el.clientWidth,
-        el.scrollHeight - el.clientHeight,
-      ),
-      right: el.getBoundingClientRect().right,
+for (const { width, textSize } of [
+  { width: 320, textSize: '200%' },
+  { width: 350, textSize: '125%' },
+]) {
+  test(`the coffee filter keeps long coffee names inside it at ${width}px and ${textSize} text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const trigger = page.getByRole('button', { name: 'All coffees' })
+    const option = page.getByRole('option', {
+      name: 'Guatemala Huehuetenango',
+    })
+    const openFilter = async () => {
+      await page.goto('/brews?method=espresso')
+      await expect(trigger).toBeVisible()
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+      await clickUntil(trigger, option)
     }
-  }, longWord)
-  expect(optionLayout.replaced).toBe(true)
-  expect(optionLayout.clipped, 'option label cut off').toBeLessThanOrEqual(1)
-  expect(optionLayout.right).toBeLessThanOrEqual(320)
-  expect(await pageOverflow(), 'page scrolls sideways').toBeLessThanOrEqual(0)
-
-  await page.goto('/brews?method=espresso')
-  await expect(trigger).toBeVisible()
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%'
-  })
-  await clickUntil(trigger, option)
-  await option.click()
-  const selected = page.getByRole('button', {
-    name: 'Guatemala Huehuetenango',
-    exact: true,
-  })
-  await expect(selected).toBeVisible()
-  const brokenWords = await selected.evaluate((el) => {
-    const broken = []
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
-        const range = document.createRange()
-        range.setStart(node, word.index)
-        range.setEnd(node, word.index + word[0].length)
-        if (range.getClientRects().length > 1) broken.push(word[0])
+    const measure = (el: Element, word: string | null) => {
+      const label = el.querySelector('span')
+      const text = label
+        ? [...label.childNodes].find((node) => node.nodeType === 3)
+        : undefined
+      if (word && text) text.textContent = word
+      const overflow = (box: Element | null) =>
+        box
+          ? Math.max(
+              box.scrollWidth - box.clientWidth,
+              box.scrollHeight - box.clientHeight,
+            )
+          : Infinity
+      const brokenWords = []
+      if (text) {
+        for (const match of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, match.index)
+          range.setEnd(text, match.index + match[0].length)
+          if (range.getClientRects().length > 1) brokenWords.push(match[0])
+        }
+      }
+      const labelBox = label?.getBoundingClientRect()
+      return {
+        text: el.textContent,
+        clipped: Math.max(overflow(el), overflow(label)),
+        right: (labelBox?.right ?? Infinity) - el.getBoundingClientRect().right,
+        lines: label
+          ? label.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(label).lineHeight)
+          : 0,
+        brokenWords,
+        page:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
       }
     }
-    return broken
-  })
-  expect(brokenWords).toEqual([])
-  expect(await selected.evaluate(clipped), 'name cut off').toBeLessThanOrEqual(
-    1,
-  )
+    const longWord = 'Wolfeschlegelsteinhausenbergerdorff'
 
-  const longName = await selected.evaluate((el, word) => {
-    const label = el.querySelector('span') ?? el
-    const text = [...label.childNodes].find((node) => node.nodeType === 3)
-    if (text) text.textContent = word
-    return {
-      replaced: el.textContent === word,
-      clipped: Math.max(
-        el.scrollWidth - el.clientWidth,
-        el.scrollHeight - el.clientHeight,
-      ),
-    }
-  }, longWord)
-  expect(longName.replaced).toBe(true)
-  expect(longName.clipped, 'long name cut off').toBeLessThanOrEqual(1)
-  expect(await pageOverflow(), 'page scrolls sideways').toBeLessThanOrEqual(0)
-})
+    await openFilter()
+    const longOption = await option.evaluate(measure, longWord)
+    expect(longOption.text).toBe(longWord)
+    expect(longOption.clipped, 'option label cut off').toBeLessThanOrEqual(1)
+    expect(longOption.right).toBeLessThanOrEqual(0)
+    expect(longOption.lines).toBeGreaterThan(1.5)
+    expect(longOption.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+
+    await openFilter()
+    await option.click()
+    const selected = page.getByRole('button', {
+      name: 'Guatemala Huehuetenango',
+      exact: true,
+    })
+    await expect(selected).toBeVisible()
+    const name = await selected.evaluate(measure, null)
+    expect(name.brokenWords).toEqual([])
+    expect(name.clipped, 'name cut off').toBeLessThanOrEqual(1)
+    expect(name.right).toBeLessThanOrEqual(0)
+
+    const longName = await selected.evaluate(measure, longWord)
+    expect(longName.text).toBe(longWord)
+    expect(longName.clipped, 'long name cut off').toBeLessThanOrEqual(1)
+    expect(longName.right).toBeLessThanOrEqual(0)
+    expect(longName.lines).toBeGreaterThan(1.5)
+    expect(longName.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+  })
+}
