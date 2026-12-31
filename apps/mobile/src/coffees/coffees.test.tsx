@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react-native'
 import { router } from 'expo-router'
-import { BackHandler } from 'react-native'
+import { BackHandler, Dimensions, StyleSheet } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -18,6 +18,7 @@ import { CoffeeList } from './CoffeeList'
 import {
   BREW_ROW_TEST_ID_PREFIX,
   BREW_SUMMARY_TEST_ID,
+  COFFEES_HEADING,
   COFFEE_DETAIL_BACK_TEST_ID,
   COFFEE_DETAIL_TEST_ID,
   COFFEE_LIST_TEST_ID,
@@ -204,6 +205,29 @@ describe('Coffees', () => {
     const guji = screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI}`)
     expect(within(guji).getByText('Sey')).toBeTruthy()
     expect(within(guji).getByText('Ethiopia, Guji')).toBeTruthy()
+  })
+
+  it('puts Add Coffee under the title at accessibility text sizes', async () => {
+    const window = Dimensions.get('window')
+    const titleRowDirection = () =>
+      StyleSheet.flatten(
+        screen.getByRole('header', { name: COFFEES_HEADING }).parent?.props
+          .style,
+      ).flexDirection
+    try {
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }))
+      const shown = await renderHome(fakeApi().api)
+      await openCoffeesTab()
+      expect(titleRowDirection()).toBe('row')
+      await shown.unmount()
+
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2.5 } }))
+      await renderHome(fakeApi().api)
+      await openCoffeesTab()
+      expect(titleRowDirection()).toBe('column')
+    } finally {
+      await act(() => Dimensions.set({ window }))
+    }
   })
 
   it.each([

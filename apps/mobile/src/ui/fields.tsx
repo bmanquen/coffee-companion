@@ -10,10 +10,11 @@ import {
   StyleSheet,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { Text } from './text'
-import { theme } from './theme'
+import { ACCESSIBILITY_FONT_SCALE, theme } from './theme'
 import type { ComponentRef, Ref } from 'react'
 import type {
   KeyboardAvoidingViewProps,
@@ -221,6 +222,7 @@ export function SelectField({
   emptyAction?: { label: string; onPress: () => void }
 }) {
   const [open, setOpen] = useState(false)
+  const { fontScale } = useWindowDimensions()
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
@@ -324,7 +326,10 @@ export function SelectField({
             <View
               collapsable={false}
               testID={selectSheetTestId(label)}
-              style={styles.sheet}
+              style={[
+                styles.sheet,
+                fontScale >= ACCESSIBILITY_FONT_SCALE && styles.sheetTall,
+              ]}
             >
               <Text accessibilityRole="header" variant="heading">
                 {label}
@@ -473,6 +478,7 @@ const styles = StyleSheet.create({
     paddingBottom: space(8),
     gap: space(3),
   },
+  sheetTall: { maxHeight: '90%' },
   option: {
     paddingVertical: space(3),
     paddingHorizontal: space(2),

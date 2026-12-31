@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Keyboard } from 'react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Dimensions, Keyboard, StyleSheet } from 'react-native'
 
 import {
   SelectField,
   selectKeyboardTestId,
+  selectSheetTestId,
   selectTriggerTestId,
 } from './fields'
 
@@ -31,6 +32,32 @@ describe('select sheet', () => {
       screen.getByTestId(selectKeyboardTestId('Roast level')).props
         .accessibilityViewIsModal,
     ).toBe(true)
+  })
+
+  it('gives the options more of the screen at accessibility text sizes', async () => {
+    const window = Dimensions.get('window')
+    const sheetHeight = () =>
+      StyleSheet.flatten(
+        screen.getByTestId(selectSheetTestId('Roast level')).props.style,
+      ).maxHeight
+    try {
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }))
+      const shown = await renderSelect()
+      await fireEvent.press(
+        screen.getByTestId(selectTriggerTestId('Roast level')),
+      )
+      expect(sheetHeight()).toBe('70%')
+      await shown.unmount()
+
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2.5 } }))
+      await renderSelect()
+      await fireEvent.press(
+        screen.getByTestId(selectTriggerTestId('Roast level')),
+      )
+      expect(sheetHeight()).toBe('90%')
+    } finally {
+      await act(() => Dimensions.set({ window }))
+    }
   })
 
   it('dismisses the keyboard when it opens, so iOS does not restore it over the form afterwards', async () => {
