@@ -14,7 +14,10 @@ export function DetailList({
   notes: string | null
 }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm text-left lg:grid-cols-2">
+    <dl
+      className="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm text-left lg:grid-cols-2"
+      onClick={(e) => e.stopPropagation()}
+    >
       {rows
         .filter((row) => row.value != null && row.value !== '')
         .map((row) => (
@@ -72,7 +75,6 @@ function ClampedNotes({ notes }: { notes: string }) {
       <p
         ref={textRef}
         tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
         className={cn(
           'cursor-text whitespace-pre-wrap break-words',
           !expanded && 'max-lg:line-clamp-4',
@@ -84,8 +86,7 @@ function ClampedNotes({ notes }: { notes: string }) {
         <button
           type="button"
           className="mt-1 font-medium text-primary underline-offset-4 hover:underline"
-          onClick={(e) => {
-            e.stopPropagation()
+          onClick={() => {
             textRef.current?.focus()
             setExpanded(true)
           }}

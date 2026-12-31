@@ -84,6 +84,20 @@ test.describe('dashboard brew cards', () => {
       card.getByText(text, { exact: true }).evaluate((el) => getComputedStyle(el).color)
     expect(await color('Niche')).toBe(await color('Grinder'))
     expect(await color('Niche')).not.toBe(await color('Niche Zero'))
+
+    const zero = await card.getByText('Niche Zero', { exact: true }).evaluate((el) => {
+      const range = document.createRange()
+      range.setStart(el.firstChild ?? el, 'Niche '.length)
+      range.setEnd(el.firstChild ?? el, 'Niche Zero'.length)
+      const rect = range.getBoundingClientRect()
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    })
+    await page.mouse.dblclick(zero.x, zero.y)
+    expect(await page.evaluate(() => window.getSelection()?.toString().trim() ?? '')).toBe('Zero')
+    await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
   })
 
   for (const width of [320, 390]) {
@@ -204,11 +218,15 @@ test.describe('dashboard brew cards', () => {
       'true',
     )
 
+    await page.evaluate(() => window.getSelection()?.removeAllRanges())
+    const detailsBox = await card.locator('dl').last().boundingBox()
     await page.mouse.move(bloom.x - 20, bloom.y)
     await page.mouse.down()
-    await page.mouse.move(bloom.x + 120, bloom.y + lineHeight * 2)
+    await page.mouse.move(bloom.x, (detailsBox?.y ?? 0) + (detailsBox?.height ?? 0) + 6)
     await page.mouse.up()
-    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain('Bloom')
+    const selected = await page.evaluate(() => window.getSelection()?.toString() ?? '')
+    expect(selected).toContain('Bloom')
+    expect(selected).toContain('Sweet, round finish')
     await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
       'aria-expanded',
       'true',
