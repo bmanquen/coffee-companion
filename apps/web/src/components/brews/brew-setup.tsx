@@ -22,11 +22,12 @@ import type { TRPCRouter } from '@coffee-companion/api/trpc/router'
 
 export const SETUP_RETURN = 'setup'
 
-export const SETUP_LOAD_FAILED = "We couldn't load your coffees and gear."
+export const SETUP_LOAD_FAILED =
+  "We couldn't load your coffees and gear. Try again."
 
 type BrewSetupState =
   | { status: 'pending' }
-  | { status: 'failed'; retrying: boolean; retry: () => void }
+  | { status: 'failed'; retry: () => void }
   | { status: 'ready'; steps: Array<BrewSetupStep> | null }
 
 type SetupLists = {
@@ -58,7 +59,6 @@ export function useBrewSetup(method: BrewSetupMethod): BrewSetupState {
   if (lists.some((list) => list.isError)) {
     return {
       status: 'failed',
-      retrying: lists.some((list) => list.isFetching),
       retry: () => {
         for (const list of lists) {
           if (list.isError) void list.refetch()

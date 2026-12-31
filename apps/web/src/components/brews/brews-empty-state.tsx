@@ -27,14 +27,9 @@ export function BrewsEmptyState({
   if (setup.status === 'pending') return null
   if (setup.status === 'failed') {
     return (
-      <div role="alert" className="flex items-center gap-3 text-sm">
-        <p className="text-destructive">{SETUP_LOAD_FAILED}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={setup.retrying}
-          onClick={setup.retry}
-        >
+      <div className="flex flex-col gap-2">
+        <p role="alert">{SETUP_LOAD_FAILED}</p>
+        <Button type="button" variant="outline" onClick={setup.retry}>
           Try again
         </Button>
       </div>
