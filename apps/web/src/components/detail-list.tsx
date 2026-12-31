@@ -19,28 +19,32 @@ export function DetailList({
   notes: string | null
 }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm text-left lg:grid-cols-2">
+    <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-1.5 text-sm text-left lg:grid-cols-2">
       {rows
         .filter((row) => row.value != null && row.value !== '')
         .map((row) => (
           <div
             key={row.label}
             className={cn(
-              'flex gap-3',
-              row.fullWidth && 'max-lg:flex-col max-lg:gap-0.5',
+              'flex gap-x-3 gap-y-0.5 max-lg:flex-wrap',
+              row.fullWidth && 'max-lg:flex-col',
             )}
           >
-            <dt className="w-32 shrink-0 text-muted-foreground">{row.label}</dt>
-            <dd className="min-w-0 text-foreground">{row.value}</dd>
+            <dt className="w-32 max-w-full shrink-0 text-muted-foreground">
+              {row.label}
+            </dt>
+            <dd className="min-w-0 break-words text-foreground">{row.value}</dd>
           </div>
         ))}
       <div
         className={cn(
-          'flex gap-3 lg:col-span-2',
-          notes && 'max-lg:flex-col max-lg:gap-0.5',
+          'flex gap-x-3 gap-y-0.5 max-lg:flex-wrap lg:col-span-2',
+          notes && 'max-lg:flex-col',
         )}
       >
-        <dt className="w-32 shrink-0 text-muted-foreground">Notes</dt>
+        <dt className="w-32 max-w-full shrink-0 text-muted-foreground">
+          Notes
+        </dt>
         <dd className="min-w-0 text-foreground">
           {notes ? (
             <ClampedNotes notes={notes} />
