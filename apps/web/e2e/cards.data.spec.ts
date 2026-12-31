@@ -189,7 +189,7 @@ test.describe('phone layout at large text', () => {
     }
   }
 
-  for (const width of [320, 390]) {
+  for (const width of [320, 390, 1440]) {
     for (const { path, trigger, action } of [
       {
         path: '/dashboard?method=aeropress',
@@ -223,6 +223,10 @@ test.describe('phone layout at large text', () => {
           expect(pickerBox?.y ?? Infinity).toBeLessThan(
             (actionBox?.y ?? 0) + (actionBox?.height ?? 0),
           )
+          if (width === 1440) {
+            expect(pickerBox?.width ?? 0).toBeGreaterThanOrEqual(287)
+            expect(pickerBox?.width ?? Infinity).toBeLessThanOrEqual(289)
+          }
         }).toPass({ timeout: 10_000 })
       })
     }
