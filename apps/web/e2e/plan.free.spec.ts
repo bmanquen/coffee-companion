@@ -176,6 +176,28 @@ test('a Free user can export Sealed Brews in full', async ({ page }) => {
   expect(sealed?.dose).toBe('18')
 })
 
+test('at normal text on a 390px phone, the grinder limit sits beside its heading', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/equipment')
+  const heading = page.getByRole('heading', { name: 'Grinders' })
+  const block = page.getByText(/^Free holds 1 Grinder/).locator('..')
+  await expect(block).toBeVisible()
+
+  const headingBox = await heading.boundingBox()
+  const blockBox = await block.boundingBox()
+  const headingRight = (headingBox?.x ?? 0) + (headingBox?.width ?? 0)
+  expect((blockBox?.x ?? 0) - headingRight).toBeGreaterThanOrEqual(10)
+  expect((blockBox?.x ?? 0) - headingRight).toBeLessThanOrEqual(14)
+  expect(blockBox?.y ?? Infinity).toBeLessThan(
+    (headingBox?.y ?? 0) + (headingBox?.height ?? 0),
+  )
+  expect(headingBox?.y ?? Infinity).toBeLessThan(
+    (blockBox?.y ?? 0) + (blockBox?.height ?? 0),
+  )
+})
+
 for (const { width, textSize } of [
   { width: 320, textSize: '200%' },
   { width: 560, textSize: '200%' },

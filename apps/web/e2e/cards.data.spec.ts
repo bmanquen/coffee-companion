@@ -177,11 +177,14 @@ test.describe('phone layout at large text', () => {
     }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/brews?method=aeropress')
-      const titles = page
-        .locator(mobileCards)
+      const dialedIn = page.getByRole('button', {
+        name: 'Dialed in Ethiopia Guji — clear',
+      })
+      const cards = page.locator(mobileCards).filter({ has: dialedIn })
+      await expect(cards.first()).toBeVisible()
+      const titles = cards
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
-      await expect(titles.first()).toBeVisible()
       await page.evaluate((size) => {
         document.documentElement.style.fontSize = size
       }, textSize)
@@ -214,11 +217,14 @@ test.describe('phone layout at large text', () => {
     }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/brews?method=aeropress')
-      const titles = page
-        .locator(mobileCards)
+      const dialedIn = page.getByRole('button', {
+        name: 'Dialed in Ethiopia Guji — clear',
+      })
+      const cards = page.locator(mobileCards).filter({ has: dialedIn })
+      await expect(cards.first()).toBeVisible()
+      const titles = cards
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
-      await expect(titles.first()).toBeVisible()
       await page.evaluate((size) => {
         document.documentElement.style.fontSize = size
       }, textSize)
@@ -254,6 +260,23 @@ test.describe('phone layout at large text', () => {
         expect(clipped).toBeLessThanOrEqual(1)
         expect(lines).toBeLessThan(3.5)
       }
+
+      const outside = await cards.evaluateAll((elements) =>
+        elements.flatMap((card) => {
+          const box = card.getBoundingClientRect()
+          return [
+            ...card.querySelectorAll(
+              'button[aria-label^="Dialed in"], button[aria-label="Details"]',
+            ),
+          ]
+            .filter((control) => {
+              const edge = control.getBoundingClientRect()
+              return edge.left < box.left || edge.right > box.right
+            })
+            .map((control) => control.getAttribute('aria-label'))
+        }),
+      )
+      expect(outside).toEqual([])
     })
   }
 })
