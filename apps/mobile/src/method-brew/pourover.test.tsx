@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { TextInput } from 'react-native'
 import { router } from 'expo-router'
 import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
@@ -250,6 +251,40 @@ describe('Pour Over on the Brews tab', () => {
     // Back on the log, which reads the new brew.
     expect(jest.mocked(api.list).mock.calls.length).toBeGreaterThan(listReads)
     expect(screen.getByTestId(LOG_BREW_TEST_ID)).toBeTruthy()
+  })
+
+  it('types and logs a water temperature below zero and moves on with the return key', async () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus')
+    const api = fakeApi()
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await pick(LABEL_METHOD, 'method-hoffmann')
+    await pick(LABEL_GRINDER, 'grinder-ode')
+    await pick(LABEL_DEVICE, 'device-v60')
+    await fillRecipe()
+    const temp = screen.getByTestId(fieldTestId(LABEL_WATER_TEMP))
+    expect(temp.props.keyboardType).toBe('numbers-and-punctuation')
+    await type(LABEL_WATER_TEMP, '-2')
+
+    await fireEvent(
+      screen.getByTestId(fieldTestId(LABEL_WATER)),
+      'submitEditing',
+    )
+    await fireEvent(temp, 'submitEditing')
+    expect(focus.mock.contexts.map((input) => input.props.testID)).toEqual([
+      fieldTestId(LABEL_BREW_MINUTES),
+      fieldTestId(LABEL_GRIND),
+    ])
+    expect(
+      screen.getByTestId(POUR_OVER_FORM_TEST_ID).props.keyboardDismissMode,
+    ).toBe('interactive')
+    focus.mockRestore()
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({ waterTemp: -2 }),
+    )
   })
 
   it('clears the errors of fields a prefill fills in', async () => {

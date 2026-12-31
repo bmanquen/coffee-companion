@@ -136,7 +136,10 @@ describe('Add and edit a Coffee', () => {
     const loadsBefore = load.mock.calls.length
 
     await fireEvent.press(screen.getByTestId(ADD_COFFEE_TEST_ID))
-    await screen.findByTestId(COFFEE_FORM_TEST_ID)
+    expect(
+      (await screen.findByTestId(COFFEE_FORM_TEST_ID)).props
+        .keyboardDismissMode,
+    ).toBe('interactive')
     await fireEvent.changeText(
       screen.getByTestId(fieldTestId(LABEL_NAME)),
       '  Kenya Nyeri  ',

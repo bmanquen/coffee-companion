@@ -21,7 +21,13 @@ import { cancelSetupCatalogReads } from '../home/brew-setup'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
-import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import {
+  ErrorBanner,
+  FORM_KEYBOARD_AVOIDING,
+  FORM_SCROLL_KEYBOARD,
+  Field,
+  SelectField,
+} from '../ui/fields'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import { COFFEES_QUERY_KEY } from './CoffeeList'
@@ -221,11 +227,12 @@ export function CoffeeForm({
   const selectsDisabled = busy || !pickLists
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+    <KeyboardAvoidingView behavior={FORM_KEYBOARD_AVOIDING} style={styles.fill}>
       <ScrollView
         accessibilityLabel={coffee ? EDIT_COFFEE : ADD_COFFEE}
         testID={COFFEE_FORM_TEST_ID}
         keyboardShouldPersistTaps="handled"
+        {...FORM_SCROLL_KEYBOARD}
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
