@@ -318,6 +318,37 @@ test('at normal text on a 390px phone, a Sealed row keeps Unlock beside its mess
   )
 })
 
+for (const width of [640, 800]) {
+  test(`at 200% text on a ${width}px screen, the off-Shelf banner gives its message room`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1024 })
+    await page.goto('/coffees')
+    await expect(page.getByRole('group', { name: 'Your Shelf' })).toBeVisible()
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%'
+    })
+    const offShelf = page
+      .locator('div.lg\\:hidden > div.rounded-lg.border')
+      .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
+    const logBrew = offShelf.getByRole('link', { name: 'Log a brew' })
+    await clickUntil(offShelf, logBrew)
+
+    const message = offShelf.getByText(/^This Coffee is off your Shelf/)
+    const ems = await message.evaluate(
+      (el) =>
+        el.getBoundingClientRect().width /
+        parseFloat(getComputedStyle(el).fontSize),
+    )
+    expect(ems).toBeGreaterThanOrEqual(8)
+    const messageBox = await message.boundingBox()
+    const logBox = await logBrew.boundingBox()
+    expect(logBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (messageBox?.y ?? Infinity) + (messageBox?.height ?? 0),
+    )
+  })
+}
+
 test('at normal text on a 768px screen, the off-Shelf banner keeps its buttons side by side', async ({
   page,
 }) => {
