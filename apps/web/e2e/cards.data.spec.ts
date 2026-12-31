@@ -168,6 +168,45 @@ test.describe('phone layout at large text', () => {
   }
 
   for (const width of [320, 390]) {
+    for (const { path, trigger, action } of [
+      {
+        path: '/dashboard?method=aeropress',
+        trigger: (page: Page) =>
+          page.getByRole('button', { name: /Brewing method/ }),
+        action: /Log Brew/,
+      },
+      { path: '/brews', trigger: brewsMethodSelect, action: /Log Shot/ },
+    ]) {
+      test(`${path} keeps its log button beside the method picker at ${width}px and normal text`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 844 })
+        await page.goto(path)
+        const picker = trigger(page)
+        await expect(picker).toBeVisible()
+        const button = page
+          .getByRole('button', { name: action })
+          .filter({ visible: true })
+          .first()
+        await expect(async () => {
+          const pickerBox = await picker.boundingBox()
+          const actionBox = await button.boundingBox()
+          expect(actionBox).not.toBeNull()
+          expect(actionBox?.x ?? 0).toBeGreaterThanOrEqual(
+            (pickerBox?.x ?? Infinity) + (pickerBox?.width ?? 0),
+          )
+          expect(actionBox?.y ?? Infinity).toBeLessThan(
+            (pickerBox?.y ?? 0) + (pickerBox?.height ?? 0),
+          )
+          expect(pickerBox?.y ?? Infinity).toBeLessThan(
+            (actionBox?.y ?? 0) + (actionBox?.height ?? 0),
+          )
+        }).toPass({ timeout: 10_000 })
+      })
+    }
+  }
+
+  for (const width of [320, 390]) {
     test(`brewing devices header keeps Add beside its heading at ${width}px and normal text`, async ({
       page,
     }) => {
