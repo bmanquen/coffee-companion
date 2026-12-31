@@ -60,12 +60,14 @@ export function CoffeeFilter({
       <button
         type="button"
         className={cn(
-          'flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm',
+          'flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm @max-3xs:h-auto',
           selected ? 'text-foreground' : 'text-muted-foreground',
         )}
         onClick={() => setOpen(!open)}
       >
-        {selected ? selected.label : 'All coffees'}
+        <span className="min-w-0 text-left wrap-anywhere">
+          {selected ? selected.label : 'All coffees'}
+        </span>
         <ChevronDownIcon className="size-4 opacity-50" />
       </button>
       {open && (
@@ -104,7 +106,9 @@ export function CoffeeFilter({
                         value === option.value ? 'opacity-100' : 'opacity-0',
                       )}
                     />
-                    {option.label}
+                    <span className="min-w-0 wrap-anywhere">
+                      {option.label}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

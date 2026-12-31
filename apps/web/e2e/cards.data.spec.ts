@@ -172,8 +172,11 @@ test.describe('phone layout at large text', () => {
         expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
           width,
         )
-        const clippedLabel = await button.evaluate(
-          (el) => el.scrollHeight - el.clientHeight,
+        const clippedLabel = await button.evaluate((el) =>
+          Math.max(
+            el.scrollWidth - el.clientWidth,
+            el.scrollHeight - el.clientHeight,
+          ),
         )
         expect(clippedLabel, 'button label cut off').toBeLessThanOrEqual(1)
 
@@ -539,3 +542,91 @@ for (const { width, textSize } of [
     expect(layout.lines).toBeGreaterThan(1.5)
   })
 }
+
+test('the coffee filter keeps long coffee names inside it at 320px and 200% text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/brews?method=espresso')
+  const trigger = page.getByRole('button', { name: 'All coffees' })
+  await expect(trigger).toBeVisible()
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  const option = page.getByRole('option', { name: 'Guatemala Huehuetenango' })
+  await clickUntil(trigger, option)
+
+  const longWord = 'Wolfeschlegelsteinhausenbergerdorff'
+  const clipped = (el: Element) =>
+    Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight)
+  const pageOverflow = () =>
+    page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    )
+
+  const optionLayout = await option.evaluate((el, word) => {
+    const label = el.querySelector('span') ?? el
+    const text = [...label.childNodes].find((node) => node.nodeType === 3)
+    if (text) text.textContent = word
+    return {
+      replaced: el.textContent === word,
+      clipped: Math.max(
+        el.scrollWidth - el.clientWidth,
+        el.scrollHeight - el.clientHeight,
+      ),
+      right: el.getBoundingClientRect().right,
+    }
+  }, longWord)
+  expect(optionLayout.replaced).toBe(true)
+  expect(optionLayout.clipped, 'option label cut off').toBeLessThanOrEqual(1)
+  expect(optionLayout.right).toBeLessThanOrEqual(320)
+  expect(await pageOverflow(), 'page scrolls sideways').toBeLessThanOrEqual(0)
+
+  await page.goto('/brews?method=espresso')
+  await expect(trigger).toBeVisible()
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  await clickUntil(trigger, option)
+  await option.click()
+  const selected = page.getByRole('button', {
+    name: 'Guatemala Huehuetenango',
+    exact: true,
+  })
+  await expect(selected).toBeVisible()
+  const brokenWords = await selected.evaluate((el) => {
+    const broken = []
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+        const range = document.createRange()
+        range.setStart(node, word.index)
+        range.setEnd(node, word.index + word[0].length)
+        if (range.getClientRects().length > 1) broken.push(word[0])
+      }
+    }
+    return broken
+  })
+  expect(brokenWords).toEqual([])
+  expect(await selected.evaluate(clipped), 'name cut off').toBeLessThanOrEqual(
+    1,
+  )
+
+  const longName = await selected.evaluate((el, word) => {
+    const label = el.querySelector('span') ?? el
+    const text = [...label.childNodes].find((node) => node.nodeType === 3)
+    if (text) text.textContent = word
+    return {
+      replaced: el.textContent === word,
+      clipped: Math.max(
+        el.scrollWidth - el.clientWidth,
+        el.scrollHeight - el.clientHeight,
+      ),
+    }
+  }, longWord)
+  expect(longName.replaced).toBe(true)
+  expect(longName.clipped, 'long name cut off').toBeLessThanOrEqual(1)
+  expect(await pageOverflow(), 'page scrolls sideways').toBeLessThanOrEqual(0)
+})
