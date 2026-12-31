@@ -129,6 +129,21 @@ test.describe('dashboard brew cards', () => {
           return label.scrollWidth - label.clientWidth
         })
       expect(overflow).toBeLessThanOrEqual(0)
+
+      const outside = await card.evaluate((cardEl) => {
+        const box = cardEl.getBoundingClientRect()
+        const style = getComputedStyle(cardEl)
+        const left = box.left + parseFloat(style.paddingLeft)
+        const right = box.right - parseFloat(style.paddingRight)
+        const details = [...cardEl.querySelectorAll('dl')].pop()
+        return [...(details?.querySelectorAll('dt, dd') ?? [])]
+          .filter((el) => {
+            const edge = el.getBoundingClientRect()
+            return edge.left < left - 1 || edge.right > right + 1
+          })
+          .map((el) => el.textContent)
+      })
+      expect(outside).toEqual([])
     })
   }
 
@@ -169,7 +184,10 @@ test.describe('dashboard brew cards', () => {
     const notesBox = await notes.boundingBox()
     await page.mouse.move((notesBox?.x ?? 0) + 2, (notesBox?.y ?? 0) + 4)
     await page.mouse.down()
-    await page.mouse.move((notesBox?.x ?? 0) + 120, (notesBox?.y ?? 0) + lineHeight * 2)
+    await page.mouse.move(
+      (notesBox?.x ?? 0) + 120,
+      (notesBox?.y ?? 0) + (notesBox?.height ?? 0) + lineHeight,
+    )
     await page.mouse.up()
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain('Bloom')
     await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
@@ -228,8 +246,10 @@ test.describe('dashboard brew cards', () => {
     const row = detailRow.locator('xpath=preceding-sibling::tr[1]')
     await waitForHydration(row)
     await row.click()
+    await expect
+      .poll(async () => (await detailRow.locator('[class*="grid-rows-"]').boundingBox())?.height ?? 0)
+      .toBeGreaterThan(20)
     const notes = detailRow.getByText(/^Bloom 30s/)
-    await expect(notes).toBeVisible()
     const lineHeight = await notes.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))
     await expect
       .poll(async () => (await notes.boundingBox())?.height ?? 0)
