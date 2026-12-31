@@ -246,6 +246,21 @@ test.describe('phone layout at large text', () => {
       await clickUntil(page.getByRole('tab', { name: 'Brewing Devices' }), heading)
       const add = page.getByRole('button', { name: /Add Brewing Device/ })
 
+      const grindersTab = await page
+        .getByRole('tab', { name: 'Grinders' })
+        .boundingBox()
+      const devicesTab = await page
+        .getByRole('tab', { name: 'Brewing Devices' })
+        .boundingBox()
+      expect(grindersTab).not.toBeNull()
+      expect(devicesTab).not.toBeNull()
+      if (!grindersTab || !devicesTab) return
+      expect(devicesTab.x).toBeGreaterThanOrEqual(
+        grindersTab.x + grindersTab.width - 1,
+      )
+      expect(devicesTab.y).toBeLessThan(grindersTab.y + grindersTab.height)
+      expect(grindersTab.y).toBeLessThan(devicesTab.y + devicesTab.height)
+
       const headingBox = await heading.boundingBox()
       const addBox = await add.boundingBox()
       expect(addBox?.x ?? 0).toBeGreaterThanOrEqual(
