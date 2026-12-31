@@ -302,7 +302,7 @@ function DataCard<T extends RowData>({
           ) : null}
           {replacement}
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
           {replacement == null && headerControls.length > 0 && (
             <div
               className="flex items-center gap-1"

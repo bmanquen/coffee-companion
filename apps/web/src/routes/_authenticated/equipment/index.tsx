@@ -329,9 +329,9 @@ function EquipmentIndex() {
                 aria-selected={isActive}
                 onClick={() => setSelectedType(type.value)}
                 className={cn(
-                  'relative rounded-t-lg border px-4 py-2 text-sm font-medium transition-colors',
+                  'relative rounded-t-lg border px-4 py-2 text-sm font-medium transition-colors @max-3xs:rounded-lg',
                   isActive
-                    ? 'z-10 border-border border-b-transparent bg-white text-foreground shadow-sm'
+                    ? 'z-10 border-border border-b-transparent bg-white text-foreground shadow-sm @max-3xs:border-b-border'
                     : 'border-transparent bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >

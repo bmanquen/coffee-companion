@@ -66,7 +66,7 @@ export function MethodPicker({
         <ChevronDownIcon className="size-4 opacity-50" />
       </button>
       {open && (
-        <div className="absolute z-50 mt-1 w-full min-w-64 rounded-md border bg-popover shadow-md">
+        <div className="absolute z-50 mt-1 w-full min-w-64 rounded-md border bg-popover shadow-md @max-3xs:min-w-0">
           <Command>
             {/* The autofocused input moves focus into the Command on open, so
                 cmdk's arrow-key/Enter/Escape handling (bound to the Command

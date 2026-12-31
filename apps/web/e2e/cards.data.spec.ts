@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { waitForHydration } from './helpers'
-import type { Locator } from '@playwright/test'
+import { brewsMethodSelect, clickUntil, waitForHydration } from './helpers'
+import type { Locator, Page } from '@playwright/test'
 
 // The expandable-card system at runtime (behaviours jsdom can't verify: CSS
 // breakpoints, tap-to-expand, accordion single-open). Runs under authed-data.
@@ -80,20 +80,49 @@ test.describe('dashboard brew cards', () => {
 
 test.describe('phone layout at 200% text', () => {
   const pages = [
-    { path: '/dashboard', action: /Log (Shot|Brew)/ },
-    { path: '/brews', action: /Log Shot/ },
-    { path: '/coffees', action: /Add Coffee/ },
-    { path: '/equipment', action: /Add Grinder/ },
+    {
+      name: 'dashboard with the method picker open',
+      path: '/dashboard',
+      action: /Log (Shot|Brew)/,
+      open: (page: Page) =>
+        clickUntil(
+          page.getByRole('button', { name: /Brewing method/ }),
+          page.getByRole('option', { name: /Espresso/ }),
+        ),
+    },
+    {
+      name: 'brews with the method picker open',
+      path: '/brews',
+      action: /Log Shot/,
+      open: (page: Page) =>
+        clickUntil(
+          brewsMethodSelect(page),
+          page.getByRole('option', { name: 'Espresso', exact: true }),
+        ),
+    },
+    { name: 'coffees', path: '/coffees', action: /Add Coffee/ },
+    { name: 'grinders', path: '/equipment', action: /Add Grinder/ },
+    {
+      name: 'brewing devices',
+      path: '/equipment',
+      action: /Add Brewing Device/,
+      open: (page: Page) =>
+        clickUntil(
+          page.getByRole('tab', { name: 'Brewing Devices' }),
+          page.getByRole('button', { name: /Add Brewing Device/ }),
+        ),
+    },
   ]
   for (const width of [390, 320]) {
-    for (const { path, action } of pages) {
-      test(`${path} at ${width}px`, async ({ page }) => {
+    for (const { name, path, action, open } of pages) {
+      test(`${name} at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 })
         await page.goto(path)
         await expect(page.locator(mobileCards).first()).toBeVisible()
         await page.evaluate(() => {
           document.documentElement.style.fontSize = '200%'
         })
+        await open?.(page)
 
         const overflow = await page.evaluate(
           () =>

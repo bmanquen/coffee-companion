@@ -18,7 +18,7 @@ export function EquipmentAddAction({
   if (!limitNote) {
     return (
       <Link to={to}>
-        <Button>
+        <Button className="@max-3xs:h-auto @max-3xs:whitespace-normal">
           <Plus />
           {label}
         </Button>
