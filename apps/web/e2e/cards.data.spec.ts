@@ -100,6 +100,28 @@ test('coffees page: a collapsed card clamps its name and subtitle until expanded
   expect(await clamp(subtitle)).toBe('none')
 })
 
+test('brews page: the roaster moves from the title to the subtitle on phones', async ({
+  page,
+}) => {
+  await page.setViewportSize(mobile)
+  await page.goto('/brews')
+  const card = page
+    .locator(mobileCards)
+    .filter({ hasText: 'Guatemala Huehuetenango' })
+  await expect(card).toBeVisible()
+  const title = card.locator('.font-medium').first()
+  expect(await title.innerText()).toBe('Guatemala Huehuetenango')
+  await expect(card.getByText('Sey', { exact: true })).toBeVisible()
+
+  await page.setViewportSize(desktop)
+  const cell = page
+    .getByRole('row')
+    .filter({ hasText: 'Guatemala Huehuetenango' })
+    .getByRole('cell')
+    .filter({ hasText: 'Guatemala Huehuetenango' })
+  expect(await cell.innerText()).toBe('Guatemala Huehuetenango · Sey')
+})
+
 test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await page.setViewportSize(mobile)
   await page.goto('/coffees')
