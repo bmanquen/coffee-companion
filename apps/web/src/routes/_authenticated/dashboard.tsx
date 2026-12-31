@@ -37,10 +37,20 @@ export const Route = createFileRoute('/_authenticated/dashboard')({
   },
   // Warm every tab so selecting one renders server-side instead of flashing a spinner.
   loader: async ({ context }) => {
+    const staleTime = ESPRESSO_COFFEES_STALE_TIME_MS
     void context.queryClient
       .prefetchQuery({
         ...context.trpc.coffee.getAll.queryOptions(),
-        staleTime: ESPRESSO_COFFEES_STALE_TIME_MS,
+        staleTime,
+      })
+      .catch(() => {})
+    void context.queryClient
+      .prefetchQuery({ ...context.trpc.grinder.list.queryOptions(), staleTime })
+      .catch(() => {})
+    void context.queryClient
+      .prefetchQuery({
+        ...context.trpc.brewingDevice.list.queryOptions(),
+        staleTime,
       })
       .catch(() => {})
     // Like the Brews loader: a warm cache keeps its pages rather than

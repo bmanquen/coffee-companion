@@ -13,6 +13,7 @@ import { LOG_BREW } from './copy'
 import { methodBrewSummary } from './draft'
 import type { MethodBrewKind } from './copy'
 import type { BrewFilters } from '../brew-filters/types'
+import type { ReactElement } from 'react'
 import type { DialedInApi } from '../dialed-in/types'
 import type { MethodBrewApi } from './types'
 
@@ -25,6 +26,8 @@ export function MethodBrewList({
   dialedIn,
   filters,
   onClearFilters,
+  setup,
+  canLog,
 }: {
   kind: MethodBrewKind
   api: MethodBrewApi
@@ -34,6 +37,8 @@ export function MethodBrewList({
   onOpen: (id: string) => void
   filters: BrewFilters
   onClearFilters: () => void
+  setup?: ReactElement
+  canLog: boolean
 }) {
   const brews = useInfiniteQuery({
     queryKey: [kind.queryKey, userId, filters],
@@ -81,8 +86,8 @@ export function MethodBrewList({
               testID={kind.logBrewTestId}
               title={LOG_BREW}
               size="sm"
-              disabled={stale}
-              accessibilityState={{ disabled: stale }}
+              disabled={stale || !canLog}
+              accessibilityState={{ disabled: stale || !canLog }}
               onPress={onLog}
             />
           </View>
@@ -96,7 +101,7 @@ export function MethodBrewList({
         ) : failedFirst ? undefined : isFiltering(filters) ? (
           <NoMatchingBrews onClear={onClearFilters} />
         ) : (
-          <Text variant="muted">{kind.empty}</Text>
+          (setup ?? <Text variant="muted">{kind.empty}</Text>)
         )
       }
       ListFooterComponent={

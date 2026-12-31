@@ -33,6 +33,7 @@ import {
   makeRecentCoffee,
   makeRecentShot,
 } from '@/test/factories'
+import { seedBrewSetup } from '@/test/brew-setup'
 import { createTestProviders } from '@/test/providers'
 import { cardList } from '@/test/card-list'
 import { Dashboard, DashboardContainer, Route } from './dashboard'
@@ -101,7 +102,9 @@ function seed(
   const providers = createTestProviders()
   const { queryClient, trpc } = providers
   seedEspressoShotPage(queryClient, trpc, shots)
-  seedCoffees(queryClient, trpc, coffeesFromShots(shots))
+  seedBrewSetup(queryClient, trpc, {
+    coffees: shots.length > 0 ? coffeesFromShots(shots) : [makeCoffee()],
+  })
   queryClient.setQueryData(
     trpc.pouroverBrew.getAll.queryKey(),
     others.pourover ?? [],
@@ -244,7 +247,7 @@ describe('Dashboard', () => {
 
   it('shows loading instead of the empty state while the first page is pending', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
-    seedCoffees(queryClient, trpc, [])
+    seedBrewSetup(queryClient, trpc)
     queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [])
     queryClient.setQueryData(trpc.frenchpressBrew.getAll.queryKey(), [])
     queryClient.setQueryData(trpc.aeropressBrew.getAll.queryKey(), [])
@@ -280,7 +283,7 @@ describe('Dashboard', () => {
       .mockResolvedValue(trpcSuccess({ items: [], total: 0, nextCursor: null }))
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
-      seedCoffees(queryClient, trpc, [])
+      seedBrewSetup(queryClient, trpc)
       queryClient.setQueryData(trpc.pouroverBrew.getAll.queryKey(), [])
       queryClient.setQueryData(trpc.frenchpressBrew.getAll.queryKey(), [])
       queryClient.setQueryData(trpc.aeropressBrew.getAll.queryKey(), [])
@@ -1396,7 +1399,7 @@ describe('Dashboard', () => {
     queryClient.setQueryData(trpc.frenchpressBrew.getAll.queryKey(), [])
     queryClient.setQueryData(trpc.aeropressBrew.getAll.queryKey(), [])
     queryClient.setQueryData(trpc.coldBrewBrew.getAll.queryKey(), [])
-    seedCoffees(queryClient, trpc, [makeCoffee()])
+    seedBrewSetup(queryClient, trpc)
     const older = makeRecentShot({ id: 's-older' })
     // Two loaded pages, long stale.
     queryClient.setQueryData(

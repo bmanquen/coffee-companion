@@ -67,6 +67,7 @@ export function ColdBrewBrewFeed() {
           brewEnvironmentExtra(row.original.brewEnvironment),
         )
       }
+      method="coldbrew"
       newTo="/cold-brew/new"
       emptyMessage="No cold brews yet."
       emptyLinkLabel="Log your first cold brew"

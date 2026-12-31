@@ -215,6 +215,7 @@ export function ColdBrewBrewsSection({ picker }: { picker: ReactNode }) {
       </div>
       {brews.length === 0 ? (
         <BrewsEmptyState
+          method="coldbrew"
           message="No cold brews yet."
           to="/cold-brew/new"
           linkLabel="Log your first brew"

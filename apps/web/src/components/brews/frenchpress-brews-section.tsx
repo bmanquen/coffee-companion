@@ -218,6 +218,7 @@ export function FrenchpressBrewsSection({ picker }: { picker: ReactNode }) {
       </div>
       {brews.length === 0 ? (
         <BrewsEmptyState
+          method="frenchpress"
           message="No french press brews yet."
           to="/frenchpress/new"
           linkLabel="Log your first brew"

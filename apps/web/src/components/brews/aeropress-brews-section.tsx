@@ -216,6 +216,7 @@ export function AeropressBrewsSection({ picker }: { picker: ReactNode }) {
       </div>
       {brews.length === 0 ? (
         <BrewsEmptyState
+          method="aeropress"
           message="No aeropress brews yet."
           to="/aeropress/new"
           linkLabel="Log your first brew"

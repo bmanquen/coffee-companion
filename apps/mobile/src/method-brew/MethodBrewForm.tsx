@@ -1,8 +1,11 @@
 import {
+  ADD_A_COFFEE,
+  applyCoffeePrefill,
+} from '@coffee-companion/brew-display'
+import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
-import { applyCoffeePrefill } from '@coffee-companion/brew-display'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -38,6 +41,7 @@ import { decimalFieldText } from '../espresso/draft'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
@@ -287,6 +291,7 @@ export function MethodBrewForm({
             value={draft.coffeeId}
             options={list?.coffees ?? []}
             placeholder={SELECT_COFFEE}
+            emptyAction={{ label: ADD_A_COFFEE, onPress: openAddCoffee }}
             error={errors.coffeeId}
             disabled={busy || !list}
             onChange={(id) => list && pickCoffee(id, list)}

@@ -1,13 +1,15 @@
 import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
 import { insertGrinderSchema } from '@coffee-companion/api/db/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { SETUP_RETURN } from '@/components/brews/brew-setup'
 import { MutationErrorNotices } from '@/components/form/mutation-error-notices'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppForm } from '@/hooks/form'
+import { useMounted } from '@/hooks/use-mounted'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
 import type { InsertGrinder } from '@coffee-companion/api/db/zod'
@@ -15,6 +17,10 @@ import type { InsertGrinder } from '@coffee-companion/api/db/zod'
 const grinderMutationFields = { CONFLICT: 'name' } as const
 
 export const Route = createFileRoute('/_authenticated/equipment/grinders/new')({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { from?: typeof SETUP_RETURN } =>
+    search.from === SETUP_RETURN ? { from: SETUP_RETURN } : {},
   component: NewGrinder,
 })
 
@@ -22,12 +28,18 @@ function NewGrinder() {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
+  const search = Route.useSearch()
+  const mounted = useMounted()
 
   const createGrinder = useMutation(
     trpc.grinder.create.mutationOptions({
-      onSuccess: () => {
-        queryClient.invalidateQueries(trpc.grinder.list.queryOptions())
-        navigate({ to: '/equipment' })
+      onSuccess: async () => {
+        await queryClient.cancelQueries(trpc.grinder.list.queryFilter())
+        await queryClient.refetchQueries(trpc.grinder.list.queryFilter())
+        if (!mounted.current) return
+        if (search.from && router.history.canGoBack()) router.history.back()
+        else navigate({ to: '/equipment' })
       },
     }),
   )

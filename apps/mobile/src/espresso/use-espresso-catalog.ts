@@ -222,6 +222,7 @@ export function useEspressoCatalog(api: EspressoApi, userId: string) {
     refreshing: historyReading && !shots.isPending,
     loading,
     catalogLoading: equipment.isPending,
+    equipment,
     loadingMore: pagingForward,
     loadMoreError,
     loadError,

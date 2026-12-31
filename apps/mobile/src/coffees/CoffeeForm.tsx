@@ -17,6 +17,7 @@ import {
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
+import { cancelSetupCatalogReads } from '../home/brew-setup'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
@@ -154,6 +155,7 @@ export function CoffeeForm({
   const save = useMutation({
     mutationFn: (input: CoffeeSave) => api.save(input),
     onSuccess: async () => {
+      await cancelSetupCatalogReads(queryClient, userId)
       // The list, and the Log Shot and Log Brew Coffee pickers, must show the change.
       await Promise.all([
         queryClient.invalidateQueries({
@@ -161,10 +163,12 @@ export function CoffeeForm({
         }),
         queryClient.invalidateQueries({
           queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
+          refetchType: 'all',
         }),
         ...METHOD_BREW_KINDS.map((kind) =>
           queryClient.invalidateQueries({
             queryKey: [kind.catalogKey, userId],
+            refetchType: 'all',
           }),
         ),
       ])

@@ -8,8 +8,9 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { SETUP_RETURN } from '@/components/brews/brew-setup'
 import { CoffeeOriginEditor } from '@/components/coffees/coffee-origin-editor'
 import {
   coffeeFormSchema,
@@ -23,12 +24,17 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppForm } from '@/hooks/form'
 import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
+import { useMounted } from '@/hooks/use-mounted'
 import { useTRPC } from '@/integrations/trpc/react'
 import { track } from '@/lib/analytics'
 import { submitFormMutation } from '@/lib/form-error'
 import type { CoffeeFormValues } from '@/components/coffees/coffee-form'
 
 export const Route = createFileRoute('/_authenticated/coffees/new')({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { from?: typeof SETUP_RETURN } =>
+    search.from === SETUP_RETURN ? { from: SETUP_RETURN } : {},
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(
       context.trpc.country.list.queryOptions(),
@@ -44,6 +50,9 @@ function NewCoffeeComponent() {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
+  const search = Route.useSearch()
+  const mounted = useMounted()
 
   const { data: roasters } = useSuspenseQuery(trpc.roaster.list.queryOptions())
   const createRoaster = useMutation(
@@ -85,10 +94,13 @@ function NewCoffeeComponent() {
 
   const createCoffee = useMutation(
     trpc.coffee.create.mutationOptions({
-      onSuccess: () => {
-        queryClient.invalidateQueries(trpc.coffee.getAll.queryOptions())
+      onSuccess: async () => {
         track('coffee_created')
-        navigate({ to: '/coffees' })
+        await queryClient.cancelQueries(trpc.coffee.getAll.queryFilter())
+        await queryClient.refetchQueries(trpc.coffee.getAll.queryFilter())
+        if (!mounted.current) return
+        if (search.from && router.history.canGoBack()) router.history.back()
+        else navigate({ to: '/coffees' })
       },
     }),
   )

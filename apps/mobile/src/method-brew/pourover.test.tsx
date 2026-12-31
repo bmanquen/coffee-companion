@@ -573,6 +573,7 @@ describe('Pour Over list paging and refresh', () => {
             userId="user-ada"
             onLog={() => {}}
             onOpen={() => {}}
+            canLog
             filters={NO_BREW_FILTERS}
             onClearFilters={() => {}}
           />
@@ -612,6 +613,7 @@ describe('Pour Over list paging and refresh', () => {
             userId="user-ada"
             onLog={() => {}}
             onOpen={() => {}}
+            canLog
             filters={NO_BREW_FILTERS}
             onClearFilters={() => {}}
           />
@@ -669,6 +671,7 @@ describe('Pour Over list paging and refresh', () => {
             userId="user-ada"
             onLog={() => {}}
             onOpen={() => {}}
+            canLog
             filters={NO_BREW_FILTERS}
             onClearFilters={() => {}}
           />
@@ -721,6 +724,7 @@ describe('Pour Over list paging and refresh', () => {
             userId="user-ada"
             onLog={() => {}}
             onOpen={() => {}}
+            canLog
             filters={NO_BREW_FILTERS}
             onClearFilters={() => {}}
           />
