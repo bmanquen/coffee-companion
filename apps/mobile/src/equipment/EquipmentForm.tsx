@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
+import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { ErrorBanner, Field, SelectField } from '../ui/fields'
@@ -125,9 +126,15 @@ export function EquipmentForm({
     void queryClient.invalidateQueries({
       predicate: (query) => query.queryKey[0] !== BREW_COUNT_QUERY_KEY,
     })
-    await queryClient.refetchQueries({
-      queryKey: [EQUIPMENT_QUERY_KEY, userId],
-    })
+    await Promise.all([
+      queryClient.refetchQueries({ queryKey: [EQUIPMENT_QUERY_KEY, userId] }),
+      ...METHOD_BREW_KINDS.map((kind) =>
+        queryClient.refetchQueries({
+          queryKey: [kind.catalogKey, userId],
+          type: 'active',
+        }),
+      ),
+    ])
     onDone()
   }
   const save = useMutation({

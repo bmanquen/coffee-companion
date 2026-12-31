@@ -213,6 +213,65 @@ describe('first brew setup', () => {
     )
   })
 
+  it('sends Log Brew to the next step once a saved grinder reaches the method catalog', async () => {
+    const grinders: Array<NamedOption> = []
+    const { espresso, equipment } = account({ coffees: [COFFEE], grinders })
+    let reads = 0
+    const pourOver: MethodBrewApi = {
+      ...idleMethodBrewApi,
+      catalog: () => {
+        reads += 1
+        const catalog = {
+          coffees: [COFFEE],
+          methods: [],
+          grinders: [...grinders],
+          devices: [],
+        }
+        return reads === 1
+          ? Promise.resolve(catalog)
+          : new Promise((resolve) => setTimeout(() => resolve(catalog), 100))
+      },
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={espresso}
+        equipment={equipment}
+        pourOver={pourOver}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(LABEL_BREW_METHOD)),
+    )
+    await fireEvent.press(screen.getByTestId(selectOptionTestId(POUR_OVER.id)))
+    await screen.findByText('Add a pour over dripper')
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(POUR_OVER.logBrewTestId).props.accessibilityState
+          ?.disabled,
+      ).toBe(false),
+    )
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER.logBrewTestId))
+    await addGear('Comandante')
+    expect(screen.queryByTestId(selectTriggerTestId(LABEL_TYPE))).toBeNull()
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(POUR_OVER.logBrewTestId).props.accessibilityState
+          ?.disabled,
+      ).toBe(false),
+    )
+    await fireEvent.press(screen.getByTestId(POUR_OVER.logBrewTestId))
+    await screen.findByTestId(EQUIPMENT_FORM_TEST_ID)
+    expect(
+      screen.getByTestId(selectValueTestId(LABEL_TYPE)).props.children,
+    ).toBe('Pour Over')
+  })
+
   it('offers Add a coffee in an empty Coffee picker', async () => {
     const { espresso, equipment } = account({})
     await renderApp(
