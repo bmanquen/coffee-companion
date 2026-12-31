@@ -541,28 +541,30 @@ for (const path of ['/brews', '/coffees']) {
       await page.setViewportSize({ width, height: 844 })
       await page.goto(path)
       const cards = page.locator('div.lg\\:hidden > div.rounded-lg.border')
+      const shelf = page.getByRole('group', { name: 'Your Shelf' })
+      const offShelf = cards.filter({
+        hasText: OFF_SHELF_DIALED_IN_COFFEE.name,
+      })
+      const required =
+        path === '/coffees'
+          ? [
+              shelf.getByRole('link', { name: 'See Pro' }),
+              offShelf.getByRole('link', { name: 'Log a brew' }),
+              offShelf.getByRole('link', { name: 'See Pro' }),
+            ]
+          : [cards.getByRole('link', { name: 'Unlock' }).first()]
       if (path === '/coffees') {
-        await expect(
-          page.getByRole('group', { name: 'Your Shelf' }),
-        ).toBeVisible()
-        const offShelf = cards.filter({
-          hasText: OFF_SHELF_DIALED_IN_COFFEE.name,
-        })
+        await expect(shelf).toBeVisible()
         await clickUntil(
           offShelf,
           offShelf.getByRole('link', { name: 'Log a brew' }),
         )
-        await expect(
-          offShelf.getByRole('link', { name: 'See Pro' }),
-        ).toBeVisible()
-      } else {
-        await expect(
-          cards.getByRole('link', { name: 'Unlock' }).first(),
-        ).toBeVisible()
       }
+      for (const control of required) await expect(control).toBeVisible()
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%'
       })
+      for (const control of required) await expect(control).toBeVisible()
 
       const overflow = await page.evaluate(
         () =>

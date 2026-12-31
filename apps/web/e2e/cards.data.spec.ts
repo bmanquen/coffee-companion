@@ -230,6 +230,13 @@ test.describe('phone layout at large text', () => {
           if (width === 1440) {
             expect(pickerBox?.width ?? 0).toBeGreaterThanOrEqual(287)
             expect(pickerBox?.width ?? Infinity).toBeLessThanOrEqual(289)
+          } else {
+            const gap =
+              (actionBox?.x ?? Infinity) -
+              (pickerBox?.x ?? 0) -
+              (pickerBox?.width ?? 0)
+            expect(gap).toBeGreaterThanOrEqual(11)
+            expect(gap).toBeLessThanOrEqual(13)
           }
         }).toPass({ timeout: 10_000 })
       })
