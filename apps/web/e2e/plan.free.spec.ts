@@ -9,6 +9,7 @@ import {
   clearFreeBrewingDevices,
   fillFreeBrewingDevices,
 } from '@coffee-companion/api/db/seed-e2e'
+import { SEALED_SHOT } from '@coffee-companion/brew-display'
 import { expect, test } from '@playwright/test'
 import { clickUntil, expandRow, pickOption, rowFor } from './helpers'
 import type { Page } from '@playwright/test'
@@ -548,11 +549,16 @@ for (const path of ['/brews', '/coffees']) {
       const required =
         path === '/coffees'
           ? [
+              shelf.getByText(/on your Shelf$/),
               shelf.getByRole('link', { name: 'See Pro' }),
+              offShelf.getByText(/^This Coffee is off your Shelf/),
               offShelf.getByRole('link', { name: 'Log a brew' }),
               offShelf.getByRole('link', { name: 'See Pro' }),
             ]
-          : [cards.getByRole('link', { name: 'Unlock' }).first()]
+          : [
+              cards.getByText(SEALED_SHOT).first(),
+              cards.getByRole('link', { name: 'Unlock' }).first(),
+            ]
       if (path === '/coffees') {
         await expect(shelf).toBeVisible()
         await clickUntil(
