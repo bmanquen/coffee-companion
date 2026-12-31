@@ -95,6 +95,7 @@ test.describe('dashboard brew cards', () => {
       parseFloat(getComputedStyle(el).lineHeight),
     )
     const clampedHeight = (await notes.boundingBox())?.height ?? Infinity
+    expect(clampedHeight).toBeGreaterThan(lineHeight * 3.5)
     expect(clampedHeight).toBeLessThan(lineHeight * 4.5)
 
     await card.getByRole('button', { name: 'Show more' }).click()

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BrewDetails, renderBrewDetails } from './brew-details'
 
@@ -37,6 +37,7 @@ describe('BrewDetails', () => {
   describe('notes longer than four lines', () => {
     afterEach(() => {
       vi.restoreAllMocks()
+      vi.unstubAllGlobals()
     })
 
     it('offers Show more, which reveals the rest', () => {
@@ -58,6 +59,34 @@ describe('BrewDetails', () => {
       expect(notes.className).not.toContain('line-clamp-4')
       expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
       expect(onCardClick).not.toHaveBeenCalled()
+    })
+
+    it('offers Show more once the notes outgrow four lines after rendering', () => {
+      const scrollHeight = vi
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(80)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80)
+      const resizes: Array<() => void> = []
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            resizes.push(callback)
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      )
+      render(
+        <BrewDetails grinder={grinder} device={device} notes="growing notes" />,
+      )
+      expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+
+      scrollHeight.mockReturnValue(120)
+      act(() => resizes.forEach((resize) => resize()))
+
+      expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy()
     })
 
     it('offers nothing when the notes fit', () => {
