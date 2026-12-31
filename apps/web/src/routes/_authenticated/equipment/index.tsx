@@ -217,7 +217,7 @@ function GrindersSection() {
         className={cn(
           'flex justify-between items-center w-full',
           limitNote
-            ? '@max-3xs:flex-wrap @max-3xs:gap-3'
+            ? 'gap-3 @max-3xs:flex-wrap'
             : 'flex-wrap gap-y-3 @max-3xs:gap-3',
         )}
       >
@@ -291,7 +291,7 @@ function BrewingDevicesSection() {
         className={cn(
           'flex justify-between items-center w-full',
           limitNote
-            ? '@max-3xs:flex-wrap @max-3xs:gap-3'
+            ? 'gap-3 @max-3xs:flex-wrap'
             : 'flex-wrap gap-y-3 @max-3xs:gap-3',
         )}
       >

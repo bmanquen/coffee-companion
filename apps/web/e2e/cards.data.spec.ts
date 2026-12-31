@@ -168,6 +168,38 @@ test.describe('phone layout at large text', () => {
   }
 
   for (const { width, textSize } of [
+    { width: 350, textSize: '125%' },
+    { width: 320, textSize: '112.5%' },
+    { width: 360, textSize: '125%' },
+  ]) {
+    test(`a dialed-in card keeps a CJK name readable at ${width}px and ${textSize} text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/brews?method=aeropress')
+      const titles = page
+        .locator(mobileCards)
+        .locator('.font-medium')
+        .filter({ hasText: /^Ethiopia Guji$/ })
+      await expect(titles.first()).toBeVisible()
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+
+      const widths = await titles.evaluateAll((elements) =>
+        elements.map((el) => {
+          el.textContent = '埃塞俄比亚耶加雪菲'
+          return (
+            el.getBoundingClientRect().width /
+            parseFloat(getComputedStyle(el).fontSize)
+          )
+        }),
+      )
+      for (const ems of widths) expect(ems).toBeGreaterThanOrEqual(4)
+    })
+  }
+
+  for (const { width, textSize } of [
     { width: 320, textSize: '100%' },
     { width: 390, textSize: '100%' },
     { width: 320, textSize: '112.5%' },
@@ -207,7 +239,10 @@ test.describe('phone layout at large text', () => {
           }
           return {
             brokenWords,
-            clipped: el.scrollWidth - el.clientWidth,
+            clipped: Math.max(
+              el.scrollWidth - el.clientWidth,
+              el.scrollHeight - el.clientHeight,
+            ),
             lines:
               el.getBoundingClientRect().height /
               parseFloat(getComputedStyle(el).lineHeight),

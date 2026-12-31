@@ -176,26 +176,42 @@ test('a Free user can export Sealed Brews in full', async ({ page }) => {
   expect(sealed?.dose).toBe('18')
 })
 
-test('at 200% text on a 320px phone, the grinder limit stays on screen', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 844 })
-  await page.goto('/equipment')
-  const seePlans = page.getByRole('button', { name: 'See plans' })
-  await expect(seePlans).toBeVisible()
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%'
-  })
+for (const { width, textSize } of [
+  { width: 320, textSize: '200%' },
+  { width: 560, textSize: '200%' },
+  { width: 520, textSize: '175%' },
+  { width: 430, textSize: '150%' },
+  { width: 350, textSize: '125%' },
+]) {
+  test(`at ${textSize} text on a ${width}px phone, the grinder limit stays inside its panel`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/equipment')
+    const heading = page.getByRole('heading', { name: 'Grinders' })
+    const panel = page.locator('[data-slot="card"]').filter({ has: heading })
+    const seePlans = panel.getByRole('button', { name: 'See plans' })
+    await expect(seePlans).toBeVisible()
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size
+    }, textSize)
 
-  const overflow = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  )
-  expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
-  const box = await seePlans.boundingBox()
-  expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(320)
-})
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    )
+    expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+    const contentRight = await panel.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      return box.right - parseFloat(getComputedStyle(el).paddingRight)
+    })
+    const box = await seePlans.boundingBox()
+    expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
+      contentRight + 1,
+    )
+  })
+}
 
 for (const { width, textSize } of [
   { width: 320, textSize: '112.5%' },
@@ -241,9 +257,26 @@ for (const path of ['/brews', '/coffees']) {
     }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto(path)
-      await expect(
-        page.locator('div.lg\\:hidden > div.rounded-lg.border').first(),
-      ).toBeVisible()
+      const cards = page.locator('div.lg\\:hidden > div.rounded-lg.border')
+      if (path === '/coffees') {
+        await expect(
+          page.getByRole('group', { name: 'Your Shelf' }),
+        ).toBeVisible()
+        const offShelf = cards.filter({
+          hasText: OFF_SHELF_DIALED_IN_COFFEE.name,
+        })
+        await clickUntil(
+          offShelf,
+          offShelf.getByRole('link', { name: 'Log a brew' }),
+        )
+        await expect(
+          offShelf.getByRole('link', { name: 'See Pro' }),
+        ).toBeVisible()
+      } else {
+        await expect(
+          cards.getByRole('link', { name: 'Unlock' }).first(),
+        ).toBeVisible()
+      }
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%'
       })
