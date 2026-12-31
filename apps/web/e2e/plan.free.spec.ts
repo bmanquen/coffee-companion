@@ -196,6 +196,21 @@ test('at normal text on a 390px phone, the grinder limit sits beside its heading
   expect(headingBox?.y ?? Infinity).toBeLessThan(
     (blockBox?.y ?? 0) + (blockBox?.height ?? 0),
   )
+
+  const sentenceBox = await page
+    .getByText(/^Free holds 1 Grinder/)
+    .boundingBox()
+  const buttonBox = await block
+    .getByRole('button', { name: 'See plans' })
+    .boundingBox()
+  expect(sentenceBox).not.toBeNull()
+  expect(buttonBox).not.toBeNull()
+  if (!sentenceBox || !buttonBox) return
+  expect(buttonBox.x).toBeGreaterThanOrEqual(
+    sentenceBox.x + sentenceBox.width - 1,
+  )
+  expect(buttonBox.y).toBeLessThan(sentenceBox.y + sentenceBox.height)
+  expect(sentenceBox.y).toBeLessThan(buttonBox.y + buttonBox.height)
 })
 
 for (const { width, textSize } of [
