@@ -185,6 +185,7 @@ test.describe('phone layout at large text', () => {
       const titles = cards
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
+      await expect(titles.first()).toBeVisible()
       await page.evaluate((size) => {
         document.documentElement.style.fontSize = size
       }, textSize)
@@ -198,6 +199,7 @@ test.describe('phone layout at large text', () => {
           )
         }),
       )
+      expect(widths.length).toBeGreaterThan(0)
       for (const ems of widths) expect(ems).toBeGreaterThanOrEqual(4)
     })
   }
@@ -225,6 +227,7 @@ test.describe('phone layout at large text', () => {
       const titles = cards
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
+      await expect(titles.first()).toBeVisible()
       await page.evaluate((size) => {
         document.documentElement.style.fontSize = size
       }, textSize)
@@ -255,28 +258,32 @@ test.describe('phone layout at large text', () => {
           }
         }),
       )
+      expect(layouts.length).toBeGreaterThan(0)
       for (const { brokenWords, clipped, lines } of layouts) {
         expect(brokenWords).toEqual([])
         expect(clipped).toBeLessThanOrEqual(1)
         expect(lines).toBeLessThan(3.5)
       }
 
-      const outside = await cards.evaluateAll((elements) =>
-        elements.flatMap((card) => {
+      const placements = await cards.evaluateAll((elements) =>
+        elements.map((card) => {
           const box = card.getBoundingClientRect()
-          return [
-            ...card.querySelectorAll(
-              'button[aria-label^="Dialed in"], button[aria-label="Details"]',
-            ),
-          ]
-            .filter((control) => {
-              const edge = control.getBoundingClientRect()
-              return edge.left < box.left || edge.right > box.right
-            })
-            .map((control) => control.getAttribute('aria-label'))
+          return ['button[aria-label^="Dialed in"]', 'button[aria-label="Details"]'].map(
+            (selector) => {
+              const control = card.querySelector(selector)
+              const edge = control?.getBoundingClientRect()
+              return Boolean(
+                edge &&
+                  edge.width > 0 &&
+                  edge.left >= box.left &&
+                  edge.right <= box.right,
+              )
+            },
+          )
         }),
       )
-      expect(outside).toEqual([])
+      expect(placements.length).toBeGreaterThan(0)
+      for (const inside of placements) expect(inside).toEqual([true, true])
     })
   }
 })
