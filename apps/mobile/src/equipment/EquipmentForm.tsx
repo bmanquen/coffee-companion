@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
+import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
@@ -128,6 +129,10 @@ export function EquipmentForm({
     })
     await Promise.all([
       queryClient.refetchQueries({ queryKey: [EQUIPMENT_QUERY_KEY, userId] }),
+      queryClient.refetchQueries({
+        queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
+        type: 'active',
+      }),
       ...METHOD_BREW_KINDS.map((kind) =>
         queryClient.refetchQueries({
           queryKey: [kind.catalogKey, userId],

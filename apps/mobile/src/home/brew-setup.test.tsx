@@ -272,6 +272,42 @@ describe('first brew setup', () => {
     ).toBe('Pour Over')
   })
 
+  it('sends Log Shot to the next step once a saved grinder reaches the espresso catalog', async () => {
+    const { espresso, equipment } = account({ coffees: [COFFEE] })
+    let reads = 0
+    const slowEspresso: EspressoApi = {
+      ...espresso,
+      load: () => {
+        reads += 1
+        return reads === 1
+          ? espresso.load()
+          : new Promise((resolve) =>
+              setTimeout(() => resolve(espresso.load()), 100),
+            )
+      },
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={slowEspresso}
+        equipment={equipment}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+
+    await fireEvent.press(screen.getByTestId(LOG_SHOT_TEST_ID))
+    await addGear('Niche Zero')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+    await screen.findByTestId(SHOT_LIST_TEST_ID)
+
+    await fireEvent.press(screen.getByTestId(LOG_SHOT_TEST_ID))
+    await screen.findByTestId(EQUIPMENT_FORM_TEST_ID)
+    expect(
+      screen.getByTestId(selectValueTestId(LABEL_TYPE)).props.children,
+    ).toBe('Espresso')
+  })
+
   it('offers Add a coffee in an empty Coffee picker', async () => {
     const { espresso, equipment } = account({})
     await renderApp(
