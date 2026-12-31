@@ -5,7 +5,7 @@ import { SealedBrewNotice } from '@/components/brews/sealed-brew-notice'
 import { sealedRowClass } from '@/components/brews/sealed-row'
 import { DetailList } from '@/components/detail-list'
 import { daysOffRoast as computeDaysOffRoast } from '@/lib/brew'
-import type { ReactNode } from 'react'
+import type { DetailRow } from '@/components/detail-list'
 import type { AppFeatures } from '@/components/data-table'
 
 export function brewLogRowClass(sealed: boolean, isDialedIn: boolean) {
@@ -36,20 +36,19 @@ export function BrewDetails({
   daysOffRoast?: number | null
   notes: string | null
 }) {
-  const rows: Array<{ label: string; value: ReactNode; fullWidth?: boolean }> =
-    [
-      { label: 'Grinder', value: gearLabel(grinder), fullWidth: true },
-      { label: 'Device', value: gearLabel(device), fullWidth: true },
-      ...(extra ? [{ label: extra.label, value: extra.value }] : []),
-      ...(daysOffRoast !== undefined
-        ? [
-            {
-              label: 'Days off roast',
-              value: daysOffRoast != null ? `${daysOffRoast}d` : null,
-            },
-          ]
-        : []),
-    ]
+  const rows: Array<DetailRow> = [
+    { label: 'Grinder', value: gearLabel(grinder), fullWidth: true },
+    { label: 'Device', value: gearLabel(device), fullWidth: true },
+    ...(extra ? [{ label: extra.label, value: extra.value }] : []),
+    ...(daysOffRoast !== undefined
+      ? [
+          {
+            label: 'Days off roast',
+            value: daysOffRoast != null ? `${daysOffRoast}d` : null,
+          },
+        ]
+      : []),
+  ]
 
   return <DetailList rows={rows} notes={notes} />
 }
@@ -61,9 +60,11 @@ function gearLabel(gear: { name: string; brand: string } | null) {
   return (
     <>
       <span>{gear.name}</span>
-      <span className="block text-muted-foreground lg:inline lg:text-foreground lg:before:content-['_('] lg:after:content-[')']">
+      <span className="hidden lg:inline"> (</span>
+      <span className="block text-muted-foreground lg:inline lg:text-foreground">
         {gear.brand}
       </span>
+      <span className="hidden lg:inline">)</span>
     </>
   )
 }

@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 
+export type DetailRow = { label: string; value: ReactNode; fullWidth?: boolean }
+
 // The label/value detail grid shared by the entity detail components
 // (BrewDetails, CoffeeDetails), rendered inside a card's expander or a desktop
 // table sub-row (see ADR-0003). Labels align in a fixed-width column so values
@@ -15,7 +17,7 @@ export function DetailList({
 }: {
   // A value is usually text, but may be a node — a Sealed field stands in for
   // its value with the notice that explains why it is missing.
-  rows: Array<{ label: string; value: ReactNode; fullWidth?: boolean }>
+  rows: Array<DetailRow>
   notes: string | null
 }) {
   return (

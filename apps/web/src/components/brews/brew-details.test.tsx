@@ -44,8 +44,11 @@ describe('BrewDetails', () => {
         200,
       )
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80)
+      const onCardClick = vi.fn()
       render(
-        <BrewDetails grinder={grinder} device={device} notes="long notes" />,
+        <div onClick={onCardClick}>
+          <BrewDetails grinder={grinder} device={device} notes="long notes" />
+        </div>,
       )
       const notes = screen.getByText('long notes')
       expect(notes.className).toContain('line-clamp-4')
@@ -54,6 +57,7 @@ describe('BrewDetails', () => {
 
       expect(notes.className).not.toContain('line-clamp-4')
       expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+      expect(onCardClick).not.toHaveBeenCalled()
     })
 
     it('offers nothing when the notes fit', () => {
