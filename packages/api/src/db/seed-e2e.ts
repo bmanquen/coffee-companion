@@ -286,6 +286,7 @@ async function seedGrantedUser() {
       water: '220',
       steepTime: 90,
       grindSetting: '18',
+      roastDate: brewDayDaysAgo(9),
       notes: [
         'Bloom 30s',
         'Stir three times',

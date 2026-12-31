@@ -105,6 +105,16 @@ test.describe('dashboard brew cards', () => {
         expect(await value.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
       }
 
+      const notes = card.getByText(/^Bloom 30s/)
+      await notes.evaluate((el) => {
+        el.append(' Superlongunbrokennotewithoutanyspacesatall')
+      })
+      const notesOverflow = () => notes.evaluate((el) => el.scrollWidth - el.clientWidth)
+      expect(await notesOverflow()).toBeLessThanOrEqual(0)
+      await card.getByRole('button', { name: 'Show more' }).click()
+      await expect(card.getByRole('button', { name: 'Show more' })).toHaveCount(0)
+      expect(await notesOverflow()).toBeLessThanOrEqual(0)
+
       const overflow = await card
         .getByText('Grinder', { exact: true })
         .evaluate((label) => {
@@ -148,13 +158,13 @@ test.describe('dashboard brew cards', () => {
       'true',
     )
 
+    await notes.scrollIntoViewIfNeeded()
     const notesBox = await notes.boundingBox()
     await page.mouse.move((notesBox?.x ?? 0) + 2, (notesBox?.y ?? 0) + 4)
     await page.mouse.down()
     await page.mouse.move((notesBox?.x ?? 0) + 120, (notesBox?.y ?? 0) + lineHeight * 2)
     await page.mouse.up()
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain('Bloom')
-    await page.waitForTimeout(300)
     await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -163,14 +173,17 @@ test.describe('dashboard brew cards', () => {
 
   test('mobile: a short value stays beside its label', async ({ page }) => {
     await page.setViewportSize(mobile)
-    await page.goto('/brews')
-    const card = page.locator(mobileCards).filter({ hasText: 'No notes...' }).first()
+    await page.goto('/brews?method=aeropress')
+    const card = page.locator(mobileCards).filter({ hasText: 'Bloom 30s' })
     await expect(card).toBeVisible()
     await waitForHydration(card)
     await card.click()
     await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
-    const label = await card.getByText('Notes', { exact: true }).boundingBox()
-    const value = await card.getByText('No notes...', { exact: true }).boundingBox()
+    const row = card.locator('dl > div').filter({
+      has: page.getByText('Days off roast', { exact: true }),
+    })
+    const label = await row.locator('dt').boundingBox()
+    const value = await row.locator('dd').boundingBox()
     expect(Math.abs((value?.y ?? Infinity) - (label?.y ?? 0))).toBeLessThan(4)
     expect(value?.x ?? 0).toBeGreaterThan((label?.x ?? Infinity) + 20)
   })
