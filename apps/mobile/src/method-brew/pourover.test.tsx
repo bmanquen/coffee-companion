@@ -276,6 +276,9 @@ describe('Pour Over on the Brews tab', () => {
         fieldTestId(LABEL_BREW_MINUTES),
         fieldTestId(LABEL_GRIND),
       ])
+      const grind = screen.getByTestId(fieldTestId(LABEL_GRIND))
+      expect(grind.props.returnKeyType).toBe('done')
+      expect(grind.props.submitBehavior).toBe('blurAndSubmit')
       expect(
         screen.getByTestId(POUR_OVER_FORM_TEST_ID).props.keyboardDismissMode,
       ).toBe('interactive')

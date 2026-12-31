@@ -389,6 +389,8 @@ describe('log espresso shot', () => {
         fieldTestId(LABEL_YIELD),
         fieldTestId(LABEL_TIME),
       ])
+      expect(field(LABEL_GRIND).props.returnKeyType).toBe('done')
+      expect(field(LABEL_GRIND).props.submitBehavior).toBe('blurAndSubmit')
       expect(
         screen.getByTestId(SHOT_FORM_TEST_ID).props.keyboardDismissMode,
       ).toBe('interactive')

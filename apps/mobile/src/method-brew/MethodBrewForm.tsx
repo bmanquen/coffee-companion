@@ -265,7 +265,6 @@ export function MethodBrewForm({
     'timeMinor',
     'waterTemp',
     'grindSetting',
-    'notes',
   ]
   const chain = useFieldChain(
     chainKeys.filter((key) => key !== 'waterTemp' || kind.waterTemp),

@@ -120,7 +120,6 @@ export function ShotForm({
     'yield',
     'time',
     'grindSetting',
-    'notes',
   ])
   const [prefillError, setPrefillError] = useState(false)
   const prefillSeq = useRef(0)
@@ -416,7 +415,6 @@ export function ShotForm({
           />
           <Field
             label={LABEL_NOTES}
-            {...chain('notes')}
             value={draft.notes}
             multiline
             maxLength={NOTES_MAX_LENGTH}
