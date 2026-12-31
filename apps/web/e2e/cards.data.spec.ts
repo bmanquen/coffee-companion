@@ -113,15 +113,20 @@ test.describe('phone layout at large text', () => {
         ),
     },
   ]
-  for (const width of [390, 320]) {
+  for (const { width, textSize } of [
+    { width: 390, textSize: '200%' },
+    { width: 320, textSize: '200%' },
+    { width: 560, textSize: '200%' },
+    { width: 350, textSize: '125%' },
+  ]) {
     for (const { name, path, action, open } of pages) {
-      test(`${name} at ${width}px`, async ({ page }) => {
+      test(`${name} at ${width}px and ${textSize} text`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 })
         await page.goto(path)
         await expect(page.locator(mobileCards).first()).toBeVisible()
-        await page.evaluate(() => {
-          document.documentElement.style.fontSize = '200%'
-        })
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = size
+        }, textSize)
         await open?.(page)
 
         const overflow = await page.evaluate(
@@ -202,14 +207,16 @@ test.describe('phone layout at large text', () => {
           }
           return {
             brokenWords,
+            clipped: el.scrollWidth - el.clientWidth,
             lines:
               el.getBoundingClientRect().height /
               parseFloat(getComputedStyle(el).lineHeight),
           }
         }),
       )
-      for (const { brokenWords, lines } of layouts) {
+      for (const { brokenWords, clipped, lines } of layouts) {
         expect(brokenWords).toEqual([])
+        expect(clipped).toBeLessThanOrEqual(1)
         expect(lines).toBeLessThan(3.5)
       }
     })

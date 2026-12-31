@@ -207,18 +207,32 @@ function GrindersSection() {
     onGlobalFilterChange: setGlobalFilter,
   })
 
+  const limitNote = atGearLimit(allowance.limits.grinders, grinders.length)
+    ? gearLimitSentence(allowance.plan, 'grinders')
+    : null
+
   return (
     <PageCard>
-      <div className="flex justify-between items-center w-full @max-3xs:flex-wrap @max-3xs:gap-3">
-        <h2 className="text-lg font-semibold">Grinders</h2>
+      <div
+        className={cn(
+          'flex justify-between items-center w-full',
+          limitNote
+            ? '@max-3xs:flex-wrap @max-3xs:gap-3'
+            : 'flex-wrap gap-y-3 @max-3xs:gap-3',
+        )}
+      >
+        <h2
+          className={cn(
+            'text-lg font-semibold',
+            !limitNote && 'grow basis-[min-content]',
+          )}
+        >
+          Grinders
+        </h2>
         <EquipmentAddAction
           to="/equipment/grinders/new"
           label="Add Grinder"
-          limitNote={
-            atGearLimit(allowance.limits.grinders, grinders.length)
-              ? gearLimitSentence(allowance.plan, 'grinders')
-              : null
-          }
+          limitNote={limitNote}
         />
       </div>
       {grinders.length === 0 ? (
@@ -267,18 +281,32 @@ function BrewingDevicesSection() {
     onGlobalFilterChange: setGlobalFilter,
   })
 
+  const limitNote = atGearLimit(allowance.limits.brewingDevices, devices.length)
+    ? gearLimitSentence(allowance.plan, 'brewingDevices')
+    : null
+
   return (
     <PageCard>
-      <div className="flex justify-between items-center w-full @max-3xs:flex-wrap @max-3xs:gap-3">
-        <h2 className="text-lg font-semibold">Brewing Devices</h2>
+      <div
+        className={cn(
+          'flex justify-between items-center w-full',
+          limitNote
+            ? '@max-3xs:flex-wrap @max-3xs:gap-3'
+            : 'flex-wrap gap-y-3 @max-3xs:gap-3',
+        )}
+      >
+        <h2
+          className={cn(
+            'text-lg font-semibold',
+            !limitNote && 'grow basis-[min-content]',
+          )}
+        >
+          Brewing Devices
+        </h2>
         <EquipmentAddAction
           to="/equipment/brewing-devices/new"
           label="Add Brewing Device"
-          limitNote={
-            atGearLimit(allowance.limits.brewingDevices, devices.length)
-              ? gearLimitSentence(allowance.plan, 'brewingDevices')
-              : null
-          }
+          limitNote={limitNote}
         />
       </div>
       {devices.length === 0 ? (
