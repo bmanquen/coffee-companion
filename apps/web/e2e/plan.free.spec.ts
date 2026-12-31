@@ -244,7 +244,15 @@ async function expectLimitInsidePanel(
     document.documentElement.style.fontSize = size
   }, textSize)
 
-  await expect(panel.getByText(gear.sentence)).toBeVisible()
+  const sentence = panel.getByText(gear.sentence)
+  await expect(sentence).toBeVisible()
+  const clippedSentence = await sentence.evaluate((el) =>
+    Math.max(
+      el.scrollWidth - el.clientWidth,
+      el.scrollHeight - el.clientHeight,
+    ),
+  )
+  expect(clippedSentence, 'limit sentence cut off').toBeLessThanOrEqual(1)
   const overflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -
@@ -409,11 +417,16 @@ for (const { width, textSize } of [
             const box = option.getBoundingClientRect()
             const recency = option.querySelector('span > span:last-child')
             const edge = recency?.getBoundingClientRect()
+            const row = recency?.parentElement
             return !(
               edge &&
+              row &&
               edge.width > 0 &&
               edge.left >= box.left &&
-              edge.right <= box.right + 0.5
+              edge.right <= box.right + 0.5 &&
+              edge.top >= box.top - 0.5 &&
+              edge.bottom <= box.bottom + 0.5 &&
+              row.scrollHeight <= row.clientHeight + 1
             )
           })
           .map((option) => option.textContent),
