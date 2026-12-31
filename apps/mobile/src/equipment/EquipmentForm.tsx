@@ -96,10 +96,12 @@ export function EquipmentForm({
   onBack,
   active = true,
   onSavingChange,
+  typeName,
 }: {
   api: EquipmentApi
   userId: string
   open: OpenGear
+  typeName?: string
   onDone: () => void
   onBack: () => void
   active?: boolean
@@ -116,6 +118,9 @@ export function EquipmentForm({
     queryFn: () => api.deviceTypes(),
     enabled: open.kind === 'device',
   })
+  const presetTypeId =
+    types.data?.find((type) => type.name === typeName)?.id ?? ''
+  const shown = draft.typeId ? draft : { ...draft, typeId: presetTypeId }
   const afterChange = async () => {
     void queryClient.invalidateQueries({
       predicate: (query) => query.queryKey[0] !== BREW_COUNT_QUERY_KEY,
@@ -210,7 +215,7 @@ export function EquipmentForm({
             <>
               <SelectField
                 label={LABEL_TYPE}
-                value={draft.typeId}
+                value={shown.typeId}
                 options={types.data ?? []}
                 placeholder={SELECT_PLACEHOLDER}
                 onChange={(typeId) => edit({ typeId })}
@@ -246,7 +251,7 @@ export function EquipmentForm({
             disabled={busy}
             testID={EQUIPMENT_SAVE_TEST_ID}
             onPress={() => {
-              const parsed = parseDraft(open, draft)
+              const parsed = parseDraft(open, shown)
               if (!parsed.ok) {
                 setErrors(parsed.errors)
                 AccessibilityInfo.announceForAccessibility(

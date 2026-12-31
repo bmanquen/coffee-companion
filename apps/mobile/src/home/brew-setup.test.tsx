@@ -1,0 +1,190 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { ADD_A_COFFEE } from '@coffee-companion/brew-display'
+import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
+import {
+  EMPTY_SHOTS,
+  LABEL_COFFEE,
+  LOG_SHOT_TEST_ID,
+  SHOT_FORM_TEST_ID,
+  SHOT_LIST_TEST_ID,
+} from '../espresso/copy'
+import {
+  EQUIPMENT_FORM_TEST_ID,
+  EQUIPMENT_SAVE_TEST_ID,
+  LABEL_BRAND,
+  LABEL_NAME,
+  LABEL_TYPE,
+} from '../equipment/copy'
+import { LABEL_BREW_METHOD, POUR_OVER } from '../method-brew/copy'
+import { idleMethodBrewApi } from '../method-brew/types'
+import { SignedInHome, renderApp } from '../test/render-app'
+import {
+  fieldTestId,
+  selectAddTestId,
+  selectOptionTestId,
+  selectTriggerTestId,
+  selectValueTestId,
+} from '../ui/fields'
+import {
+  BREW_SETUP_STEP_TEST_ID_PREFIX,
+  BREW_SETUP_TEST_ID,
+} from './brew-setup'
+import type { EquipmentApi, GearSave } from '../equipment/types'
+import type { EspressoApi, NamedOption } from '../espresso/types'
+
+const COFFEE = { id: 'coffee-guji', name: 'Ethiopia Guji' }
+const TYPES = [
+  { id: 'type-espresso', name: 'Espresso' },
+  { id: 'type-pour-over', name: 'Pour Over' },
+]
+
+function account({
+  coffees = [],
+  grinders = [],
+}: {
+  coffees?: Array<NamedOption>
+  grinders?: Array<NamedOption>
+}) {
+  const devices: Array<NamedOption> = []
+  const saved: Array<GearSave> = []
+  const espresso: EspressoApi = {
+    load: () =>
+      Promise.resolve({
+        coffees,
+        grinders: [...grinders],
+        devices: [...devices],
+        shots: [],
+      }),
+    listShots: () => Promise.resolve({ items: [], total: 0, nextCursor: null }),
+    loadPrefill: () => Promise.resolve(null),
+    create: () => Promise.resolve(),
+  }
+  const equipment: EquipmentApi = {
+    list: () =>
+      Promise.resolve({
+        grinders: grinders.map((g) => ({ ...g, brand: 'Brand' })),
+        devices: [],
+      }),
+    plan: () => Promise.resolve('free'),
+    deviceTypes: () => Promise.resolve(TYPES),
+    addDeviceType: (name) => Promise.resolve({ id: `type-${name}`, name }),
+    save: (gear) => {
+      saved.push(gear)
+      const added = { id: `${gear.kind}-${saved.length}`, name: gear.name }
+      if (gear.kind === 'grinder') grinders.push(added)
+      else if (gear.typeId === 'type-espresso') devices.push(added)
+      return Promise.resolve()
+    },
+    brewCount: () => Promise.resolve(0),
+    remove: () => Promise.resolve(),
+  }
+  return { espresso, equipment, saved }
+}
+
+const step = (id: string) =>
+  screen.getByTestId(`${BREW_SETUP_STEP_TEST_ID_PREFIX}${id}`)
+
+const checked = (id: string) => step(id).props.accessibilityState?.checked
+
+async function addGear(name: string) {
+  await screen.findByTestId(EQUIPMENT_FORM_TEST_ID)
+  await fireEvent.changeText(screen.getByTestId(fieldTestId(LABEL_NAME)), name)
+  await fireEvent.changeText(
+    screen.getByTestId(fieldTestId(LABEL_BRAND)),
+    'Brand',
+  )
+}
+
+describe('first brew setup', () => {
+  it('walks a new account from Log Shot through each missing step and back to Brews', async () => {
+    const { espresso, equipment, saved } = account({ coffees: [COFFEE] })
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={espresso}
+        equipment={equipment}
+      />,
+    )
+
+    expect(await screen.findByTestId(BREW_SETUP_TEST_ID)).toBeTruthy()
+    expect(screen.queryByText(EMPTY_SHOTS)).toBeNull()
+    expect(checked('coffee')).toBe(true)
+    expect(checked('grinder')).toBe(false)
+    expect(screen.getByText('Add an espresso machine')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId(LOG_SHOT_TEST_ID))
+    await addGear('Niche Zero')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    await screen.findByTestId(SHOT_LIST_TEST_ID)
+    await waitFor(() => expect(checked('grinder')).toBe(true))
+    expect(checked('device')).toBe(false)
+
+    await fireEvent.press(step('device'))
+    await addGear('Linea Mini')
+    expect(
+      screen.getByTestId(selectValueTestId(LABEL_TYPE)).props.children,
+    ).toBe('Espresso')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    expect(await screen.findByText(EMPTY_SHOTS)).toBeTruthy()
+    expect(screen.queryByTestId(BREW_SETUP_TEST_ID)).toBeNull()
+    expect(saved).toEqual([
+      { kind: 'grinder', name: 'Niche Zero', brand: 'Brand' },
+      {
+        kind: 'device',
+        name: 'Linea Mini',
+        brand: 'Brand',
+        typeId: 'type-espresso',
+      },
+    ])
+
+    await fireEvent.press(screen.getByTestId(LOG_SHOT_TEST_ID))
+    expect(await screen.findByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
+  }, 20_000)
+
+  it("names the method's device and sends Log Brew to the first missing step", async () => {
+    const { espresso, equipment } = account({})
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={espresso}
+        equipment={equipment}
+        pourOver={idleMethodBrewApi}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(LABEL_BREW_METHOD)),
+    )
+    await fireEvent.press(screen.getByTestId(selectOptionTestId(POUR_OVER.id)))
+
+    expect(await screen.findByText('Add a pour over dripper')).toBeTruthy()
+    expect(checked('coffee')).toBe(false)
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER.logBrewTestId))
+    expect(await screen.findByTestId(COFFEE_FORM_TEST_ID)).toBeTruthy()
+  })
+
+  it('offers Add a coffee in an empty Coffee picker', async () => {
+    const { espresso, equipment } = account({})
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={espresso}
+        equipment={equipment}
+      />,
+      { initialUrl: '/log-shot' },
+    )
+    await screen.findByTestId(SHOT_FORM_TEST_ID)
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId(LABEL_COFFEE)))
+    const add = screen.getByTestId(selectAddTestId(LABEL_COFFEE))
+    expect(screen.getByText(ADD_A_COFFEE)).toBeTruthy()
+
+    await fireEvent.press(add)
+    expect(await screen.findByTestId(COFFEE_FORM_TEST_ID)).toBeTruthy()
+  })
+})

@@ -33,6 +33,10 @@ import { useAppForm } from '@/hooks/form'
 import { useBrewingDeviceSelect } from '@/hooks/use-brewing-device-select'
 import { refreshEspressoShotReads } from '@/hooks/use-espresso-shot-pages'
 import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
+import {
+  AddCoffeeLink,
+  redirectToMissingSetup,
+} from '@/components/brews/brew-setup'
 import { useTRPC } from '@/integrations/trpc/react'
 import { track } from '@/lib/analytics'
 import {
@@ -46,15 +50,16 @@ import type { z } from 'zod'
 
 export const Route = createFileRoute('/_authenticated/espresso/new')({
   loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(
+    const coffees = await context.queryClient.ensureQueryData(
       context.trpc.coffee.getAll.queryOptions(),
     )
-    await context.queryClient.ensureQueryData(
+    const grinders = await context.queryClient.ensureQueryData(
       context.trpc.grinder.list.queryOptions(),
     )
-    await context.queryClient.ensureQueryData(
+    const devices = await context.queryClient.ensureQueryData(
       context.trpc.brewingDevice.list.queryOptions(),
     )
+    redirectToMissingSetup('espresso', { coffees, grinders, devices })
   },
   component: NewEspressoShot,
 })
@@ -617,7 +622,13 @@ export function NewEspressoShot() {
             },
           }}
         >
-          {(field) => <field.SearchSelect label="Coffee" {...coffee} />}
+          {(field) => (
+            <field.SearchSelect
+              label="Coffee"
+              {...coffee}
+              emptyAction={<AddCoffeeLink />}
+            />
+          )}
         </form.AppField>
         <form.AppField
           name="grinderId"

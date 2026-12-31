@@ -1,6 +1,7 @@
-import { Stack, router, useIsFocused } from 'expo-router'
+import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { CoffeeForm } from '../../../src/coffees/CoffeeForm'
+import { SETUP_RETURN } from '../../../src/home/brew-setup'
 import { useSignedIn } from '../../../src/home/signed-in'
 import { useLeaveWhenFocused } from '../../../src/home/use-leave'
 
@@ -9,6 +10,7 @@ export default function NewCoffee() {
   const [saving, setSaving] = useState(false)
   const leave = useLeaveWhenFocused()
   const { apis, userId } = useSignedIn()
+  const { from } = useLocalSearchParams<{ from?: string }>()
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: !saving }} />
@@ -17,7 +19,13 @@ export default function NewCoffee() {
         api={apis.coffees}
         userId={userId}
         coffee={null}
-        onSaved={() => leave(() => router.dismissTo('/coffees'))}
+        onSaved={() =>
+          leave(() =>
+            from === SETUP_RETURN
+              ? router.back()
+              : router.dismissTo('/coffees'),
+          )
+        }
         onBack={() => router.back()}
         onSavingChange={setSaving}
       />

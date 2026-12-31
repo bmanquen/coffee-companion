@@ -1,12 +1,18 @@
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { firstMissingStep } from '@coffee-companion/brew-display'
 import { BrewFilterBar } from '../../../src/brew-filters/BrewFilters'
 import { BREW_SEARCH_DEBOUNCE_MS } from '../../../src/brew-filters/copy'
 import { NO_BREW_FILTERS, isFiltering } from '../../../src/brew-filters/types'
 import { TAB_ESPRESSO } from '../../../src/coffees/copy'
 import { TRYING_AGAIN, TRY_AGAIN } from '../../../src/espresso/copy'
 import { ShotList } from '../../../src/espresso/ShotList'
+import {
+  BrewSetupChecklist,
+  openSetupStep,
+  useBrewSetup,
+} from '../../../src/home/brew-setup'
 import { useSignedIn } from '../../../src/home/signed-in'
 import {
   BREW_METHODS,
@@ -46,6 +52,19 @@ export default function BrewsTab() {
     filters: shotFilters,
     setFilters: setShotFilters,
   } = espresso
+  const setupSteps = useBrewSetup(method, {
+    userId,
+    brewApi,
+    espressoCatalog: catalog,
+  })
+  const setup = setupSteps ? (
+    <BrewSetupChecklist steps={setupSteps} method={method} />
+  ) : undefined
+  const logOr = (log: () => void) => () => {
+    const missing = setupSteps && firstMissingStep(setupSteps)
+    if (missing) openSetupStep(missing, method)
+    else log()
+  }
   const filters = brewKind ? brewFilters : shotFilters
   const setFilters = brewKind ? setBrewFilters : setShotFilters
   const clearFilters = () => {
@@ -120,10 +139,11 @@ export default function BrewsTab() {
           api={brewApi[brewKind.id]}
           dialedIn={apis.dialedIn}
           userId={userId}
-          onLog={() => router.push(`/log-brew/${brewKind.id}`)}
+          onLog={logOr(() => router.push(`/log-brew/${brewKind.id}`))}
           onOpen={(id) => router.push(`/brews/${brewKind.id}/${id}`)}
           filters={brewFilters}
           onClearFilters={clearFilters}
+          setup={setup}
         />
       ) : (
         <ShotList
@@ -142,11 +162,12 @@ export default function BrewsTab() {
           onClearFilters={clearFilters}
           onEndReached={loadMore}
           onOpenShot={(id) => router.push(`/brews/espresso/${id}`)}
-          onLogShot={() => {
+          setup={setup}
+          onLogShot={logOr(() => {
             if (!catalog) return
             clearSaveError()
             router.push('/log-shot')
-          }}
+          })}
         />
       )}
     </View>

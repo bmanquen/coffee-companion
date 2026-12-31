@@ -8,8 +8,9 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { SETUP_RETURN } from '@/components/brews/brew-setup'
 import { CoffeeOriginEditor } from '@/components/coffees/coffee-origin-editor'
 import {
   coffeeFormSchema,
@@ -29,6 +30,10 @@ import { submitFormMutation } from '@/lib/form-error'
 import type { CoffeeFormValues } from '@/components/coffees/coffee-form'
 
 export const Route = createFileRoute('/_authenticated/coffees/new')({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { from?: typeof SETUP_RETURN } =>
+    search.from === SETUP_RETURN ? { from: SETUP_RETURN } : {},
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(
       context.trpc.country.list.queryOptions(),
@@ -44,6 +49,8 @@ function NewCoffeeComponent() {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
+  const search = Route.useSearch()
 
   const { data: roasters } = useSuspenseQuery(trpc.roaster.list.queryOptions())
   const createRoaster = useMutation(
@@ -88,7 +95,8 @@ function NewCoffeeComponent() {
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.coffee.getAll.queryOptions())
         track('coffee_created')
-        navigate({ to: '/coffees' })
+        if (search.from) router.history.back()
+        else navigate({ to: '/coffees' })
       },
     }),
   )

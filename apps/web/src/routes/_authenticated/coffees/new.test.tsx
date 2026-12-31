@@ -8,13 +8,22 @@ import { Route } from './new'
 const ROASTER = '00000000-0000-4000-8000-000000000001'
 const ROAST_LEVEL = '00000000-0000-4000-8000-000000000002'
 
-const mocks = vi.hoisted(() => ({ navigate: vi.fn(), track: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  back: vi.fn(),
+  search: {},
+  track: vi.fn(),
+}))
 
 vi.mock('@/lib/analytics', () => ({ track: mocks.track }))
 
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (options: unknown) => ({ options }),
+  createFileRoute: () => (options: unknown) => ({
+    options,
+    useSearch: () => mocks.search,
+  }),
   useNavigate: () => mocks.navigate,
+  useRouter: () => ({ history: { back: mocks.back } }),
 }))
 
 vi.mock('@/components/form/search-select', () => ({
@@ -102,6 +111,34 @@ describe('NewCoffee', () => {
       )
       expect(mocks.navigate).toHaveBeenCalledWith({ to: '/coffees' })
     } finally {
+      fetchSpy.mockRestore()
+    }
+  })
+
+  it('goes back to the first-brew checklist after a save it was opened from', async () => {
+    mocks.search = { from: 'setup' }
+    mocks.navigate.mockClear()
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(trpcSuccess([])))
+    try {
+      const { Wrapper } = seeded()
+      render(<NewCoffee />, { wrapper: Wrapper })
+      fireEvent.change(screen.getByLabelText(/^Name/), {
+        target: { value: 'Ethiopia Guji' },
+      })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Roaster' }), {
+        target: { value: ROASTER },
+      })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Roast Level' }), {
+        target: { value: ROAST_LEVEL },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+      await waitFor(() => expect(mocks.back).toHaveBeenCalledTimes(1))
+      expect(mocks.navigate).not.toHaveBeenCalled()
+    } finally {
+      mocks.search = {}
       fetchSpy.mockRestore()
     }
   })

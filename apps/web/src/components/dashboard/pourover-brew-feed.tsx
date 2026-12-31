@@ -67,6 +67,7 @@ export function PouroverBrewFeed() {
       renderDetails={(row) =>
         renderBrewDetails(row.original, waterTempExtra(row.original.waterTemp))
       }
+      method="pourover"
       newTo="/pourover/new"
       emptyMessage="No pour over brews yet."
       emptyLinkLabel="Log your first pour over brew"
