@@ -222,7 +222,11 @@ test.describe('dashboard brew cards', () => {
 
     await page.evaluate(() => window.getSelection()?.removeAllRanges())
     const drag = await card.evaluate((cardEl, notesText) => {
-      window.scrollBy(0, cardEl.getBoundingClientRect().bottom - (window.innerHeight - 40))
+      const nav = [...document.querySelectorAll('nav')].find(
+        (el) => getComputedStyle(el).position === 'fixed',
+      )
+      const clearTop = nav?.getBoundingClientRect().top ?? window.innerHeight
+      window.scrollBy(0, cardEl.getBoundingClientRect().bottom - (clearTop - 40))
       const text = [...cardEl.querySelectorAll('p')].find((p) =>
         p.textContent.startsWith(notesText),
       )?.firstChild
