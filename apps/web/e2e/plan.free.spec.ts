@@ -248,8 +248,14 @@ async function expectLimitInsidePanel(
   await expect(sentence).toBeVisible()
   const clippedSentence = await sentence.evaluate((el) =>
     Math.max(
-      el.scrollWidth - el.clientWidth,
-      el.scrollHeight - el.clientHeight,
+      ...[el, el.parentElement].map((box) =>
+        box
+          ? Math.max(
+              box.scrollWidth - box.clientWidth,
+              box.scrollHeight - box.clientHeight,
+            )
+          : Infinity,
+      ),
     ),
   )
   expect(clippedSentence, 'limit sentence cut off').toBeLessThanOrEqual(1)
@@ -587,8 +593,14 @@ for (const path of ['/brews', '/coffees']) {
         await expect(control).toBeVisible()
         const clipped = await control.evaluate((el) =>
           Math.max(
-            el.scrollWidth - el.clientWidth,
-            el.scrollHeight - el.clientHeight,
+            ...[el, el.parentElement].map((box) =>
+              box
+                ? Math.max(
+                    box.scrollWidth - box.clientWidth,
+                    box.scrollHeight - box.clientHeight,
+                  )
+                : Infinity,
+            ),
           ),
         )
         expect(clipped, 'message or action cut off').toBeLessThanOrEqual(1)

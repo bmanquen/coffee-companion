@@ -68,10 +68,19 @@ export function OffShelfBanner() {
         are Sealed until you upgrade.
       </p>
       <div className="flex shrink-0 flex-wrap gap-2">
-        <Button asChild size="sm">
+        <Button
+          asChild
+          size="sm"
+          className="@max-3xs:h-auto @max-3xs:shrink @max-3xs:text-center @max-3xs:whitespace-normal"
+        >
           <Link to="/brews">Log a brew</Link>
         </Button>
-        <Button asChild size="sm" variant="outline">
+        <Button
+          asChild
+          size="sm"
+          variant="outline"
+          className="@max-3xs:h-auto @max-3xs:shrink @max-3xs:text-center @max-3xs:whitespace-normal"
+        >
           <Link to="/pricing">See Pro</Link>
         </Button>
       </div>
