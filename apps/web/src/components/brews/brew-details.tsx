@@ -36,19 +36,20 @@ export function BrewDetails({
   daysOffRoast?: number | null
   notes: string | null
 }) {
-  const rows: Array<{ label: string; value: ReactNode }> = [
-    { label: 'Grinder', value: gearLabel(grinder) },
-    { label: 'Device', value: gearLabel(device) },
-    ...(extra ? [{ label: extra.label, value: extra.value }] : []),
-    ...(daysOffRoast !== undefined
-      ? [
-          {
-            label: 'Days off roast',
-            value: daysOffRoast != null ? `${daysOffRoast}d` : null,
-          },
-        ]
-      : []),
-  ]
+  const rows: Array<{ label: string; value: ReactNode; fullWidth?: boolean }> =
+    [
+      { label: 'Grinder', value: gearLabel(grinder), fullWidth: true },
+      { label: 'Device', value: gearLabel(device), fullWidth: true },
+      ...(extra ? [{ label: extra.label, value: extra.value }] : []),
+      ...(daysOffRoast !== undefined
+        ? [
+            {
+              label: 'Days off roast',
+              value: daysOffRoast != null ? `${daysOffRoast}d` : null,
+            },
+          ]
+        : []),
+    ]
 
   return <DetailList rows={rows} notes={notes} />
 }
@@ -56,7 +57,15 @@ export function BrewDetails({
 // A legacy Brew may point at gear the reader cannot see; the API returns it as
 // null, which is missing data, not Sealing.
 function gearLabel(gear: { name: string; brand: string } | null) {
-  return gear ? `${gear.name} (${gear.brand})` : null
+  if (!gear) return null
+  return (
+    <>
+      <span>{gear.name}</span>
+      <span className="block text-muted-foreground lg:inline lg:text-foreground lg:before:content-['_('] lg:after:content-[')']">
+        {gear.brand}
+      </span>
+    </>
+  )
 }
 
 // The data a brew detail sub-row reads, kept structural so any surface's row type

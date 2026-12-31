@@ -60,6 +60,25 @@ test.describe('dashboard brew cards', () => {
     await expect.poll(() => regionHeight(cards.first())).toBeLessThan(4)
   })
 
+  test('mobile: expanded gear sits under its label with the brand on its own line', async ({
+    page,
+  }) => {
+    await page.setViewportSize(mobile)
+    await page.goto('/dashboard')
+    const card = page.locator(mobileCards).first()
+    await expect(card).toBeVisible()
+    await waitForHydration(card)
+    await card.click()
+    await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
+
+    const label = await card.getByText('Grinder', { exact: true }).boundingBox()
+    const name = await card.getByText('Niche Zero', { exact: true }).boundingBox()
+    const brand = await card.getByText('Niche', { exact: true }).boundingBox()
+    expect(Math.abs((name?.x ?? 0) - (label?.x ?? 100))).toBeLessThan(2)
+    expect(name?.y ?? 0).toBeGreaterThan(label?.y ?? Infinity)
+    expect(brand?.y ?? 0).toBeGreaterThan(name?.y ?? Infinity)
+  })
+
   test('desktop: a table row expands into a detail sub-row', async ({ page }) => {
     await page.setViewportSize(desktop)
     await page.goto('/dashboard')

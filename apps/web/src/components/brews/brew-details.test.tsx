@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BrewDetails, renderBrewDetails } from './brew-details'
 
 const grinder = { name: 'Ode', brand: 'Fellow' }
@@ -15,8 +15,10 @@ describe('BrewDetails', () => {
         notes="bright and clean"
       />,
     )
-    expect(screen.getByText(/Ode \(Fellow\)/)).toBeTruthy()
-    expect(screen.getByText(/V60 \(Hario\)/)).toBeTruthy()
+    expect(screen.getByText('Ode')).toBeTruthy()
+    expect(screen.getByText('Fellow')).toBeTruthy()
+    expect(screen.getByText('V60')).toBeTruthy()
+    expect(screen.getByText('Hario')).toBeTruthy()
     expect(screen.getByText(/Water temp/)).toBeTruthy()
     expect(screen.getByText('94°C')).toBeTruthy()
     expect(screen.getByText('bright and clean')).toBeTruthy()
@@ -30,6 +32,38 @@ describe('BrewDetails', () => {
     expect(screen.getByText('No notes...')).toBeTruthy()
     const notesValue = screen.getByText('Notes').closest('div')
     expect(notesValue?.textContent).not.toContain('-')
+  })
+
+  describe('notes longer than four lines', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('offers Show more, which reveals the rest', () => {
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
+        200,
+      )
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80)
+      render(
+        <BrewDetails grinder={grinder} device={device} notes="long notes" />,
+      )
+      const notes = screen.getByText('long notes')
+      expect(notes.className).toContain('line-clamp-4')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+      expect(notes.className).not.toContain('line-clamp-4')
+      expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+    })
+
+    it('offers nothing when the notes fit', () => {
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(80)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80)
+      render(
+        <BrewDetails grinder={grinder} device={device} notes="short notes" />,
+      )
+      expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+    })
   })
 })
 
@@ -45,7 +79,7 @@ describe('renderBrewDetails', () => {
 
   it('shows a readable brew whose grinder is hidden, not the Sealed notice', () => {
     render(renderBrewDetails({ ...brew, grinder: null }))
-    expect(screen.getByText(/V60 \(Hario\)/)).toBeTruthy()
+    expect(screen.getByText('V60')).toBeTruthy()
     expect(screen.getByText('bright and clean')).toBeTruthy()
     expect(screen.queryByRole('note')).toBeNull()
   })
