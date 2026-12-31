@@ -61,7 +61,7 @@ export function OffShelfBadge() {
 // An off-Shelf Coffee is still fully usable, so logging stays the main action.
 export function OffShelfBanner() {
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-3 text-sm whitespace-normal sm:@min-[28rem]:flex-row sm:@min-[28rem]:items-center sm:@min-[28rem]:justify-between">
+    <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-3 text-sm whitespace-normal sm:@min-[26rem]:flex-row sm:@min-[26rem]:items-center sm:@min-[26rem]:justify-between">
       <p className="flex min-w-0 items-start gap-2 text-left">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         This Coffee is off your Shelf. New brews stay readable — earlier ones

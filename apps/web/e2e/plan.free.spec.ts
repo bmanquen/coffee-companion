@@ -349,32 +349,62 @@ for (const width of [640, 800]) {
   })
 }
 
-test('at normal text on a 768px screen, the off-Shelf banner keeps its buttons side by side', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 768, height: 1024 })
-  await page.goto('/coffees')
-  await expect(page.getByRole('group', { name: 'Your Shelf' })).toBeVisible()
-  const offShelf = page
-    .locator('div.lg\\:hidden > div.rounded-lg.border')
-    .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
-  const logBrew = offShelf.getByRole('link', { name: 'Log a brew' })
-  await clickUntil(offShelf, logBrew)
-
-  const logBox = await logBrew.boundingBox()
-  const proBox = await offShelf
-    .getByRole('link', { name: 'See Pro' })
-    .boundingBox()
-  expect(proBox?.x ?? 0).toBeGreaterThanOrEqual(
-    (logBox?.x ?? Infinity) + (logBox?.width ?? 0),
-  )
-  expect(proBox?.y ?? Infinity).toBeLessThan(
-    (logBox?.y ?? 0) + (logBox?.height ?? 0),
-  )
-  expect(logBox?.y ?? Infinity).toBeLessThan(
-    (proBox?.y ?? 0) + (proBox?.height ?? 0),
-  )
-})
+for (const { width, textSize } of [
+  { width: 768, textSize: '100%' },
+  { width: 1440, textSize: '200%' },
+]) {
+  test(`at ${textSize} text on a ${width}px screen, the off-Shelf banner keeps its message and buttons in a row`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1024 })
+    await page.goto('/coffees')
+    await expect(page.getByRole('group', { name: 'Your Shelf' })).toBeVisible()
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size
+    }, textSize)
+    const logBrew = page.getByRole('link', { name: 'Log a brew' })
+    if (width >= 1024) {
+      await expandRow(page, OFF_SHELF_DIALED_IN_COFFEE.name)
+    } else {
+      const offShelf = page
+        .locator('div.lg\\:hidden > div.rounded-lg.border')
+        .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
+      await clickUntil(
+        offShelf,
+        offShelf.getByRole('link', { name: 'Log a brew' }),
+      )
+    }
+    const layout = await logBrew
+      .filter({ visible: true })
+      .first()
+      .evaluate((link) => {
+        const banner = link.parentElement?.parentElement
+        const box = (el: Element | null | undefined) => {
+          const rect = el?.getBoundingClientRect()
+          return {
+            left: rect?.left ?? 0,
+            right: rect?.right ?? Infinity,
+            top: rect?.top ?? Infinity,
+            bottom: rect?.bottom ?? 0,
+          }
+        }
+        const pro = [...(banner?.querySelectorAll('a') ?? [])].find(
+          (a) => a.textContent === 'See Pro',
+        )
+        return {
+          message: box(banner?.querySelector('p')),
+          log: box(link),
+          pro: box(pro),
+        }
+      })
+    expect(layout.log.left).toBeGreaterThanOrEqual(layout.message.right)
+    expect(layout.pro.left).toBeGreaterThanOrEqual(layout.log.right)
+    for (const button of [layout.log, layout.pro]) {
+      expect(button.top).toBeLessThan(layout.message.bottom)
+      expect(layout.message.top).toBeLessThan(button.bottom)
+    }
+  })
+}
 
 for (const path of ['/brews', '/coffees']) {
   for (const width of [320, 340]) {
