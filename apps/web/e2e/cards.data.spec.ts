@@ -103,6 +103,7 @@ for (const width of [320, 390]) {
         return {
           lines: el.getBoundingClientRect().height / parseFloat(style.lineHeight),
           overflow: el.scrollWidth - el.clientWidth,
+          hidden: el.scrollHeight - el.clientHeight,
         }
       })
 
@@ -119,30 +120,39 @@ for (const width of [320, 390]) {
     expect(expandedSubtitle.lines).toBeGreaterThan(1.5)
     expect(expandedTitle.overflow).toBeLessThanOrEqual(0)
     expect(expandedSubtitle.overflow).toBeLessThanOrEqual(0)
+    expect(expandedTitle.hidden).toBeLessThanOrEqual(1)
+    expect(expandedSubtitle.hidden).toBeLessThanOrEqual(1)
   })
 }
 
-test('brews page: the roaster moves from the title to the subtitle on phones', async ({
-  page,
-}) => {
-  await page.setViewportSize(mobile)
-  await page.goto('/brews')
-  const card = page
-    .locator(mobileCards)
-    .filter({ hasText: 'Guatemala Huehuetenango' })
-  await expect(card).toBeVisible()
-  const title = card.locator('.font-medium').first()
-  expect(await title.innerText()).toBe('Guatemala Huehuetenango')
-  await expect(card.getByText('Sey', { exact: true })).toBeVisible()
+for (const path of ['/brews', '/dashboard?method=espresso']) {
+  test(`${path}: the roaster moves from the title to the subtitle on phones`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(mobile)
+    await page.goto(path)
+    await waitForHydration(page.locator(mobileCards).first())
+    await page.getByRole('button', { name: 'All coffees' }).click()
+    await page.getByRole('option', { name: /^Guatemala Huehuetenango/ }).click()
+    const card = page
+      .locator(mobileCards)
+      .filter({ hasText: 'Guatemala Huehuetenango' })
+      .first()
+    await expect(card).toBeVisible()
+    const title = card.locator('.font-medium').first()
+    expect(await title.innerText()).toBe('Guatemala Huehuetenango')
+    await expect(card.getByText('Sey', { exact: true })).toBeVisible()
 
-  await page.setViewportSize(desktop)
-  const cell = page
-    .getByRole('row')
-    .filter({ hasText: 'Guatemala Huehuetenango' })
-    .getByRole('cell')
-    .filter({ hasText: 'Guatemala Huehuetenango' })
-  expect(await cell.innerText()).toBe('Guatemala Huehuetenango · Sey')
-})
+    await page.setViewportSize(desktop)
+    const cell = page
+      .getByRole('row')
+      .filter({ hasText: 'Guatemala Huehuetenango' })
+      .first()
+      .getByRole('cell')
+      .filter({ hasText: 'Guatemala Huehuetenango' })
+    expect(await cell.innerText()).toBe('Guatemala Huehuetenango · Sey')
+  })
+}
 
 test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await page.setViewportSize(mobile)
