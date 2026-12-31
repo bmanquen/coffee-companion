@@ -197,21 +197,21 @@ test('at 200% text on a 320px phone, the grinder limit stays on screen', async (
   expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(320)
 })
 
-for (const [width, textSize] of [
-  [320, '112.5%'],
-  [360, '125%'],
-  [390, '137.5%'],
-  [430, '150%'],
-  [320, '200%'],
+for (const { width, textSize } of [
+  { width: 320, textSize: '112.5%' },
+  { width: 360, textSize: '125%' },
+  { width: 390, textSize: '137.5%' },
+  { width: 430, textSize: '150%' },
+  { width: 320, textSize: '200%' },
 ]) {
   test(`at ${textSize} text on a ${width}px phone, the method picker menu and its options fit`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: Number(width), height: 844 })
+    await page.setViewportSize({ width, height: 844 })
     await page.goto('/dashboard')
     await page.evaluate((size) => {
       document.documentElement.style.fontSize = size
-    }, String(textSize))
+    }, textSize)
     await clickUntil(
       page.getByRole('button', { name: /Brewing method/ }),
       page.getByRole('option', { name: /AeroPress/ }),

@@ -209,8 +209,10 @@ function GrindersSection() {
 
   return (
     <PageCard>
-      <div className="flex flex-wrap justify-between items-center gap-3 w-full">
-        <h2 className="text-lg font-semibold">Grinders</h2>
+      <div className="flex flex-wrap justify-between items-center gap-y-3 w-full">
+        <h2 className="grow basis-[min-content] text-lg font-semibold">
+          Grinders
+        </h2>
         <EquipmentAddAction
           to="/equipment/grinders/new"
           label="Add Grinder"
@@ -269,8 +271,10 @@ function BrewingDevicesSection() {
 
   return (
     <PageCard>
-      <div className="flex flex-wrap justify-between items-center gap-3 w-full">
-        <h2 className="text-lg font-semibold">Brewing Devices</h2>
+      <div className="flex flex-wrap justify-between items-center gap-y-3 w-full">
+        <h2 className="grow basis-[min-content] text-lg font-semibold">
+          Brewing Devices
+        </h2>
         <EquipmentAddAction
           to="/equipment/brewing-devices/new"
           label="Add Brewing Device"

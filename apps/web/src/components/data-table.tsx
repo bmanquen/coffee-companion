@@ -284,7 +284,7 @@ function DataCard<T extends RowData>({
       onClick={expandable ? row.getToggleExpandedHandler() : undefined}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1 @max-3xs:basis-auto">
+        <div className="flex min-w-0 flex-1 basis-[4em] flex-col gap-1 @max-3xs:basis-auto">
           {titleCells.length > 0 && (
             <div className="font-medium break-words">
               {titleCells.map((cell, index) => (

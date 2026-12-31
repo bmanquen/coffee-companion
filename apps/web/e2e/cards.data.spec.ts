@@ -78,12 +78,12 @@ test.describe('dashboard brew cards', () => {
   })
 })
 
-test.describe('phone layout at 200% text', () => {
+test.describe('phone layout at large text', () => {
   const pages = [
     {
       name: 'dashboard with the method picker open',
-      path: '/dashboard',
-      action: /Log (Shot|Brew)/,
+      path: '/dashboard?method=aeropress',
+      action: /Log Brew/,
       open: (page: Page) =>
         clickUntil(
           page.getByRole('button', { name: /Brewing method/ }),
@@ -160,6 +160,40 @@ test.describe('phone layout at 200% text', () => {
         expect(titleEms, 'card name squeezed').toBeGreaterThanOrEqual(5)
       })
     }
+  }
+
+  for (const { width, textSize } of [
+    { width: 320, textSize: '100%' },
+    { width: 390, textSize: '100%' },
+    { width: 320, textSize: '112.5%' },
+    { width: 360, textSize: '125%' },
+    { width: 390, textSize: '137.5%' },
+    { width: 430, textSize: '150%' },
+    { width: 320, textSize: '200%' },
+  ]) {
+    test(`a dialed-in card's name never breaks mid-word at ${width}px and ${textSize} text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/brews?method=aeropress')
+      const titles = page
+        .locator(mobileCards)
+        .locator('.font-medium')
+        .filter({ hasText: /^Ethiopia Guji$/ })
+      await expect(titles.first()).toBeVisible()
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+
+      const lines = await titles.evaluateAll((elements) =>
+        elements.map(
+          (el) =>
+            el.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(el).lineHeight),
+        ),
+      )
+      expect(Math.max(...lines)).toBeLessThan(2.5)
+    })
   }
 })
 

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 export function SealedRowNotice() {
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-3 text-sm">
-      <span className="flex items-center gap-2">
+      <span className="flex grow basis-[min-content] items-center gap-2">
         <Lock className="h-3.5 w-3.5 shrink-0" />
         {SEALED_SHOT}
       </span>

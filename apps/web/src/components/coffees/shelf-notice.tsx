@@ -32,7 +32,7 @@ export function ShelfCount({ shelf }: { shelf: ShelfState }) {
             />
           ))}
         </div>
-        <span className="text-muted-foreground">
+        <span className="grow basis-[min-content] text-muted-foreground">
           {used} of {shelf.size} on your Shelf
         </span>
       </div>
@@ -67,7 +67,7 @@ export function OffShelfBanner() {
         This Coffee is off your Shelf. New brews stay readable — earlier ones
         are Sealed until you upgrade.
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex shrink-0 flex-wrap gap-2">
         <Button asChild size="sm">
           <Link to="/brews">Log a brew</Link>
         </Button>
