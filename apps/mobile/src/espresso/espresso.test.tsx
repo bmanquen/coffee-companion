@@ -271,9 +271,11 @@ async function raiseKeyboardOver(
     persist: () => {},
     nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } },
   })
+  const shown =
+    Platform.OS === 'android' ? 'keyboardDidShow' : 'keyboardWillShow'
   await act(async () => {
     for (const [event, handler] of keyboardListeners.mock.calls) {
-      if (event !== 'keyboardWillShow' && event !== 'keyboardDidShow') continue
+      if (event !== shown) continue
       handler({
         duration: 0,
         endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 },
