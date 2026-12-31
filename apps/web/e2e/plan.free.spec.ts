@@ -235,6 +235,53 @@ for (const { width, textSize } of [
   })
 }
 
+test('at normal text on a 390px phone, the method menu keeps last-brewed beside each method and the Shelf count beside its slots', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/dashboard')
+  await clickUntil(
+    page.getByRole('button', { name: /Brewing method/ }),
+    page.getByRole('option', { name: /AeroPress/ }),
+  )
+  const options = await page.getByRole('option').evaluateAll((elements) =>
+    elements.map((option) => {
+      const label = option
+        .querySelector('span > span:first-child')
+        ?.getBoundingClientRect()
+      const recency = option
+        .querySelector('span > span:last-child')
+        ?.getBoundingClientRect()
+      return Boolean(
+        label &&
+        recency &&
+        recency.left >= label.right &&
+        recency.top < label.bottom &&
+        label.top < recency.bottom,
+      )
+    }),
+  )
+  expect(options.length).toBeGreaterThan(0)
+  for (const beside of options) expect(beside).toBe(true)
+
+  await page.goto('/coffees')
+  const shelf = page.getByRole('group', { name: 'Your Shelf' })
+  await expect(shelf).toBeVisible()
+  const slotsAndCount = await shelf.evaluate((group) => {
+    const row = group.firstElementChild
+    const slots = row?.firstElementChild?.getBoundingClientRect()
+    const count = row?.lastElementChild?.getBoundingClientRect()
+    return Boolean(
+      slots &&
+      count &&
+      count.left >= slots.right &&
+      count.top < slots.bottom &&
+      slots.top < count.bottom,
+    )
+  })
+  expect(slotsAndCount).toBe(true)
+})
+
 for (const { width, textSize } of [
   { width: 320, textSize: '112.5%' },
   { width: 360, textSize: '125%' },
