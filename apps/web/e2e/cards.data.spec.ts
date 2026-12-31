@@ -78,6 +78,28 @@ test.describe('dashboard brew cards', () => {
   })
 })
 
+test('coffees page: a collapsed card clamps its name and subtitle until expanded', async ({
+  page,
+}) => {
+  await page.setViewportSize(mobile)
+  await page.goto('/coffees')
+  const card = page.locator(mobileCards).filter({ hasText: 'Ethiopia Guji' })
+  await expect(card).toBeVisible()
+  const title = card.locator('.font-medium').first()
+  const subtitle = card.getByText('Ethiopia, Guji', { exact: true })
+  const clamp = (locator: Locator) =>
+    locator.evaluate((el) => getComputedStyle(el).webkitLineClamp)
+
+  expect(await clamp(title)).toBe('2')
+  expect(await clamp(subtitle)).toBe('1')
+
+  await waitForHydration(card)
+  await card.click()
+  await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
+  expect(await clamp(title)).toBe('none')
+  expect(await clamp(subtitle)).toBe('none')
+})
+
 test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await page.setViewportSize(mobile)
   await page.goto('/coffees')

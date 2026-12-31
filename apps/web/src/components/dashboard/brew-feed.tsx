@@ -27,7 +27,7 @@ type BrewRow = {
   id: string
   isDialedIn: boolean
   coffeeId: string
-  coffee: { name: string }
+  coffee: { name: string; roaster?: { name: string | null } | null }
   sealed: boolean
 }
 
@@ -265,6 +265,7 @@ export function BrewFeed<T extends BrewRow>({
               <DataTable
                 table={table}
                 renderSubComponent={renderDetails}
+                renderCardSubtitle={(row) => row.original.coffee.roaster?.name}
                 replaceRow={(row) =>
                   row.original.sealed ? <SealedRowNotice /> : null
                 }

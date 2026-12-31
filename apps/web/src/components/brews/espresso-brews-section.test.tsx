@@ -974,8 +974,10 @@ describe('EspressoBrewsSection', () => {
 
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     const table = within(screen.getByRole('table'))
-    expect(table.getByText('Ethiopia Guji · Sey')).toBeTruthy()
-    expect(table.getByText('Ethiopia Guji · Onyx')).toBeTruthy()
+    expect(table.getByTitle('Ethiopia Guji · Sey')).toBeTruthy()
+    expect(table.getByTitle('Ethiopia Guji · Onyx')).toBeTruthy()
+    expect(screen.getByText('Sey', { selector: 'p' })).toBeTruthy()
+    expect(screen.getByText('Onyx', { selector: 'p' })).toBeTruthy()
   })
 
   it('re-enables Load more when the filter changes during a load-more', async () => {

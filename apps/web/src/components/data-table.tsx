@@ -286,7 +286,12 @@ function DataCard<T extends RowData>({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {titleCells.length > 0 && (
-            <div className="font-medium break-words">
+            <div
+              className={cn(
+                'font-medium break-words',
+                expandable && !isExpanded && 'line-clamp-2',
+              )}
+            >
               {titleCells.map((cell, index) => (
                 <Fragment key={cell.id}>
                   {index > 0 && ' '}
@@ -296,7 +301,12 @@ function DataCard<T extends RowData>({
             </div>
           )}
           {subtitle ? (
-            <p className="text-sm break-words text-muted-foreground">
+            <p
+              className={cn(
+                'text-sm break-words text-muted-foreground',
+                expandable && !isExpanded && 'line-clamp-1',
+              )}
+            >
               {subtitle}
             </p>
           ) : null}

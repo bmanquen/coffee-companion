@@ -132,10 +132,24 @@ export function dialedInCoffeeColumn<
               className="mr-1.5 inline h-4 w-4 align-[-3px] text-primary"
             />
           )}
-          {info.getValue()}
+          <CoffeeName coffee={info.row.original.coffee} />
         </>
       ),
       meta: { cardTitle: true },
     },
+  )
+}
+
+export function CoffeeName({
+  coffee,
+}: {
+  coffee: { name: string; roaster?: { name: string | null } | null }
+}) {
+  const roaster = coffee.roaster?.name?.trim()
+  return (
+    <>
+      {coffee.name}
+      {roaster && <span className="max-lg:hidden"> · {roaster}</span>}
+    </>
   )
 }
