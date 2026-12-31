@@ -115,7 +115,10 @@ export default function BrewsTab() {
             variant="outline"
             accessibilityState={{ disabled: retrying, busy: retrying }}
             disabled={retrying}
-            onPress={reload}
+            onPress={() => {
+              reload()
+              if (setupFailed) retrySetup()
+            }}
           />
         </View>
       ) : null}

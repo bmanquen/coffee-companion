@@ -161,10 +161,12 @@ export function CoffeeForm({
         }),
         queryClient.invalidateQueries({
           queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
+          refetchType: 'all',
         }),
         ...METHOD_BREW_KINDS.map((kind) =>
           queryClient.invalidateQueries({
             queryKey: [kind.catalogKey, userId],
+            refetchType: 'all',
           }),
         ),
       ])

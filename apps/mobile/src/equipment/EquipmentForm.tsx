@@ -134,12 +134,12 @@ export function EquipmentForm({
         joinInvalidate,
       ),
       queryClient.refetchQueries(
-        { queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId], type: 'active' },
+        { queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId] },
         joinInvalidate,
       ),
       ...METHOD_BREW_KINDS.map((kind) =>
         queryClient.refetchQueries(
-          { queryKey: [kind.catalogKey, userId], type: 'active' },
+          { queryKey: [kind.catalogKey, userId] },
           joinInvalidate,
         ),
       ),

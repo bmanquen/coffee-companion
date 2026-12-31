@@ -64,8 +64,8 @@ function NewBrewingDevice() {
 
   const createDevice = useMutation(
     trpc.brewingDevice.create.mutationOptions({
-      onSuccess: () => {
-        queryClient.invalidateQueries(trpc.brewingDevice.list.queryOptions())
+      onSuccess: async () => {
+        await queryClient.refetchQueries(trpc.brewingDevice.list.queryFilter())
         if (!mounted.current) return
         if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/equipment' })

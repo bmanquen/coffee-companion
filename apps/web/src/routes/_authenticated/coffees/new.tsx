@@ -94,9 +94,9 @@ function NewCoffeeComponent() {
 
   const createCoffee = useMutation(
     trpc.coffee.create.mutationOptions({
-      onSuccess: () => {
-        queryClient.invalidateQueries(trpc.coffee.getAll.queryOptions())
+      onSuccess: async () => {
         track('coffee_created')
+        await queryClient.refetchQueries(trpc.coffee.getAll.queryFilter())
         if (!mounted.current) return
         if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/coffees' })

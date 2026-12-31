@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native'
 import { ADD_A_COFFEE } from '@coffee-companion/brew-display'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import {
@@ -16,6 +22,7 @@ import {
   LABEL_NAME,
   LABEL_TYPE,
 } from '../equipment/copy'
+import { EquipmentForm } from '../equipment/EquipmentForm'
 import {
   ERROR_LOAD_BREW_FORM,
   LABEL_BREW_METHOD,
@@ -437,6 +444,43 @@ describe('first brew setup', () => {
     await screen.findByTestId(BREW_SETUP_TEST_ID)
     expect(checked('grinder')).toBe(true)
     expect(screen.queryByText(ERROR_LOAD_BREW_FORM)).toBeNull()
+  })
+
+  it("refreshes a method catalog that isn't on screen before a gear save returns", async () => {
+    const { equipment } = account({ coffees: [COFFEE] })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    })
+    let catalogReads = 0
+    await client.fetchQuery({
+      queryKey: [POUR_OVER.catalogKey, 'user-ada'],
+      queryFn: () => {
+        catalogReads += 1
+        return Promise.resolve({
+          coffees: [COFFEE],
+          methods: [],
+          grinders: [],
+          devices: [],
+        })
+      },
+    })
+    const onDone = jest.fn()
+    await render(
+      <QueryClientProvider client={client}>
+        <EquipmentForm
+          api={equipment}
+          userId="user-ada"
+          open={{ kind: 'grinder', gear: null }}
+          onDone={onDone}
+          onBack={() => {}}
+        />
+      </QueryClientProvider>,
+    )
+    await addGear('Comandante')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(catalogReads).toBe(2)
   })
 
   it('offers Add a coffee in an empty Coffee picker', async () => {
