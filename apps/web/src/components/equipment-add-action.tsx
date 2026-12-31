@@ -27,7 +27,7 @@ export function EquipmentAddAction({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex items-center gap-3 @max-3xs:flex-wrap">
       <p className="text-sm text-muted-foreground">{limitNote}</p>
       <Link to="/pricing">
         <Button variant="outline">See plans</Button>

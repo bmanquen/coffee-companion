@@ -168,6 +168,7 @@ test.describe('phone layout at large text', () => {
     { width: 320, textSize: '112.5%' },
     { width: 360, textSize: '125%' },
     { width: 390, textSize: '137.5%' },
+    { width: 360, textSize: '112.5%' },
     { width: 430, textSize: '150%' },
     { width: 320, textSize: '200%' },
   ]) {
@@ -185,14 +186,32 @@ test.describe('phone layout at large text', () => {
         document.documentElement.style.fontSize = size
       }, textSize)
 
-      const lines = await titles.evaluateAll((elements) =>
-        elements.map(
-          (el) =>
-            el.getBoundingClientRect().height /
-            parseFloat(getComputedStyle(el).lineHeight),
-        ),
+      const layouts = await titles.evaluateAll((elements) =>
+        elements.map((el) => {
+          el.append(' Yirgacheffe')
+          const brokenWords = []
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? ''
+            for (const word of text.matchAll(/\S+/g)) {
+              const range = document.createRange()
+              range.setStart(node, word.index)
+              range.setEnd(node, word.index + word[0].length)
+              if (range.getClientRects().length > 1) brokenWords.push(word[0])
+            }
+          }
+          return {
+            brokenWords,
+            lines:
+              el.getBoundingClientRect().height /
+              parseFloat(getComputedStyle(el).lineHeight),
+          }
+        }),
       )
-      expect(Math.max(...lines)).toBeLessThan(2.5)
+      for (const { brokenWords, lines } of layouts) {
+        expect(brokenWords).toEqual([])
+        expect(lines).toBeLessThan(3.5)
+      }
     })
   }
 })
