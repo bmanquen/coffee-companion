@@ -217,10 +217,39 @@ test('at normal text on a 390px phone, the grinder limit sits beside its heading
   expect(sentenceBox.y).toBeLessThan(buttonBox.y + buttonBox.height)
 })
 
-test.describe('gear limits at large text', () => {
+test.describe('gear limits', () => {
+  test.skip(
+    Boolean(process.env.E2E_BASE_URL),
+    'adds devices to the local test database',
+  )
   test.describe.configure({ mode: 'serial' })
   test.beforeAll(fillFreeBrewingDevices)
   test.afterAll(clearFreeBrewingDevices)
+
+  test('at normal text on a 390px phone, the brewing device limit sits beside its heading', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/equipment')
+    const heading = page.getByRole('heading', { name: 'Brewing Devices' })
+    await clickUntil(
+      page.getByRole('tab', { name: 'Brewing Devices' }),
+      heading,
+    )
+    const block = page.getByText(/^Free holds 3 Brewing Devices/).locator('..')
+    await expect(block).toBeVisible()
+
+    const headingBox = await heading.boundingBox()
+    const blockBox = await block.boundingBox()
+    expect(headingBox).not.toBeNull()
+    expect(blockBox).not.toBeNull()
+    if (!headingBox || !blockBox) return
+    const gap = blockBox.x - (headingBox.x + headingBox.width)
+    expect(gap).toBeGreaterThanOrEqual(10)
+    expect(gap).toBeLessThanOrEqual(14)
+    expect(blockBox.y).toBeLessThan(headingBox.y + headingBox.height)
+    expect(headingBox.y).toBeLessThan(blockBox.y + blockBox.height)
+  })
 
   for (const { width, textSize } of [
     { width: 320, textSize: '200%' },
