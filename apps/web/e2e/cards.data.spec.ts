@@ -79,6 +79,37 @@ test.describe('dashboard brew cards', () => {
     expect(brand?.y ?? 0).toBeGreaterThan(name?.y ?? Infinity)
   })
 
+  test('mobile: long notes stop at four lines until Show more reveals them', async ({
+    page,
+  }) => {
+    await page.setViewportSize(mobile)
+    await page.goto('/brews?method=aeropress')
+    const card = page.locator(mobileCards).first()
+    await expect(card).toBeVisible()
+    await waitForHydration(card)
+    await card.click()
+    await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
+
+    const notes = card.getByText(/^Bloom 30s/)
+    const lineHeight = await notes.evaluate((el) =>
+      parseFloat(getComputedStyle(el).lineHeight),
+    )
+    const clampedHeight = (await notes.boundingBox())?.height ?? Infinity
+    expect(clampedHeight).toBeLessThan(lineHeight * 4.5)
+
+    await card.getByRole('button', { name: 'Show more' }).click()
+
+    await expect(card.getByRole('button', { name: 'Show more' })).toHaveCount(0)
+    await expect
+      .poll(async () => (await notes.boundingBox())?.height ?? 0)
+      .toBeGreaterThan(lineHeight * 4.5)
+    await expect(card.getByText('Sweet, round finish', { exact: false })).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
+
   test('desktop: a table row expands into a detail sub-row', async ({ page }) => {
     await page.setViewportSize(desktop)
     await page.goto('/dashboard')

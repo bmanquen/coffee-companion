@@ -8,9 +8,11 @@ export type DetailRow = { label: string; value: ReactNode; fullWidth?: boolean }
 // (BrewDetails, CoffeeDetails), rendered inside a card's expander or a desktop
 // table sub-row (see ADR-0003). Labels align in a fixed-width column so values
 // line up: one field per row on the mobile card, two per row on the wider
-// desktop-table sub-row (lg). Notes always spans the full width, with a dimmed
-// placeholder when empty. Each entity owns its own field mapping; this owns only
-// the presentation shell.
+// desktop-table sub-row (lg). On the mobile card, fullWidth rows and filled
+// Notes put the label above the value, and a short value drops under its label
+// only when it can't fit beside it. Notes always spans the full width, with a
+// dimmed placeholder when empty. Each entity owns its own field mapping; this
+// owns only the presentation shell.
 export function DetailList({
   rows,
   notes,
