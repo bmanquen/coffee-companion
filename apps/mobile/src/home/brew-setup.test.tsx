@@ -446,6 +446,50 @@ describe('first brew setup', () => {
     expect(screen.queryByText(ERROR_LOAD_BREW_FORM)).toBeNull()
   })
 
+  it('retries a failed equipment refresh from the history Try again when both fail', async () => {
+    const { espresso, equipment } = account({ coffees: [COFFEE] })
+    let offline = false
+    let loads = 0
+    let historyReads = 0
+    const flakyEspresso: EspressoApi = {
+      ...espresso,
+      load: () => {
+        loads += 1
+        return loads > 1 && offline
+          ? Promise.reject(new Error('offline'))
+          : espresso.load()
+      },
+      listShots: (...args) => {
+        historyReads += 1
+        return historyReads > 1 && offline
+          ? Promise.reject(new Error('offline'))
+          : espresso.listShots(...args)
+      },
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={flakyEspresso}
+        equipment={equipment}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+
+    await fireEvent.press(screen.getByTestId(LOG_SHOT_TEST_ID))
+    await addGear('Niche Zero')
+    offline = true
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+    await screen.findByRole('button', { name: TRY_AGAIN })
+    expect(screen.getAllByRole('button', { name: TRY_AGAIN })).toHaveLength(1)
+
+    offline = false
+    await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+    expect(checked('grinder')).toBe(true)
+    expect(screen.queryByRole('button', { name: TRY_AGAIN })).toBeNull()
+  })
+
   it("refreshes a method catalog that isn't on screen before a gear save returns", async () => {
     const { equipment } = account({ coffees: [COFFEE] })
     const client = new QueryClient({
@@ -481,6 +525,52 @@ describe('first brew setup', () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     expect(catalogReads).toBe(2)
+  })
+
+  it('drops a method catalog read begun before a gear save', async () => {
+    const grinders: Array<NamedOption> = []
+    const { equipment } = account({ coffees: [COFFEE], grinders })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    })
+    const pourOverCatalog = [POUR_OVER.catalogKey, 'user-ada']
+    const catalog = () => ({
+      coffees: [COFFEE],
+      methods: [],
+      grinders: [...grinders],
+      devices: [],
+    })
+    let finishEarly: (value: MethodBrewCatalog) => void = () => {}
+    void client.prefetchQuery({
+      queryKey: pourOverCatalog,
+      queryFn: () =>
+        new Promise<MethodBrewCatalog>((resolve) => {
+          finishEarly = resolve
+        }),
+    })
+    const onDone = jest.fn()
+    await render(
+      <QueryClientProvider client={client}>
+        <EquipmentForm
+          api={equipment}
+          userId="user-ada"
+          open={{ kind: 'grinder', gear: null }}
+          onDone={onDone}
+          onBack={() => {}}
+        />
+      </QueryClientProvider>,
+    )
+    await addGear('Comandante')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    finishEarly({ ...catalog(), grinders: [] })
+
+    const read = await client.fetchQuery({
+      queryKey: pourOverCatalog,
+      queryFn: () => Promise.resolve(catalog()),
+      staleTime: 30_000,
+    })
+    expect(read.grinders.map((grinder) => grinder.name)).toEqual(['Comandante'])
   })
 
   it('offers Add a coffee in an empty Coffee picker', async () => {

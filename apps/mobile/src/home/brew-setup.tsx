@@ -9,13 +9,14 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { StyleSheet, View, useWindowDimensions } from 'react-native'
+import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { Card } from '../ui/card'
 import { ListRow } from '../ui/list-row'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import type { BrewSetupStep } from '@coffee-companion/brew-display'
-import type { UseQueryResult } from '@tanstack/react-query'
+import type { QueryClient, UseQueryResult } from '@tanstack/react-query'
 import type { EspressoCatalog } from '../espresso/types'
 import type { MethodBrewKind, MobileBrewMethod } from '../method-brew/copy'
 import type { MethodBrewApi } from '../method-brew/types'
@@ -65,6 +66,18 @@ export function useBrewSetup(
     device: loaded.devices.length > 0,
   })
   return { steps: firstMissingStep(steps) ? steps : null, ...status }
+}
+
+export function cancelSetupCatalogReads(
+  queryClient: QueryClient,
+  userId: string,
+) {
+  return Promise.all(
+    [
+      ESPRESSO_EQUIPMENT_QUERY_KEY,
+      ...METHOD_BREW_KINDS.map((kind) => kind.catalogKey),
+    ].map((key) => queryClient.cancelQueries({ queryKey: [key, userId] })),
+  )
 }
 
 export function openAddCoffee() {
