@@ -45,11 +45,8 @@ describe('BrewDetails', () => {
         200,
       )
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80)
-      const onCardClick = vi.fn()
       render(
-        <div onClick={onCardClick}>
-          <BrewDetails grinder={grinder} device={device} notes="long notes" />
-        </div>,
+        <BrewDetails grinder={grinder} device={device} notes="long notes" />,
       )
       const notes = screen.getByText('long notes')
       expect(notes.className).toContain('line-clamp-4')
@@ -61,7 +58,6 @@ describe('BrewDetails', () => {
       expect(document.activeElement).toBe(notes)
       expect(notes.className).not.toContain('line-clamp-4')
       expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
-      expect(onCardClick).not.toHaveBeenCalled()
     })
 
     it('offers Show more once the notes outgrow four lines after rendering', () => {
@@ -73,10 +69,13 @@ describe('BrewDetails', () => {
       vi.stubGlobal(
         'ResizeObserver',
         class {
+          callback: () => void
           constructor(callback: () => void) {
-            resizes.push(callback)
+            this.callback = callback
           }
-          observe() {}
+          observe() {
+            resizes.push(this.callback)
+          }
           unobserve() {}
           disconnect() {}
         },

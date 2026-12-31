@@ -14,10 +14,7 @@ export function DetailList({
   notes: string | null
 }) {
   return (
-    <dl
-      className="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm text-left lg:grid-cols-2"
-      onClick={(e) => e.stopPropagation()}
-    >
+    <dl className="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm text-left lg:grid-cols-2">
       {rows
         .filter((row) => row.value != null && row.value !== '')
         .map((row) => (
@@ -76,7 +73,7 @@ function ClampedNotes({ notes }: { notes: string }) {
         ref={textRef}
         tabIndex={-1}
         className={cn(
-          'cursor-text whitespace-pre-wrap break-words',
+          'whitespace-pre-wrap break-words',
           !expanded && 'max-lg:line-clamp-4',
         )}
       >

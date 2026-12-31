@@ -375,7 +375,10 @@ function DataCard<T extends RowData>({
           inert={!isExpanded}
         >
           <div className="-m-1 min-h-0 overflow-hidden p-1">
-            <div className="mt-3 border-t pt-3">
+            <div
+              className="mt-3 cursor-text border-t pt-3"
+              onClick={(e) => e.stopPropagation()}
+            >
               {detailCells.length > 0 && <CardRows cells={detailCells} />}
               {fullWidthCells.length > 0 && (
                 <dl className={cn(detailCells.length > 0 && 'mt-2')}>
