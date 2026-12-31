@@ -360,7 +360,10 @@ export function SelectField({
                   onPress={() => void add()}
                   style={styles.option}
                 >
-                  <Text style={styles.add}>
+                  <Text
+                    style={styles.add}
+                    maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  >
                     {adding ? ADDING : `Add "${typed}"`}
                   </Text>
                 </Pressable>
@@ -381,10 +384,20 @@ export function SelectField({
                       }}
                       style={styles.option}
                     >
-                      <Text style={styles.add}>{emptyAction.label}</Text>
+                      <Text
+                        style={styles.add}
+                        maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                      >
+                        {emptyAction.label}
+                      </Text>
                     </Pressable>
                   ) : (
-                    <Text variant="muted">{NO_RESULTS}</Text>
+                    <Text
+                      variant="muted"
+                      maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                    >
+                      {NO_RESULTS}
+                    </Text>
                   )
                 }
                 renderItem={({ item }) => {

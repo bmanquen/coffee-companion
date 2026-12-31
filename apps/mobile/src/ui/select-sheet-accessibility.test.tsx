@@ -4,6 +4,7 @@ import { Dimensions, Keyboard, StyleSheet } from 'react-native'
 import {
   SelectField,
   selectKeyboardTestId,
+  selectSearchTestId,
   selectSheetTestId,
   selectTriggerTestId,
 } from './fields'
@@ -56,6 +57,13 @@ describe('select sheet', () => {
       )
       expect(sheetHeight()).toBe('90%')
       expect(screen.getByText('Medium').props.maxFontSizeMultiplier).toBe(2.4)
+      await fireEvent.changeText(
+        screen.getByTestId(selectSearchTestId('Roast level')),
+        'Nordic',
+      )
+      expect(
+        screen.getByText('No results found.').props.maxFontSizeMultiplier,
+      ).toBe(2.4)
     } finally {
       await act(() => Dimensions.set({ window }))
     }
