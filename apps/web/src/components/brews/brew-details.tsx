@@ -1,4 +1,7 @@
-import { coffeeOptionLabel } from '@coffee-companion/brew-display'
+import {
+  coffeeOptionLabel,
+  coffeeRoaster,
+} from '@coffee-companion/brew-display'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Crosshair } from 'lucide-react'
 import { SealedBrewNotice } from '@/components/brews/sealed-brew-notice'
@@ -143,9 +146,9 @@ export function dialedInCoffeeColumn<
 export function CoffeeName({
   coffee,
 }: {
-  coffee: { name: string; roaster?: { name: string | null } | null }
+  coffee: Parameters<typeof coffeeOptionLabel>[0]
 }) {
-  const roaster = coffee.roaster?.name?.trim()
+  const roaster = coffeeRoaster(coffee)
   return (
     <>
       {coffee.name}

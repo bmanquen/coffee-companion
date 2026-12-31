@@ -1,3 +1,4 @@
+import { coffeeRoaster } from '@coffee-companion/brew-display'
 import {
   createExpandedRowModel,
   createPaginatedRowModel,
@@ -265,9 +266,7 @@ export function BrewFeed<T extends BrewRow>({
               <DataTable
                 table={table}
                 renderSubComponent={renderDetails}
-                renderCardSubtitle={(row) =>
-                  row.original.coffee.roaster?.name?.trim()
-                }
+                renderCardSubtitle={(row) => coffeeRoaster(row.original.coffee)}
                 replaceRow={(row) =>
                   row.original.sealed ? <SealedRowNotice /> : null
                 }

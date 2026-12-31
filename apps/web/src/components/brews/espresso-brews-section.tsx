@@ -1,4 +1,7 @@
-import { coffeeOptionLabel } from '@coffee-companion/brew-display'
+import {
+  coffeeOptionLabel,
+  coffeeRoaster,
+} from '@coffee-companion/brew-display'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -294,7 +297,7 @@ export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
                       renderBrewDetails(row.original)
                     }
                     renderCardSubtitle={(row) =>
-                      row.original.coffee.roaster?.name?.trim()
+                      coffeeRoaster(row.original.coffee)
                     }
                     replaceRow={(row) =>
                       row.original.sealed ? <SealedRowNotice /> : null

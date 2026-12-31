@@ -1,4 +1,4 @@
-export { coffeeOptionLabel } from './coffee-option-label'
+export { coffeeOptionLabel, coffeeRoaster } from './coffee-option-label'
 export { formatBrewRatio } from './format-brew-ratio'
 export { formatBrewSeconds, formatSteepMinutes } from './format-brew-time'
 export { SEALED_SHOT } from './copy'
