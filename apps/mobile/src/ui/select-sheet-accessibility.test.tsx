@@ -55,6 +55,7 @@ describe('select sheet', () => {
         screen.getByTestId(selectTriggerTestId('Roast level')),
       )
       expect(sheetHeight()).toBe('90%')
+      expect(screen.getByText('Medium').props.maxFontSizeMultiplier).toBe(2.4)
     } finally {
       await act(() => Dimensions.set({ window }))
     }

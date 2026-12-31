@@ -28,6 +28,7 @@ const SEARCH_PLACEHOLDER = 'Search...'
 const NO_RESULTS = 'No results found.'
 const ADD_FAILED = 'Something went wrong. Try again.'
 const ADDING = 'Adding…'
+const SHEET_MAX_FONT_SCALE = 2.4
 
 export function formKeyboardAvoiding(): KeyboardAvoidingViewProps['behavior'] {
   return Platform.OS === 'ios' ? undefined : 'padding'
@@ -338,6 +339,7 @@ export function SelectField({
                 accessibilityLabel={`Search ${label}`}
                 testID={selectSearchTestId(label)}
                 placeholder={SEARCH_PLACEHOLDER}
+                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                 maxLength={NAME_MAX_LENGTH}
                 value={query}
                 onChangeText={(next) => {
@@ -402,7 +404,9 @@ export function SelectField({
                         item.id === value ? styles.optionSelected : null,
                       ]}
                     >
-                      <Text>{text}</Text>
+                      <Text maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}>
+                        {text}
+                      </Text>
                     </Pressable>
                   )
                 }}

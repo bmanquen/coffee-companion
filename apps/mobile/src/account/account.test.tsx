@@ -197,10 +197,9 @@ describe('Account tab', () => {
 
   it('keeps titles, the email and the chevrons readable at the largest text size', async () => {
     const window = Dimensions.get('window')
-    const chevronSize = () =>
-      screen.container.queryAll(
-        (node) => node.props.name === 'chevron.right',
-      )[0]?.props.size
+    const chevronSize = (root = screen.container) =>
+      root.queryAll((node) => node.props.name === 'chevron.right')[0]?.props
+        .size
     try {
       await act(() => Dimensions.set({ window: { ...window, fontScale: 2.5 } }))
       await openAccount(fakeAccount())
@@ -219,7 +218,7 @@ describe('Account tab', () => {
 
       await fireEvent.press(screen.getByTestId(ACCOUNT_EQUIPMENT_TEST_ID))
       await screen.findByText('Ode')
-      expect(chevronSize()).toBe(40)
+      expect(chevronSize(screen.getByTestId(EQUIPMENT_LIST_TEST_ID))).toBe(40)
     } finally {
       await act(() => Dimensions.set({ window }))
     }
