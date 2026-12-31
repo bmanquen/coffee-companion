@@ -101,14 +101,22 @@ test.describe('dashboard brew cards', () => {
       await card.click()
       await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
 
+      const content = await card.evaluate((cardEl) => {
+        const box = cardEl.getBoundingClientRect()
+        const style = getComputedStyle(cardEl)
+        return {
+          left: box.left + parseFloat(style.paddingLeft),
+          right: box.right - parseFloat(style.paddingRight),
+        }
+      })
       for (const label of ['Grinder', 'Device', 'Notes']) {
         const row = card.locator('dl > div').filter({
           has: page.getByText(label, { exact: true }),
         })
-        const rowBox = await row.boundingBox()
         const value = row.locator('dd')
         const valueBox = await value.boundingBox()
-        expect(Math.abs((valueBox?.width ?? 0) - (rowBox?.width ?? Infinity))).toBeLessThan(2)
+        expect(Math.abs((valueBox?.x ?? Infinity) - content.left)).toBeLessThan(2)
+        expect(Math.abs((valueBox?.x ?? 0) + (valueBox?.width ?? 0) - content.right)).toBeLessThan(2)
         expect(await value.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
       }
 
@@ -180,19 +188,36 @@ test.describe('dashboard brew cards', () => {
       'true',
     )
 
-    await notes.scrollIntoViewIfNeeded()
-    const notesBox = await notes.boundingBox()
-    await page.mouse.move((notesBox?.x ?? 0) + 2, (notesBox?.y ?? 0) + 4)
-    await page.mouse.down()
-    await page.mouse.move(
-      (notesBox?.x ?? 0) + 120,
-      (notesBox?.y ?? 0) + (notesBox?.height ?? 0) + lineHeight,
+    const bloom = await notes.evaluate((el) => {
+      const text = el.firstChild
+      const range = document.createRange()
+      range.setStart(text ?? el, 0)
+      range.setEnd(text ?? el, 'Bloom'.length)
+      window.scrollBy(0, range.getBoundingClientRect().top - window.innerHeight / 3)
+      const rect = range.getBoundingClientRect()
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    })
+    await page.mouse.dblclick(bloom.x, bloom.y)
+    expect(await page.evaluate(() => window.getSelection()?.toString().trim() ?? '')).toBe('Bloom')
+    await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
     )
+
+    await page.mouse.move(bloom.x - 20, bloom.y)
+    await page.mouse.down()
+    await page.mouse.move(bloom.x + 120, bloom.y + lineHeight * 2)
     await page.mouse.up()
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain('Bloom')
     await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
       'aria-expanded',
       'true',
+    )
+
+    await card.getByRole('button', { name: 'Details' }).click()
+    await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
     )
   })
 

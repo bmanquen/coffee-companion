@@ -327,6 +327,10 @@ function DataCard<T extends RowData>({
               type="button"
               aria-label="Details"
               aria-expanded={isExpanded}
+              onClick={(e) => {
+                e.stopPropagation()
+                row.toggleExpanded()
+              }}
               className="flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <ChevronDown
