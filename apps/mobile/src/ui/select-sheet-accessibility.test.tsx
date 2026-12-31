@@ -57,6 +57,14 @@ describe('select sheet', () => {
       )
       expect(sheetHeight()).toBe('90%')
       expect(screen.getByText('Medium').props.maxFontSizeMultiplier).toBe(2.4)
+      expect(
+        screen.getByRole('header', { name: 'Roast level' }).props
+          .maxFontSizeMultiplier,
+      ).toBe(1.6)
+      expect(
+        screen.getByTestId(selectSearchTestId('Roast level')).props
+          .maxFontSizeMultiplier,
+      ).toBe(2.4)
       await fireEvent.changeText(
         screen.getByTestId(selectSearchTestId('Roast level')),
         'Nordic',
@@ -85,6 +93,26 @@ describe('select sheet', () => {
     expect(screen.getByText('Add a coffee').props.maxFontSizeMultiplier).toBe(
       2.4,
     )
+  })
+
+  it('caps the Add row for typed text like the options', async () => {
+    await render(
+      <SelectField
+        label="Roaster"
+        value=""
+        options={[]}
+        placeholder="Select"
+        onAdd={() => Promise.resolve('new-sey')}
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Roaster')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roaster')),
+      'Sey',
+    )
+
+    expect(screen.getByText('Add "Sey"').props.maxFontSizeMultiplier).toBe(2.4)
   })
 
   it('dismisses the keyboard when it opens, so iOS does not restore it over the form afterwards', async () => {
