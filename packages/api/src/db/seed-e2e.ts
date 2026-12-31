@@ -328,6 +328,15 @@ async function seedFreeUser() {
     })
     .returning()
 
+  await db.insert(brewingDevices).values(
+    ['Bambino Plus', 'Gaggia Classic'].map((name) => ({
+      userId: E2E_USER_FREE,
+      name,
+      brand: 'Espresso',
+      typeId,
+    })),
+  )
+
   await seedLibrary(E2E_USER_FREE, grinder.id, device.id)
 }
 

@@ -220,34 +220,46 @@ for (const { width, textSize } of [
   { width: 430, textSize: '150%' },
   { width: 350, textSize: '125%' },
 ]) {
-  test(`at ${textSize} text on a ${width}px phone, the grinder limit stays inside its panel`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 844 })
-    await page.goto('/equipment')
-    const heading = page.getByRole('heading', { name: 'Grinders' })
-    const panel = page.locator('[data-slot="card"]').filter({ has: heading })
-    const seePlans = panel.getByRole('button', { name: 'See plans' })
-    await expect(seePlans).toBeVisible()
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size
-    }, textSize)
+  for (const { gear, heading: name, tab } of [
+    { gear: 'grinder', heading: 'Grinders', tab: null },
+    {
+      gear: 'brewing device',
+      heading: 'Brewing Devices',
+      tab: 'Brewing Devices',
+    },
+  ]) {
+    test(`at ${textSize} text on a ${width}px phone, the ${gear} limit stays inside its panel`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/equipment')
+      const heading = page.getByRole('heading', { name })
+      if (tab) {
+        await clickUntil(page.getByRole('tab', { name: tab }), heading)
+      }
+      const panel = page.locator('[data-slot="card"]').filter({ has: heading })
+      const seePlans = panel.getByRole('button', { name: 'See plans' })
+      await expect(seePlans).toBeVisible()
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
 
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    )
-    expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
-    const contentRight = await panel.evaluate((el) => {
-      const box = el.getBoundingClientRect()
-      return box.right - parseFloat(getComputedStyle(el).paddingRight)
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      )
+      expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+      const contentRight = await panel.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return box.right - parseFloat(getComputedStyle(el).paddingRight)
+      })
+      const box = await seePlans.boundingBox()
+      expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
+        contentRight + 1,
+      )
     })
-    const box = await seePlans.boundingBox()
-    expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
-      contentRight + 1,
-    )
-  })
+  }
 }
 
 test('at normal text on a 390px phone, the method menu keeps last-brewed beside each method and the Shelf count beside its slots', async ({
@@ -424,41 +436,37 @@ for (const { width, textSize } of [
     await page.evaluate((size) => {
       document.documentElement.style.fontSize = size
     }, textSize)
-    const logBrew = page.getByRole('link', { name: 'Log a brew' })
-    if (width >= 1024) {
-      await expandRow(page, OFF_SHELF_DIALED_IN_COFFEE.name)
-    } else {
-      const offShelf = page
-        .locator('div.lg\\:hidden > div.rounded-lg.border')
-        .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
-      await clickUntil(
-        offShelf,
-        offShelf.getByRole('link', { name: 'Log a brew' }),
-      )
-    }
-    const layout = await logBrew
-      .filter({ visible: true })
-      .first()
-      .evaluate((link) => {
-        const banner = link.parentElement?.parentElement
-        const box = (el: Element | null | undefined) => {
-          const rect = el?.getBoundingClientRect()
-          return {
-            left: rect?.left ?? 0,
-            right: rect?.right ?? Infinity,
-            top: rect?.top ?? Infinity,
-            bottom: rect?.bottom ?? 0,
-          }
-        }
-        const pro = [...(banner?.querySelectorAll('a') ?? [])].find(
-          (a) => a.textContent === 'See Pro',
-        )
+    const offShelf = page
+      .locator('div.lg\\:hidden > div.rounded-lg.border')
+      .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
+    const logBrew =
+      width >= 1024
+        ? (await expandRow(page, OFF_SHELF_DIALED_IN_COFFEE.name))
+            .locator('.opacity-100')
+            .getByRole('link', { name: 'Log a brew' })
+        : offShelf.getByRole('link', { name: 'Log a brew' })
+    if (width < 1024) await clickUntil(offShelf, logBrew)
+    await expect(logBrew).toHaveCount(1)
+    const layout = await logBrew.evaluate((link) => {
+      const banner = link.parentElement?.parentElement
+      const box = (el: Element | null | undefined) => {
+        const rect = el?.getBoundingClientRect()
         return {
-          message: box(banner?.querySelector('p')),
-          log: box(link),
-          pro: box(pro),
+          left: rect?.left ?? 0,
+          right: rect?.right ?? Infinity,
+          top: rect?.top ?? Infinity,
+          bottom: rect?.bottom ?? 0,
         }
-      })
+      }
+      const pro = [...(banner?.querySelectorAll('a') ?? [])].find(
+        (a) => a.textContent === 'See Pro',
+      )
+      return {
+        message: box(banner?.querySelector('p')),
+        log: box(link),
+        pro: box(pro),
+      }
+    })
     expect(layout.log.left).toBeGreaterThanOrEqual(layout.message.right)
     expect(layout.pro.left).toBeGreaterThanOrEqual(layout.log.right)
     for (const button of [layout.log, layout.pro]) {
