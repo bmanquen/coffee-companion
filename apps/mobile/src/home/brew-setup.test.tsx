@@ -7,6 +7,7 @@ import {
   LOG_SHOT_TEST_ID,
   SHOT_FORM_TEST_ID,
   SHOT_LIST_TEST_ID,
+  TRY_AGAIN,
 } from '../espresso/copy'
 import {
   EQUIPMENT_FORM_TEST_ID,
@@ -15,7 +16,11 @@ import {
   LABEL_NAME,
   LABEL_TYPE,
 } from '../equipment/copy'
-import { LABEL_BREW_METHOD, POUR_OVER } from '../method-brew/copy'
+import {
+  ERROR_LOAD_BREW_FORM,
+  LABEL_BREW_METHOD,
+  POUR_OVER,
+} from '../method-brew/copy'
 import { idleMethodBrewApi } from '../method-brew/types'
 import { SignedInHome, renderApp } from '../test/render-app'
 import {
@@ -86,6 +91,9 @@ const step = (id: string) =>
   screen.getByTestId(`${BREW_SETUP_STEP_TEST_ID_PREFIX}${id}`)
 
 const checked = (id: string) => step(id).props.accessibilityState?.checked
+
+const logBrewDisabled = () =>
+  screen.getByTestId(POUR_OVER.logBrewTestId).props.accessibilityState?.disabled
 
 async function addGear(name: string) {
   await screen.findByTestId(EQUIPMENT_FORM_TEST_ID)
@@ -306,6 +314,88 @@ describe('first brew setup', () => {
     expect(
       screen.getByTestId(selectValueTestId(LABEL_TYPE)).props.children,
     ).toBe('Espresso')
+  })
+
+  it('holds Log Brew with a retry when the method catalog fails to load', async () => {
+    const { espresso, equipment } = account({})
+    let fail = true
+    const pourOver: MethodBrewApi = {
+      ...idleMethodBrewApi,
+      catalog: () =>
+        fail
+          ? Promise.reject(new Error('offline'))
+          : Promise.resolve({
+              coffees: [],
+              methods: [],
+              grinders: [],
+              devices: [],
+            }),
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={espresso}
+        equipment={equipment}
+        pourOver={pourOver}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(LABEL_BREW_METHOD)),
+    )
+    await fireEvent.press(screen.getByTestId(selectOptionTestId(POUR_OVER.id)))
+
+    expect(await screen.findByText(ERROR_LOAD_BREW_FORM)).toBeTruthy()
+    expect(logBrewDisabled()).toBe(true)
+
+    fail = false
+    await fireEvent.press(screen.getByRole('button', { name: TRY_AGAIN }))
+    expect(await screen.findByText('Add a pour over dripper')).toBeTruthy()
+    await waitFor(() => expect(logBrewDisabled()).toBe(false))
+    expect(screen.queryByText(ERROR_LOAD_BREW_FORM)).toBeNull()
+  })
+
+  it('holds Log Brew when the method catalog fails to refresh after a gear save', async () => {
+    const grinders: Array<NamedOption> = []
+    const { espresso, equipment } = account({ coffees: [COFFEE], grinders })
+    let reads = 0
+    const pourOver: MethodBrewApi = {
+      ...idleMethodBrewApi,
+      catalog: () => {
+        reads += 1
+        return reads === 1
+          ? Promise.resolve({
+              coffees: [COFFEE],
+              methods: [],
+              grinders: [],
+              devices: [],
+            })
+          : Promise.reject(new Error('offline'))
+      },
+    }
+    await renderApp(
+      <SignedInHome
+        name="Ada Lovelace"
+        userId="user-ada"
+        espresso={espresso}
+        equipment={equipment}
+        pourOver={pourOver}
+      />,
+    )
+    await screen.findByTestId(BREW_SETUP_TEST_ID)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId(LABEL_BREW_METHOD)),
+    )
+    await fireEvent.press(screen.getByTestId(selectOptionTestId(POUR_OVER.id)))
+    await waitFor(() => expect(logBrewDisabled()).toBe(false))
+
+    await fireEvent.press(screen.getByTestId(POUR_OVER.logBrewTestId))
+    await addGear('Comandante')
+    await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
+
+    expect(await screen.findByText(ERROR_LOAD_BREW_FORM)).toBeTruthy()
+    expect(logBrewDisabled()).toBe(true)
   })
 
   it('offers Add a coffee in an empty Coffee picker', async () => {

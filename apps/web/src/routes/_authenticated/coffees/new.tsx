@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppForm } from '@/hooks/form'
 import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
+import { useMounted } from '@/hooks/use-mounted'
 import { useTRPC } from '@/integrations/trpc/react'
 import { track } from '@/lib/analytics'
 import { submitFormMutation } from '@/lib/form-error'
@@ -51,6 +52,7 @@ function NewCoffeeComponent() {
   const navigate = useNavigate()
   const router = useRouter()
   const search = Route.useSearch()
+  const mounted = useMounted()
 
   const { data: roasters } = useSuspenseQuery(trpc.roaster.list.queryOptions())
   const createRoaster = useMutation(
@@ -95,6 +97,7 @@ function NewCoffeeComponent() {
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.coffee.getAll.queryOptions())
         track('coffee_created')
+        if (!mounted.current) return
         if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/coffees' })
       },

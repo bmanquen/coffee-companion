@@ -127,17 +127,21 @@ export function EquipmentForm({
     void queryClient.invalidateQueries({
       predicate: (query) => query.queryKey[0] !== BREW_COUNT_QUERY_KEY,
     })
+    const joinInvalidate = { cancelRefetch: false }
     await Promise.all([
-      queryClient.refetchQueries({ queryKey: [EQUIPMENT_QUERY_KEY, userId] }),
-      queryClient.refetchQueries({
-        queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
-        type: 'active',
-      }),
+      queryClient.refetchQueries(
+        { queryKey: [EQUIPMENT_QUERY_KEY, userId] },
+        joinInvalidate,
+      ),
+      queryClient.refetchQueries(
+        { queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId], type: 'active' },
+        joinInvalidate,
+      ),
       ...METHOD_BREW_KINDS.map((kind) =>
-        queryClient.refetchQueries({
-          queryKey: [kind.catalogKey, userId],
-          type: 'active',
-        }),
+        queryClient.refetchQueries(
+          { queryKey: [kind.catalogKey, userId], type: 'active' },
+          joinInvalidate,
+        ),
       ),
     ])
     onDone()

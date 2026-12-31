@@ -8,7 +8,10 @@ import { FrenchpressBrewsSection } from '@/components/brews/frenchpress-brews-se
 import { isBrewMethod, resolveBrewMethod } from '@/components/brews/methods'
 import { PouroverBrewsSection } from '@/components/brews/pourover-brews-section'
 import { H1 } from '@/components/typography/h1'
-import { espressoShotInfiniteOptions } from '@/hooks/use-espresso-shot-pages'
+import {
+  ESPRESSO_COFFEES_STALE_TIME_MS,
+  espressoShotInfiniteOptions,
+} from '@/hooks/use-espresso-shot-pages'
 import type { BrewMethod } from '@/components/brews/methods'
 
 export const Route = createFileRoute('/_authenticated/brews/')({
@@ -27,6 +30,18 @@ export const Route = createFileRoute('/_authenticated/brews/')({
       .catch(() => {})
     context.queryClient
       .ensureQueryData(context.trpc.coffee.getAll.queryOptions())
+      .catch(() => {})
+    context.queryClient
+      .ensureQueryData({
+        ...context.trpc.grinder.list.queryOptions(),
+        staleTime: ESPRESSO_COFFEES_STALE_TIME_MS,
+      })
+      .catch(() => {})
+    context.queryClient
+      .ensureQueryData({
+        ...context.trpc.brewingDevice.list.queryOptions(),
+        staleTime: ESPRESSO_COFFEES_STALE_TIME_MS,
+      })
       .catch(() => {})
     context.queryClient
       .ensureQueryData(context.trpc.aeropressBrew.getAll.queryOptions())
@@ -78,15 +93,21 @@ export function Brews({
   return (
     <div className="flex flex-col items-center w-full max-w-6xl mx-auto gap-8">
       <H1 className="w-full">Brews</H1>
-      {selectedMethod === 'espresso' && <EspressoBrewsSection picker={picker} />}
+      {selectedMethod === 'espresso' && (
+        <EspressoBrewsSection picker={picker} />
+      )}
       {selectedMethod === 'aeropress' && (
         <AeropressBrewsSection picker={picker} />
       )}
-      {selectedMethod === 'pourover' && <PouroverBrewsSection picker={picker} />}
+      {selectedMethod === 'pourover' && (
+        <PouroverBrewsSection picker={picker} />
+      )}
       {selectedMethod === 'frenchpress' && (
         <FrenchpressBrewsSection picker={picker} />
       )}
-      {selectedMethod === 'coldbrew' && <ColdBrewBrewsSection picker={picker} />}
+      {selectedMethod === 'coldbrew' && (
+        <ColdBrewBrewsSection picker={picker} />
+      )}
     </div>
   )
 }

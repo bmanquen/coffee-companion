@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppForm } from '@/hooks/form'
 import { useSearchSelectResource } from '@/hooks/use-search-select-resource'
+import { useMounted } from '@/hooks/use-mounted'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
 import type { InsertBrewingDevice } from '@coffee-companion/api/db/zod'
@@ -43,6 +44,7 @@ function NewBrewingDevice() {
   const navigate = useNavigate()
   const router = useRouter()
   const search = Route.useSearch()
+  const mounted = useMounted()
 
   const { data: types } = useSuspenseQuery(
     trpc.brewingDeviceType.list.queryOptions(),
@@ -64,6 +66,7 @@ function NewBrewingDevice() {
     trpc.brewingDevice.create.mutationOptions({
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.brewingDevice.list.queryOptions())
+        if (!mounted.current) return
         if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/equipment' })
       },

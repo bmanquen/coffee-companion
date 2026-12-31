@@ -9,6 +9,7 @@ import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppForm } from '@/hooks/form'
+import { useMounted } from '@/hooks/use-mounted'
 import { useTRPC } from '@/integrations/trpc/react'
 import { submitFormMutation } from '@/lib/form-error'
 import type { InsertGrinder } from '@coffee-companion/api/db/zod'
@@ -29,11 +30,13 @@ function NewGrinder() {
   const navigate = useNavigate()
   const router = useRouter()
   const search = Route.useSearch()
+  const mounted = useMounted()
 
   const createGrinder = useMutation(
     trpc.grinder.create.mutationOptions({
       onSuccess: () => {
         queryClient.invalidateQueries(trpc.grinder.list.queryOptions())
+        if (!mounted.current) return
         if (search.from && router.history.canGoBack()) router.history.back()
         else navigate({ to: '/equipment' })
       },

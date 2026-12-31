@@ -1399,7 +1399,7 @@ describe('Dashboard', () => {
     queryClient.setQueryData(trpc.frenchpressBrew.getAll.queryKey(), [])
     queryClient.setQueryData(trpc.aeropressBrew.getAll.queryKey(), [])
     queryClient.setQueryData(trpc.coldBrewBrew.getAll.queryKey(), [])
-    seedCoffees(queryClient, trpc, [makeCoffee()])
+    seedBrewSetup(queryClient, trpc)
     const older = makeRecentShot({ id: 's-older' })
     // Two loaded pages, long stale.
     queryClient.setQueryData(

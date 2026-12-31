@@ -41,15 +41,22 @@ export function useBrewSetup(
     queryFn: () => (kind ? brewApi[kind.id].catalog() : null),
     enabled: kind != null,
   })
-  const pending = kind != null && catalog.isPending
+  const failed = kind != null && catalog.isError
+  const status = {
+    pending:
+      kind != null && (catalog.data == null || failed || catalog.isFetching),
+    failed,
+    retrying: failed && catalog.isFetching,
+    retry: () => void catalog.refetch(),
+  }
   const loaded = kind ? catalog.data : espressoCatalog
-  if (!loaded) return { steps: null, pending }
+  if (!loaded) return { steps: null, ...status }
   const steps = brewSetupSteps(method, {
     coffee: loaded.coffees.length > 0,
     grinder: loaded.grinders.length > 0,
     device: loaded.devices.length > 0,
   })
-  return { steps: firstMissingStep(steps) ? steps : null, pending }
+  return { steps: firstMissingStep(steps) ? steps : null, ...status }
 }
 
 export function openAddCoffee() {

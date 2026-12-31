@@ -16,6 +16,7 @@ import {
 import { useSignedIn } from '../../../src/home/signed-in'
 import {
   BREW_METHODS,
+  ERROR_LOAD_BREW_FORM,
   LABEL_BREW_METHOD,
   METHOD_BREW_KINDS,
 } from '../../../src/method-brew/copy'
@@ -52,7 +53,13 @@ export default function BrewsTab() {
     filters: shotFilters,
     setFilters: setShotFilters,
   } = espresso
-  const { steps: setupSteps, pending: setupPending } = useBrewSetup(method, {
+  const {
+    steps: setupSteps,
+    pending: setupPending,
+    failed: setupFailed,
+    retrying: setupRetrying,
+    retry: retrySetup,
+  } = useBrewSetup(method, {
     userId,
     brewApi,
     espressoCatalog: catalog,
@@ -104,6 +111,23 @@ export default function BrewsTab() {
             accessibilityState={{ disabled: retrying, busy: retrying }}
             disabled={retrying}
             onPress={reload}
+          />
+        </View>
+      ) : null}
+      {brewKind && setupFailed ? (
+        <View style={styles.loadError}>
+          <Text accessibilityRole="alert" variant="error">
+            {ERROR_LOAD_BREW_FORM}
+          </Text>
+          <Button
+            title={setupRetrying ? TRYING_AGAIN : TRY_AGAIN}
+            variant="outline"
+            accessibilityState={{
+              disabled: setupRetrying,
+              busy: setupRetrying,
+            }}
+            disabled={setupRetrying}
+            onPress={retrySetup}
           />
         </View>
       ) : null}

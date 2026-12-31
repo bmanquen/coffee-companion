@@ -168,6 +168,54 @@ describe('NewCoffee', () => {
     },
   )
 
+  it('stays put when a save from the checklist settles after the form closed', async () => {
+    mocks.search = { from: 'setup' }
+    mocks.navigate.mockClear()
+    mocks.back.mockClear()
+    let finishCreate: (value: Response) => void = () => {}
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) => {
+        if (String(input).includes('coffee.create')) {
+          return new Promise((resolve) => {
+            finishCreate = resolve
+          })
+        }
+        return Promise.resolve(trpcSuccess([]))
+      })
+    try {
+      const { Wrapper, queryClient } = seeded()
+      const view = render(<NewCoffee />, { wrapper: Wrapper })
+      fireEvent.change(screen.getByLabelText(/^Name/), {
+        target: { value: 'Ethiopia Guji' },
+      })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Roaster' }), {
+        target: { value: ROASTER },
+      })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Roast Level' }), {
+        target: { value: ROAST_LEVEL },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      await waitFor(() =>
+        expect(
+          fetchSpy.mock.calls.some(([url]) =>
+            String(url).includes('coffee.create'),
+          ),
+        ).toBe(true),
+      )
+
+      view.unmount()
+      finishCreate(trpcSuccess({}))
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0))
+      expect(mocks.track).toHaveBeenCalledWith('coffee_created')
+      expect(mocks.back).not.toHaveBeenCalled()
+      expect(mocks.navigate).not.toHaveBeenCalled()
+    } finally {
+      mocks.search = {}
+      fetchSpy.mockRestore()
+    }
+  })
+
   it('disables Add while create is pending', async () => {
     let finishCreate: (value: Response) => void = () => {}
     const fetchSpy = vi
