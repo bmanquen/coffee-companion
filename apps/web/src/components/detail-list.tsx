@@ -72,8 +72,9 @@ function ClampedNotes({ notes }: { notes: string }) {
       <p
         ref={textRef}
         tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
         className={cn(
-          'whitespace-pre-wrap break-words',
+          'cursor-text whitespace-pre-wrap break-words',
           !expanded && 'max-lg:line-clamp-4',
         )}
       >

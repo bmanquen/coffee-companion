@@ -88,7 +88,7 @@ test.describe('dashboard brew cards', () => {
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%'
       })
-      const card = page.locator(mobileCards).first()
+      const card = page.locator(mobileCards).filter({ hasText: 'Bloom 30s' })
       await expect(card).toBeVisible()
       await waitForHydration(card)
       await card.click()
@@ -99,8 +99,10 @@ test.describe('dashboard brew cards', () => {
           has: page.getByText(label, { exact: true }),
         })
         const rowBox = await row.boundingBox()
-        const valueBox = await row.locator('dd').boundingBox()
+        const value = row.locator('dd')
+        const valueBox = await value.boundingBox()
         expect(Math.abs((valueBox?.width ?? 0) - (rowBox?.width ?? Infinity))).toBeLessThan(2)
+        expect(await value.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
       }
 
       const overflow = await card
@@ -118,7 +120,7 @@ test.describe('dashboard brew cards', () => {
   }) => {
     await page.setViewportSize(mobile)
     await page.goto('/brews?method=aeropress')
-    const card = page.locator(mobileCards).first()
+    const card = page.locator(mobileCards).filter({ hasText: 'Bloom 30s' })
     await expect(card).toBeVisible()
     await waitForHydration(card)
     await card.click()
@@ -145,6 +147,32 @@ test.describe('dashboard brew cards', () => {
       'aria-expanded',
       'true',
     )
+
+    const notesBox = await notes.boundingBox()
+    await page.mouse.move((notesBox?.x ?? 0) + 2, (notesBox?.y ?? 0) + 4)
+    await page.mouse.down()
+    await page.mouse.move((notesBox?.x ?? 0) + 120, (notesBox?.y ?? 0) + lineHeight * 2)
+    await page.mouse.up()
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain('Bloom')
+    await page.waitForTimeout(300)
+    await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
+
+  test('mobile: a short value stays beside its label', async ({ page }) => {
+    await page.setViewportSize(mobile)
+    await page.goto('/brews')
+    const card = page.locator(mobileCards).filter({ hasText: 'No notes...' }).first()
+    await expect(card).toBeVisible()
+    await waitForHydration(card)
+    await card.click()
+    await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
+    const label = await card.getByText('Notes', { exact: true }).boundingBox()
+    const value = await card.getByText('No notes...', { exact: true }).boundingBox()
+    expect(Math.abs((value?.y ?? Infinity) - (label?.y ?? 0))).toBeLessThan(4)
+    expect(value?.x ?? 0).toBeGreaterThan((label?.x ?? Infinity) + 20)
   })
 
   test('desktop: a table row expands into a detail sub-row', async ({ page }) => {
@@ -168,6 +196,9 @@ test.describe('dashboard brew cards', () => {
     const name = await gear.getByText('Niche Zero', { exact: true }).boundingBox()
     const brand = await gear.getByText('Niche', { exact: true }).boundingBox()
     expect(Math.abs((brand?.y ?? Infinity) - (name?.y ?? 0))).toBeLessThan(2)
+    const label = await region.getByText('Grinder', { exact: true }).boundingBox()
+    expect(Math.abs((name?.y ?? Infinity) - (label?.y ?? 0))).toBeLessThan(4)
+    expect(name?.x ?? 0).toBeGreaterThan((label?.x ?? Infinity) + 20)
   })
 })
 
