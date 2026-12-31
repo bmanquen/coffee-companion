@@ -69,6 +69,24 @@ describe('select sheet', () => {
     }
   })
 
+  it('caps the empty picker action like the options', async () => {
+    await render(
+      <SelectField
+        label="Coffee"
+        value=""
+        options={[]}
+        placeholder="Select"
+        emptyAction={{ label: 'Add a coffee', onPress: () => {} }}
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Coffee')))
+
+    expect(screen.getByText('Add a coffee').props.maxFontSizeMultiplier).toBe(
+      2.4,
+    )
+  })
+
   it('dismisses the keyboard when it opens, so iOS does not restore it over the form afterwards', async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss')
     try {
