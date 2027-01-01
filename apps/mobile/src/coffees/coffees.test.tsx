@@ -24,6 +24,7 @@ import {
   COFFEE_LIST_TEST_ID,
   COFFEE_ROW_TEST_ID_PREFIX,
   COFFEE_SEARCH_TEST_ID,
+  EDIT_COFFEE_TEST_ID,
   DIALED_IN,
   EMPTY_COFFEES,
   ERROR_LOAD_BREWS,
@@ -315,6 +316,12 @@ describe('Coffees', () => {
     expect(
       within(screen.getByTestId(COFFEE_DETAIL_TEST_ID)).queryByTestId(
         COFFEE_DETAIL_BACK_TEST_ID,
+      ),
+    ).toBeNull()
+    expect(screen.getByTestId(EDIT_COFFEE_TEST_ID)).toBeTruthy()
+    expect(
+      within(screen.getByTestId(COFFEE_DETAIL_TEST_ID)).queryByTestId(
+        EDIT_COFFEE_TEST_ID,
       ),
     ).toBeNull()
 
