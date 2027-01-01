@@ -23,6 +23,23 @@ function renderSelect(disabled = false) {
 }
 
 describe('select sheet', () => {
+  it('clamps a long option to two lines and still reads all of it', async () => {
+    const name = `${'Ethiopia Guji Hambela Washed Heirloom '.repeat(3)}· Sey`
+    await render(
+      <SelectField
+        label="Coffee"
+        value=""
+        options={[{ id: 'guji', name }]}
+        placeholder="Select"
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Coffee')))
+
+    expect(screen.getByText(name).props.numberOfLines).toBe(2)
+    expect(screen.getByRole('button', { name })).toBeTruthy()
+  })
+
   it('marks the dimmed sheet as modal so VoiceOver reads the sheet, not the screen behind it', async () => {
     await renderSelect()
     await fireEvent.press(

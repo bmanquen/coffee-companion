@@ -142,9 +142,13 @@ export function CoffeeList({
             testID={`${COFFEE_ROW_TEST_ID_PREFIX}${item.id}`}
             onPress={() => onOpen(item)}
           >
-            <Text style={styles.name}>{item.name}</Text>
+            <Text style={styles.name} numberOfLines={2}>
+              {item.name}
+            </Text>
             {item.roaster ? (
-              <Text variant="muted">{item.roaster.name}</Text>
+              <Text variant="muted" numberOfLines={1}>
+                {item.roaster.name}
+              </Text>
             ) : null}
             {origin ? <Text variant="muted">{origin}</Text> : null}
           </ListRow>

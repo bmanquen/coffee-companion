@@ -96,7 +96,8 @@ const CATALOG: PourOverCatalog = {
 
 const BREW: PourOverRow = {
   id: 'brew-1',
-  coffeeName: 'Guji · Sey',
+  coffeeName: 'Guji',
+  roasterName: 'Sey',
   methodName: 'Hoffmann',
   grindSetting: '24',
   dose: '15',
@@ -178,6 +179,8 @@ describe('Pour Over on the Brews tab', () => {
         'Hoffmann · Grind 24 · Dose 15g · Water 250g · Ratio 1:16.67 · Time 2m 45s',
       ),
     ).toBeTruthy()
+    expect(screen.getByText('Guji').props.numberOfLines).toBe(2)
+    expect(screen.getByText('Sey').props.numberOfLines).toBe(1)
     expect(api.list).toHaveBeenCalledWith(0, expect.anything(), NO_BREW_FILTERS)
   })
 

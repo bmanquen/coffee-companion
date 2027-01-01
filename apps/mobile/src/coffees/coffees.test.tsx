@@ -22,6 +22,8 @@ import {
   COFFEE_DETAIL_BACK_TEST_ID,
   COFFEE_DETAIL_TEST_ID,
   COFFEE_LIST_TEST_ID,
+  COFFEE_NOTES_MEASURE_TEST_ID,
+  COFFEE_NOTES_TEST_ID,
   COFFEE_ROW_TEST_ID_PREFIX,
   COFFEE_SEARCH_TEST_ID,
   DIALED_IN,
@@ -30,6 +32,7 @@ import {
   ERROR_LOAD_COFFEES,
   NO_MATCHING_COFFEES,
   SEALED_BREW,
+  SHOW_MORE,
 } from './copy'
 import { idleCoffeesApi } from './types'
 import type { BrewRow, CoffeeRow, CoffeesApi } from './types'
@@ -203,7 +206,8 @@ describe('Coffees', () => {
 
     expect(visibleCoffeeIds()).toEqual([GUJI, LINTONG, CERRADO])
     const guji = screen.getByTestId(`${COFFEE_ROW_TEST_ID_PREFIX}${GUJI}`)
-    expect(within(guji).getByText('Sey')).toBeTruthy()
+    expect(within(guji).getByText('Ethiopia Guji').props.numberOfLines).toBe(2)
+    expect(within(guji).getByText('Sey').props.numberOfLines).toBe(1)
     expect(within(guji).getByText('Ethiopia, Guji')).toBeTruthy()
   })
 
@@ -558,6 +562,58 @@ describe('Coffees', () => {
       expect(
         screen.getByTestId(`${BREW_ROW_TEST_ID_PREFIX}pour-1`),
       ).toBeTruthy()
+    } finally {
+      client.clear()
+    }
+  })
+
+  it('shows long Coffee notes in four lines until Show more reveals them', async () => {
+    const notes = 'Bergamot and stone fruit. '.repeat(70)
+    const client = productionClient(0)
+    const detail = (coffee: CoffeeRow) => (
+      <QueryClientProvider client={client}>
+        <CoffeeDetail
+          dialedIn={idleDialedInApi}
+          api={fakeApi().api}
+          userId="user-ada"
+          coffee={coffee}
+          onBack={() => {}}
+          onEdit={() => {}}
+          onOpenBrew={() => {}}
+        />
+      </QueryClientProvider>
+    )
+    const measurer = () =>
+      screen.getByTestId(COFFEE_NOTES_MEASURE_TEST_ID, {
+        includeHiddenElements: true,
+      })
+    const measured = async (lines: number) =>
+      await fireEvent(measurer(), 'textLayout', {
+        nativeEvent: { lines: Array(lines).fill({ text: 'line' }) },
+      })
+    try {
+      const short = await render(detail(COFFEES[0]))
+      await measured(4)
+      expect(screen.getByTestId(COFFEE_NOTES_TEST_ID).props.numberOfLines).toBe(
+        4,
+      )
+      expect(screen.queryByRole('button', { name: SHOW_MORE })).toBeNull()
+      await short.unmount()
+
+      await render(detail({ ...COFFEES[0], notes }))
+      const shown = () => screen.getByTestId(COFFEE_NOTES_TEST_ID)
+      expect(shown().props.children).toBe(notes)
+      expect(shown().props.selectable).toBe(true)
+      expect(measurer().props.importantForAccessibility).toBe(
+        'no-hide-descendants',
+      )
+      await measured(30)
+      expect(shown().props.numberOfLines).toBe(4)
+
+      await fireEvent.press(screen.getByRole('button', { name: SHOW_MORE }))
+      expect(shown().props.numberOfLines).toBeUndefined()
+      expect(shown().props.children).toBe(notes)
+      expect(screen.queryByRole('button', { name: SHOW_MORE })).toBeNull()
     } finally {
       client.clear()
     }

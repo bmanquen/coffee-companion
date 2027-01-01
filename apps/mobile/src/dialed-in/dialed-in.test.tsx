@@ -192,6 +192,7 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
     id: brew.id,
     coffeeId: brew.coffeeId,
     coffeeName: brew.coffeeName,
+    roasterName: null,
     grinderId: 'grinder-ode',
     brewingDeviceId: brew.brewingDeviceId,
     roastDate: null,
@@ -229,6 +230,7 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
   const coldRow = (brew: Brew): MethodBrewRow => ({
     id: brew.id,
     coffeeName: brew.coffeeName,
+    roasterName: null,
     methodName: '',
     brewingDeviceId: brew.brewingDeviceId,
     grindSetting: brew.grindSetting,

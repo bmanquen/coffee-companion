@@ -6,6 +6,7 @@ import {
 import {
   brewMatchesSearch,
   coffeeOptionLabel,
+  coffeeRoaster,
   formatBrewSeconds,
   formatSteepMinutes,
 } from '@coffee-companion/brew-display'
@@ -88,7 +89,8 @@ function toShotRow(shot: ShotRecord): ShotRow {
   return {
     id: shot.id,
     coffeeId: shot.coffeeId,
-    coffeeName: coffeeOptionLabel(shot.coffee),
+    coffeeName: shot.coffee.name,
+    roasterName: coffeeRoaster(shot.coffee) ?? null,
     grinderId: shot.grinderId,
     brewingDeviceId: shot.brewingDeviceId,
     roastDate: shot.roastDate,
@@ -218,7 +220,8 @@ const toMethodBrewRow = (
   time: number | null,
 ): MethodBrewRow => ({
   id: brew.id,
-  coffeeName: coffeeOptionLabel(brew.coffee),
+  coffeeName: brew.coffee.name,
+  roasterName: coffeeRoaster(brew.coffee) ?? null,
   methodName: brew.method?.name ?? '',
   brewingDeviceId: brew.brewingDeviceId,
   grindSetting: brew.grindSetting,
@@ -733,7 +736,7 @@ function toBrewDetail(
     id: brew.id,
     method,
     coffeeName: brew.coffee.name,
-    roasterName: brew.coffee.roaster?.name?.trim() || null,
+    roasterName: coffeeRoaster(brew.coffee) ?? null,
     createdAt: brew.createdAt,
     brewedOn: brew.brewedOn,
     sealed: brew.sealed,

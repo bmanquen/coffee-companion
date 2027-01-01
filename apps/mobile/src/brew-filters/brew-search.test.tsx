@@ -20,6 +20,7 @@ const shot = (id: string, coffeeName: string, isDialedIn = false): ShotRow => ({
   id,
   coffeeId: `coffee-${id}`,
   coffeeName,
+  roasterName: null,
   grinderId: 'grinder',
   brewingDeviceId: 'device',
   roastDate: null,
@@ -185,6 +186,7 @@ describe('Brews search', () => {
     const cold = (id: string, coffeeName: string): MethodBrewRow => ({
       id,
       coffeeName,
+      roasterName: null,
       methodName: '',
       brewingDeviceId: 'toddy',
       grindSetting: '28',

@@ -417,7 +417,10 @@ export function SelectField({
                         item.id === value ? styles.optionSelected : null,
                       ]}
                     >
-                      <Text maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}>
+                      <Text
+                        maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                        numberOfLines={2}
+                      >
                         {text}
                       </Text>
                     </Pressable>

@@ -1,4 +1,5 @@
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
+import { coffeeOptionLabel } from '@coffee-companion/brew-display'
 import { ESPRESSO_SHOT_PAGE_SIZE } from '@coffee-companion/api/lib/espresso'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
@@ -139,7 +140,14 @@ export function ShotList({
       renderItem={({ item }) => (
         <Card testID={`${SHOT_ROW_TEST_ID_PREFIX}${item.id}`}>
           <OpenBrew id={item.id} onOpen={() => onOpenShot(item.id)}>
-            <Text style={styles.name}>{item.coffeeName}</Text>
+            <Text style={styles.name} numberOfLines={2}>
+              {item.coffeeName}
+            </Text>
+            {item.roasterName ? (
+              <Text variant="muted" numberOfLines={1}>
+                {item.roasterName}
+              </Text>
+            ) : null}
             <Text testID={SHOT_SUMMARY_TEST_ID} variant="muted">
               {shotSummary(item)}
             </Text>
@@ -148,7 +156,10 @@ export function ShotList({
             api={dialedIn}
             userId={userId}
             brew={{ ...item, method: 'Espresso' }}
-            coffeeName={item.coffeeName}
+            coffeeName={coffeeOptionLabel({
+              name: item.coffeeName,
+              roaster: { name: item.roasterName },
+            })}
           />
         </Card>
       )}

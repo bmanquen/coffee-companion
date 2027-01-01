@@ -23,6 +23,7 @@ const shot: ShotRow = {
   id: 's1',
   coffeeId: 'c1',
   coffeeName: 'Ethiopia Guji',
+  roasterName: null,
   grinderId: null,
   brewingDeviceId: null,
   roastDate: null,
@@ -59,6 +60,20 @@ describe('ShotList', () => {
       />,
     )
     expect(view.getByText('Ethiopia Guji')).toBeTruthy()
+  })
+
+  it('clamps the coffee name to two lines and puts the roaster on its own line', async () => {
+    const view = await render(
+      <ShotList
+        {...emptyProps}
+        shots={[{ ...shot, roasterName: 'Sey' }]}
+        loading={false}
+        failed={false}
+      />,
+    )
+    expect(view.getByText('Ethiopia Guji').props.numberOfLines).toBe(2)
+    expect(view.getByText('Sey').props.numberOfLines).toBe(1)
+    expect(view.queryByText('Ethiopia Guji · Sey')).toBeNull()
   })
 
   it('offers the next page as a button, held while the list refreshes', async () => {
