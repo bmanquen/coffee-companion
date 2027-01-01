@@ -955,6 +955,39 @@ for (const path of ['/brews', '/dashboard?method=espresso']) {
     )
     expect(await title.innerText()).toBe('Guatemala Huehuetenango')
     await expect(card.getByText('Sey', { exact: true })).toBeVisible()
+    const expanded = await card.evaluate((el, longText) => {
+      const name = el.querySelector('.font-medium')
+      const roasterLine = [...el.querySelectorAll('p')].find(
+        (p) => p.textContent === 'Sey',
+      )
+      if (!name || !roasterLine) return null
+      const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent?.includes('Guatemala Huehuetenango')) {
+          node.textContent += longText
+          break
+        }
+      }
+      roasterLine.append(longText)
+      const measure = (root: Element) => ({
+        lines:
+          root.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(root).lineHeight),
+        clipped: [root, ...root.querySelectorAll('*')].filter(
+          (node) =>
+            node.getClientRects().length > 0 &&
+            (getComputedStyle(node).webkitLineClamp !== 'none' ||
+              node.scrollHeight - node.clientHeight > 1),
+        ).length,
+      })
+      return { name: measure(name), roaster: measure(roasterLine) }
+    }, ' Washed Natural Anaerobic Honey Lot 42'.repeat(4))
+    expect(expanded).not.toBeNull()
+    if (!expanded) return
+    expect(expanded.name.lines).toBeGreaterThan(2.5)
+    expect(expanded.roaster.lines).toBeGreaterThan(1.5)
+    expect(expanded.name.clipped, 'expanded name clamped').toBe(0)
+    expect(expanded.roaster.clipped, 'expanded roaster clamped').toBe(0)
 
     await page.setViewportSize(desktop)
     const cell = page
