@@ -148,9 +148,19 @@ test('the chrome shows changes the browser finds in the same account', async ({
   await page.waitForLoadState('networkidle')
   await page.route('**/api/auth/get-session**', async (route) => {
     const response = await route.fetch()
-    const body = await response.json()
-    body.user.name = 'Renamed Tester'
-    await route.fulfill({ response, json: body })
+    const body: unknown = await response.json()
+    if (
+      typeof body !== 'object' ||
+      body === null ||
+      !('user' in body) ||
+      typeof body.user !== 'object' ||
+      body.user === null
+    )
+      return route.fulfill({ response })
+    await route.fulfill({
+      response,
+      json: { ...body, user: { ...body.user, name: 'Renamed Tester' } },
+    })
   })
   await page.evaluate(() => {
     document.dispatchEvent(new Event('visibilitychange'))
@@ -160,6 +170,13 @@ test('the chrome shows changes the browser finds in the same account', async ({
     page.getByText('Renamed Tester').filter({ visible: true }),
   )
   await expect(page).toHaveURL(/\/dashboard$/)
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(
+    page
+      .getByRole('complementary')
+      .getByRole('link', { name: /Renamed Tester/ }),
+  ).toBeVisible()
 })
 
 test('a failed session check keeps a signed-in page open', async ({ page }) => {
