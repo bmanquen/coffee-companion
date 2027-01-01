@@ -64,6 +64,39 @@ describe('DateField', () => {
     expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
   })
 
+  it('drops an unsaved calendar selection when the form changes the date, as when another coffee is chosen', async () => {
+    const onChange = jest.fn()
+    const field = (value: string) => (
+      <DateField
+        label="Roast Date"
+        value={value}
+        placeholder="Select a date"
+        onChange={onChange}
+      />
+    )
+    const view = await render(field(''))
+    await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+    await fireEvent(
+      screen.getByTestId(datePickerTestId('Roast Date')),
+      'change',
+      {
+        nativeEvent: {
+          timestamp: new Date(2026, 0, 1).getTime(),
+          utcOffset: 0,
+        },
+      },
+    )
+
+    await view.rerender(field('2026-03-03'))
+
+    expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
+    expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-03-03'))
+    await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+    await fireEvent.press(screen.getByTestId(dateDoneTestId('Roast Date')))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith('2026-03-03')
+  })
+
   it('shows a saved date and clears it', async () => {
     await render(<RoastDate initial="2026-12-20" />)
     expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-12-20'))

@@ -69,6 +69,12 @@ export function DateField({
 }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Date | null>(null)
+  const [seen, setSeen] = useState(value)
+  if (seen !== value) {
+    setSeen(value)
+    setDraft(null)
+    setOpen(false)
+  }
   const locked = useRef(disabled)
   useEffect(() => {
     locked.current = disabled
