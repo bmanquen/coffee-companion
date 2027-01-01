@@ -483,12 +483,19 @@ test.describe('phone layout at large text', () => {
             const toggle = card
               .querySelector('button[aria-label^="Dialed in"]')
               ?.getBoundingClientRect()
+            const details = card
+              .querySelector('button[aria-label="Details"]')
+              ?.getBoundingClientRect()
             return Boolean(
               title &&
                 toggle &&
+                details &&
                 toggle.left >= title.right - 1 &&
                 toggle.top < title.bottom &&
-                title.top < toggle.bottom,
+                title.top < toggle.bottom &&
+                details.left >= toggle.right - 1 &&
+                details.top < toggle.bottom &&
+                toggle.top < details.bottom,
             )
           }),
         )
@@ -624,6 +631,17 @@ for (const { textSize, framed } of [
     expect(frame).toEqual(
       Array.from({ length: 4 }, () => (framed ? [1, 24] : [0, 0])),
     )
+    const surface = await panel.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { background: style.backgroundColor, shadow: style.boxShadow }
+    })
+    if (framed) {
+      expect(surface.background).toBe('rgb(255, 255, 255)')
+      expect(surface.shadow).not.toBe('none')
+    } else {
+      expect(surface.background).toMatch(/transparent|rgba\(.*, 0\)$/)
+      expect(surface.shadow).toMatch(/^none$|rgba\(0, 0, 0, 0\)/)
+    }
   })
 }
 

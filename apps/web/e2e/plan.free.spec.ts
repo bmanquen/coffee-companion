@@ -702,6 +702,15 @@ for (const path of ['/brews', '/coffees']) {
         }
       }).toPass({ timeout: 5_000 })
       if (path === '/coffees') {
+        const slots = await shelf
+          .locator('[aria-hidden] > span')
+          .evaluateAll((elements) =>
+            elements.map((el) => {
+              const box = el.getBoundingClientRect()
+              return box.width > 1 && box.height > 1 && el.checkVisibility()
+            }),
+          )
+        expect(slots).toEqual([true, true, true, true, true])
         for (const name of ['Log a brew', 'See Pro']) {
           const button = await offShelf
             .getByRole('link', { name })
