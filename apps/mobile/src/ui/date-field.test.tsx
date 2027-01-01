@@ -131,6 +131,25 @@ describe('DateField', () => {
     )
   })
 
+  it('keeps the calendar cap steady while the form re-renders during the day', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 4, 3, 9, 0) })
+    try {
+      const view = await render(<RoastDate />)
+      await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+      const first = screen.getByTestId(datePickerTestId('Roast Date')).props
+        .maximumDate
+
+      jest.setSystemTime(new Date(2026, 4, 3, 9, 5))
+      await view.rerender(<RoastDate />)
+
+      expect(
+        screen.getByTestId(datePickerTestId('Roast Date')).props.maximumDate,
+      ).toBe(first)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('closes an open calendar when the form locks the field for a save, and keeps it closed after', async () => {
     const view = await render(<RoastDate />)
     await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))

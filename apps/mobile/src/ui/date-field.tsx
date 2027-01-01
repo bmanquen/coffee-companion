@@ -154,7 +154,17 @@ export function DateField({
             value={picked}
             mode="date"
             display="inline"
-            maximumDate={today}
+            maximumDate={
+              new Date(
+                today.getFullYear(),
+                today.getMonth(),
+                today.getDate(),
+                23,
+                59,
+                59,
+                999,
+              )
+            }
             accentColor={colors.primary}
             themeVariant="light"
             onValueChange={(_event, date) => setDraft(date)}
