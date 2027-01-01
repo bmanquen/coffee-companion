@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Coffee, Home, UserRound, Wrench } from 'lucide-react'
 import { useState } from 'react'
-import { authClient } from '@/lib/auth-client'
 import { SIGN_OUT_FAILED, useSignOut } from '@/hooks/use-sign-out'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
@@ -20,8 +19,11 @@ const links = [
   exact: boolean
 }>
 
-export default function Navigation() {
-  const { data: session } = authClient.useSession()
+export default function Navigation({
+  session,
+}: {
+  session: { user: { name: string; image?: string | null } }
+}) {
   const signOut = useSignOut()
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
@@ -42,49 +44,47 @@ export default function Navigation() {
           </Link>
         ))}
       </nav>
-      {session ? (
-        <div className="mt-auto flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              to="/account"
-              className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-sidebar-accent"
-            >
-              <Avatar className="shrink-0">
-                {session.user.image ? (
-                  <AvatarImage src={session.user.image} />
-                ) : null}
-                <AvatarFallback>
-                  {session.user.name.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span className="truncate" title={session.user.name}>
-                {session.user.name}
-              </span>
-            </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={signingOut}
-              onClick={() => {
-                setSigningOut(true)
-                setSignOutError(null)
-                void signOut()
-                  .catch(() => {
-                    setSignOutError(SIGN_OUT_FAILED)
-                  })
-                  .finally(() => setSigningOut(false))
-              }}
-            >
-              Sign Out
-            </Button>
-          </div>
-          {signOutError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {signOutError}
-            </p>
-          ) : null}
+      <div className="mt-auto flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            to="/account"
+            className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-sidebar-accent"
+          >
+            <Avatar className="shrink-0">
+              {session.user.image ? (
+                <AvatarImage src={session.user.image} />
+              ) : null}
+              <AvatarFallback>
+                {session.user.name.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <span className="truncate" title={session.user.name}>
+              {session.user.name}
+            </span>
+          </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={signingOut}
+            onClick={() => {
+              setSigningOut(true)
+              setSignOutError(null)
+              void signOut()
+                .catch(() => {
+                  setSignOutError(SIGN_OUT_FAILED)
+                })
+                .finally(() => setSigningOut(false))
+            }}
+          >
+            Sign Out
+          </Button>
         </div>
-      ) : null}
+        {signOutError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {signOutError}
+          </p>
+        ) : null}
+      </div>
     </aside>
   )
 }
