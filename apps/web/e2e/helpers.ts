@@ -185,7 +185,13 @@ export function clippedInside(root: Locator) {
       if (element instanceof HTMLElement) {
         const style = getComputedStyle(element)
         const hides = (value: string) => /hidden|clip/.test(value)
-        const clamped = style.webkitLineClamp !== 'none'
+        const clamped =
+          style.webkitLineClamp !== 'none' &&
+          Boolean(
+            element.parentElement?.parentElement?.querySelector(
+              'button[aria-label="Details"][aria-expanded="false"]',
+            ),
+          )
         if (
           (hides(style.overflowX) &&
             element.scrollWidth - element.clientWidth > 1) ||

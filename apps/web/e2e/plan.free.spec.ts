@@ -752,6 +752,18 @@ for (const path of ['/brews', '/coffees']) {
           expect(hiddenBy, 'notice clipped by its card').toEqual([])
         }
       }).toPass({ timeout: 5_000 })
+      if (path === '/brews') {
+        const sealedTitle = cards
+          .filter({ hasText: SEALED_SHOT })
+          .first()
+          .locator('.font-medium')
+          .first()
+        expect(
+          await sealedTitle.evaluate(
+            (el) => getComputedStyle(el).webkitLineClamp,
+          ),
+        ).toBe('none')
+      }
       if (path === '/coffees') {
         const slots = await shelf
           .locator('[aria-hidden] > span')
