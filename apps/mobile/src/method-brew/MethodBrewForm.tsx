@@ -378,27 +378,30 @@ export function MethodBrewForm({
             error={errors.water}
             {...fieldProps('water')}
           />
-          <View
-            style={[
-              styles.row,
-              fontScale >= ACCESSIBILITY_FONT_SCALE && styles.stacked,
-            ]}
-          >
-            <View style={styles.fill}>
-              <Field
-                label={kind.labelTimeMajor}
-                keyboardType="number-pad"
-                error={errors.time}
-                {...fieldProps('timeMajor')}
-              />
+          <View style={styles.time}>
+            <View
+              style={[
+                styles.row,
+                styles.level,
+                fontScale >= ACCESSIBILITY_FONT_SCALE && styles.stacked,
+              ]}
+            >
+              <View style={styles.fill}>
+                <Field
+                  label={kind.labelTimeMajor}
+                  keyboardType="number-pad"
+                  {...fieldProps('timeMajor')}
+                />
+              </View>
+              <View style={styles.fill}>
+                <Field
+                  label={kind.labelTimeMinor}
+                  keyboardType="number-pad"
+                  {...fieldProps('timeMinor')}
+                />
+              </View>
             </View>
-            <View style={styles.fill}>
-              <Field
-                label={kind.labelTimeMinor}
-                keyboardType="number-pad"
-                {...fieldProps('timeMinor')}
-              />
-            </View>
+            {errors.time ? <Text variant="error">{errors.time}</Text> : null}
           </View>
           {kind.waterTemp ? (
             <Field
@@ -475,5 +478,7 @@ const styles = StyleSheet.create({
   card: { gap: theme.space(3) },
   retry: { gap: theme.space(2) },
   row: { flexDirection: 'row', gap: theme.space(3) },
-  stacked: { flexDirection: 'column' },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
+  level: { alignItems: 'flex-end' },
+  time: { gap: theme.space(1.5) },
 })

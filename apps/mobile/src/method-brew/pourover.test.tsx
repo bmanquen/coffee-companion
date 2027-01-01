@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Dimensions, Platform, StyleSheet, TextInput } from 'react-native'
@@ -38,6 +39,7 @@ import {
   LABEL_ROAST_DATE,
   LOAD_MORE_SHOTS,
   LOG_SHOT_TEST_ID,
+  MUST_BE_A_WHOLE_NUMBER,
   SELECT_COFFEE_ERROR,
   SELECT_DEVICE_ERROR,
   SELECT_GRINDER_ERROR,
@@ -195,26 +197,35 @@ describe('Pour Over on the Brews tab', () => {
     expect(api.list).toHaveBeenCalledWith(0, expect.anything(), NO_BREW_FILTERS)
   })
 
-  it('stacks the two Brew Time fields at accessibility text sizes, so a wrapped label cannot push one input below the other', async () => {
+  it('keeps the two Brew Time inputs level at every text size, with their error under both', async () => {
     const window = Dimensions.get('window')
-    const timeRowDirection = () => {
+    const timeRow = () => {
       let node = screen.getByTestId(fieldTestId(LABEL_BREW_MINUTES)).parent
-      while (node) {
-        const style = StyleSheet.flatten(node.props.style)
-        if (style?.flexDirection) return style.flexDirection
+      while (node && !StyleSheet.flatten(node.props.style)?.flexDirection) {
         node = node.parent
       }
-      return undefined
+      if (!node) throw new Error('no Brew Time row')
+      return node
+    }
+    const layout = () => {
+      const style = StyleSheet.flatten(timeRow().props.style)
+      return [style.flexDirection, style.alignItems]
     }
     try {
-      await act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }))
+      await act(() =>
+        Dimensions.set({ window: { ...window, width: 320, fontScale: 1.3 } }),
+      )
       await openForm(fakeApi())
-      expect(timeRowDirection()).toBe('row')
+      expect(layout()).toEqual(['row', 'flex-end'])
+      await type(LABEL_BREW_MINUTES, '2.5')
+      await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+      expect(screen.getByText(MUST_BE_A_WHOLE_NUMBER)).toBeTruthy()
+      expect(within(timeRow()).queryByText(MUST_BE_A_WHOLE_NUMBER)).toBeNull()
       await screen.unmount()
 
       await act(() => Dimensions.set({ window: { ...window, fontScale: 2 } }))
       await openForm(fakeApi())
-      expect(timeRowDirection()).toBe('column')
+      expect(layout()[0]).toBe('column')
     } finally {
       await act(() => Dimensions.set({ window }))
     }
