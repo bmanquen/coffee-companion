@@ -68,17 +68,17 @@ export function DateField({
   disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState<Date | null>(null)
   const locked = useRef(disabled)
   useEffect(() => {
     locked.current = disabled
     if (disabled) setOpen(false)
   }, [disabled])
   const today = new Date()
-  const picked = pickerStart(value, today)
+  const picked = draft ?? pickerStart(value, today)
   const shown = value ? formatCalendarDate(value) : placeholder
   const pick = (_event: DateTimePickerChangeEvent, date: Date) => {
     if (locked.current) return
-    setOpen(false)
     onChange(calendarDateFromLocalDate(date))
   }
 
@@ -105,6 +105,7 @@ export function DateField({
               })
               return
             }
+            setDraft(null)
             setOpen(!open)
           }}
           style={({ pressed }) => [
@@ -150,7 +151,10 @@ export function DateField({
             maximumDate={today}
             accentColor={colors.primary}
             themeVariant="light"
-            onValueChange={pick}
+            onValueChange={(_event, date) => {
+              if (locked.current) return
+              setDraft(date)
+            }}
           />
           <Pressable
             accessibilityRole="button"

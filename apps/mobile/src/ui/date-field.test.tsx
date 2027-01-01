@@ -43,6 +43,27 @@ describe('DateField', () => {
     expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
   })
 
+  it('keeps the iOS calendar open and saves nothing until Done, since a month or year wheel turn is also a change', async () => {
+    await render(<RoastDate />)
+    await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+    const picker = screen.getByTestId(datePickerTestId('Roast Date'))
+
+    await fireEvent(picker, 'change', {
+      nativeEvent: {
+        timestamp: new Date(2026, 0, 1).getTime(),
+        utcOffset: 0,
+      },
+    })
+
+    expect(shownDate('Roast Date')).toBe('Select a date')
+    expect(screen.getByTestId(datePickerTestId('Roast Date'))).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId(dateDoneTestId('Roast Date')))
+
+    expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-01-01'))
+    expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
+  })
+
   it('shows a saved date and clears it', async () => {
     await render(<RoastDate initial="2026-12-20" />)
     expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-12-20'))

@@ -2,6 +2,7 @@ import { localDateFromCalendarDate } from '@coffee-companion/api/lib/calendar-da
 import { fireEvent, screen, within } from '@testing-library/react-native'
 import {
   dateClearTestId,
+  dateDoneTestId,
   datePickerTestId,
   dateTriggerTestId,
 } from '../ui/date-field'
@@ -14,6 +15,7 @@ export async function pickDate(label: string, value: string) {
       utcOffset: 0,
     },
   })
+  await fireEvent.press(screen.getByTestId(dateDoneTestId(label)))
 }
 
 export async function clearDate(label: string) {
