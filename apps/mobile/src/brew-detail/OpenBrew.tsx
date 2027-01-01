@@ -1,5 +1,5 @@
-import { SymbolView } from 'expo-symbols'
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Icon } from '../ui/icon'
 import { theme } from '../ui/theme'
 import { OPEN_BREW_HINT, OPEN_BREW_TEST_ID_PREFIX } from './copy'
 import type { ReactNode } from 'react'
@@ -13,7 +13,6 @@ export function OpenBrew({
   onOpen: () => void
   children: ReactNode
 }) {
-  const { fontScale } = useWindowDimensions()
   return (
     <Pressable
       testID={`${OPEN_BREW_TEST_ID_PREFIX}${id}`}
@@ -23,10 +22,10 @@ export function OpenBrew({
       style={({ pressed }) => [styles.open, pressed && styles.pressed]}
     >
       <View style={styles.text}>{children}</View>
-      <SymbolView
+      <Icon
         name={{ ios: 'chevron.right', android: 'chevron_right' }}
         tintColor={theme.colors.mutedForeground}
-        size={16 * fontScale}
+        size={16}
       />
     </Pressable>
   )

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Dimensions, Platform, StyleSheet } from 'react-native'
+import { symbolBox } from '../test/symbol'
 import { BackButton, Button } from './button'
 import { theme } from './theme'
 
@@ -65,5 +66,25 @@ describe('Button', () => {
     expect(label.flexShrink).toBe(1)
     expect(label.textAlign).toBe('center')
     expect(button.paddingVertical).toBe(theme.space(2))
+  })
+
+  it("keeps its icon inside the icon box at Android's largest text size", async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const window = Dimensions.get('window')
+    try {
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2 } }))
+      await render(
+        <Button
+          title="Dial in"
+          size="sm"
+          icon={{ ios: 'scope', android: 'my_location' }}
+        />,
+      )
+
+      expect(symbolBox()).toEqual({ size: 16, width: 32 })
+    } finally {
+      await act(() => Dimensions.set({ window }))
+      platform.restore()
+    }
   })
 })

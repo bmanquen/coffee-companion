@@ -7,8 +7,8 @@ import {
 } from '@coffee-companion/brew-display'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
-import { StyleSheet, View, useWindowDimensions } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { Icon } from '../ui/icon'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { Card } from '../ui/card'
@@ -111,7 +111,6 @@ export function BrewSetupChecklist({
   steps: Array<BrewSetupStep>
   method: MobileBrewMethod
 }) {
-  const { fontScale } = useWindowDimensions()
   return (
     <Card testID={BREW_SETUP_TEST_ID}>
       <Text accessibilityRole="header" variant="heading">
@@ -133,10 +132,10 @@ export function BrewSetupChecklist({
                 index === steps.length - 1 && styles.last,
               ]}
             >
-              <SymbolView
+              <Icon
                 name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }}
                 tintColor={colors.primary}
-                size={20 * fontScale}
+                size={20}
               />
               <Text style={[styles.label, styles.done]}>{step.label}</Text>
             </View>
@@ -149,16 +148,16 @@ export function BrewSetupChecklist({
               onPress={() => openSetupStep(step, method)}
               style={[styles.row, index === steps.length - 1 && styles.last]}
             >
-              <SymbolView
+              <Icon
                 name={{ ios: 'circle', android: 'radio_button_unchecked' }}
                 tintColor={colors.mutedForeground}
-                size={20 * fontScale}
+                size={20}
               />
               <Text style={[styles.label, styles.todo]}>{step.label}</Text>
-              <SymbolView
+              <Icon
                 name={{ ios: 'chevron.right', android: 'chevron_right' }}
                 tintColor={colors.mutedForeground}
-                size={16 * fontScale}
+                size={16}
               />
             </ListRow>
           ),
