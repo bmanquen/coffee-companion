@@ -39,4 +39,24 @@ describe('espressoDevicesFrom', () => {
       ]),
     ).toStrictEqual([{ id: 'toddy', name: 'Toddy Pro' }])
   })
+
+  it('keeps a brand that only appears inside a word of the name', () => {
+    expect(
+      espressoDevicesFrom([
+        {
+          id: 'core',
+          name: 'Encore ESP',
+          brand: 'Core',
+          type: { name: 'Espresso' },
+        },
+      ]),
+    ).toStrictEqual([
+      {
+        id: 'core',
+        name: 'Encore ESP',
+        label: 'Encore ESP · Core',
+        detail: 'Core',
+      },
+    ])
+  })
 })

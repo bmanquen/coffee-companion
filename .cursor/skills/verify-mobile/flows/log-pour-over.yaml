@@ -53,7 +53,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn: "Standard"
 - tapOn:
     id: select-trigger-grinder
-- tapOn: "Niche Zero · Niche"
+- tapOn: "Niche Zero"
 - tapOn:
     id: select-trigger-brewing-device
 # Only Pour Over devices are offered: the seeded espresso machine is not.
@@ -125,5 +125,5 @@ appId: dev.offbyonelabs.coffeecompanion
     timeout: 15000
 - assertVisible: "V60 · Hario"
 - assertVisible: "Standard"
-- assertVisible: "Niche Zero · Niche"
+- assertVisible: "Niche Zero"
 - takeScreenshot: pour-over-05-prefilled

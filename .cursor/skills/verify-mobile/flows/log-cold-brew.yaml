@@ -51,7 +51,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn: "Ethiopia Guji.*"
 - tapOn:
     id: select-trigger-grinder
-- tapOn: "Niche Zero · Niche"
+- tapOn: "Niche Zero"
 - tapOn:
     id: select-trigger-brewing-device
 # Only Cold Brew devices are offered: the seeded espresso machine is not.
@@ -127,5 +127,5 @@ appId: dev.offbyonelabs.coffeecompanion
       id: select-value-brewing-device
     timeout: 15000
 - assertVisible: "Toddy"
-- assertVisible: "Niche Zero · Niche"
+- assertVisible: "Niche Zero"
 - takeScreenshot: cold-brew-05-prefilled

@@ -81,7 +81,7 @@ appId: dev.offbyonelabs.coffeecompanion
     timeout: 15000
 - copyTextFrom:
     id: select-value-grinder
-- assertTrue: ${maestro.copiedText == "Niche Zero · Niche"}
+- assertTrue: ${maestro.copiedText == "Niche Zero"}
 - extendedWaitUntil:
     visible:
       id: select-value-brewing-device
