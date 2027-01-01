@@ -33,10 +33,17 @@ export function datePickerTestId(label: string) {
   return `date-picker-${fieldSlug(label)}`
 }
 
+export const MEDIUM_DATE: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+}
+
 export function formatCalendarDate(value: string) {
-  return localDateFromCalendarDate(value).toLocaleDateString(undefined, {
-    dateStyle: 'medium',
-  })
+  return localDateFromCalendarDate(value).toLocaleDateString(
+    undefined,
+    MEDIUM_DATE,
+  )
 }
 
 export function DateField({
@@ -85,7 +92,14 @@ export function DateField({
             const now = new Date()
             if (Platform.OS === 'android') {
               DateTimePickerAndroid.open({
-                value: value ? picked : now,
+                value: value
+                  ? picked
+                  : new Date(
+                      now.getFullYear(),
+                      now.getMonth(),
+                      now.getDate(),
+                      12,
+                    ),
                 mode: 'date',
                 maximumDate: now,
                 onValueChange: pick,

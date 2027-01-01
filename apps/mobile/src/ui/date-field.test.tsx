@@ -111,6 +111,11 @@ describe('DateField', () => {
       await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
       expect(open).toHaveBeenCalledTimes(1)
       expect(picks).toHaveLength(1)
+      const [{ value: initial }] = open.mock.calls[0]
+      expect(initial.getHours()).toBe(12)
+      expect(calendarDateFromLocalDate(initial)).toBe(
+        calendarDateFromLocalDate(new Date()),
+      )
 
       await act(() => {
         for (const pick of picks) pick(event, new Date(2026, 4, 3))
@@ -132,7 +137,9 @@ describe('DateField', () => {
   it('formats dates in the device locale', () => {
     expect(formatCalendarDate('2026-05-03')).toBe(
       new Date(2026, 4, 3).toLocaleDateString(undefined, {
-        dateStyle: 'medium',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
       }),
     )
   })

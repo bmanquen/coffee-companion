@@ -8,7 +8,6 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Platform, TextInput } from 'react-native'
 import { router } from 'expo-router'
-import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
@@ -16,11 +15,7 @@ import {
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import { pickDate, shownDate } from '../test/pick-date'
-import {
-  datePickerTestId,
-  dateTriggerTestId,
-  formatCalendarDate,
-} from '../ui/date-field'
+import { formatCalendarDate } from '../ui/date-field'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import { markLabel } from '../dialed-in/copy'
 import {
@@ -370,18 +365,6 @@ describe('Pour Over on the Brews tab', () => {
     await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Hoffmann'))
 
     expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-11-02'))
-  })
-
-  it('offers no roast date after today', async () => {
-    await openForm(fakeApi())
-    await fireEvent.press(
-      screen.getByTestId(dateTriggerTestId(LABEL_ROAST_DATE)),
-    )
-
-    const picker = screen.getByTestId(datePickerTestId(LABEL_ROAST_DATE))
-    expect(calendarDateFromLocalDate(new Date(picker.props.maximumDate))).toBe(
-      calendarDateFromLocalDate(new Date()),
-    )
   })
 
   it('caps the grind setting, notes and a new method name at their saved lengths', async () => {

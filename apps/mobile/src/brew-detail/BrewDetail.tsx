@@ -24,7 +24,7 @@ import { ESPRESSO_SHOTS_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
-import { formatCalendarDate } from '../ui/date-field'
+import { MEDIUM_DATE, formatCalendarDate } from '../ui/date-field'
 import { Text } from '../ui/text'
 import { ACCESSIBILITY_FONT_SCALE, theme } from '../ui/theme'
 import {
@@ -54,12 +54,6 @@ import type { MobileBrewMethod } from '../method-brew/copy'
 import type { BrewDetail as Brew, BrewDetailApi, BrewGear } from './types'
 
 type Row = { label: string; value: string | null; brand?: string }
-
-const MEDIUM_DATE: Intl.DateTimeFormatOptions = {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-}
 
 function gearRow(label: string, gear: BrewGear | null): Row {
   return gear
