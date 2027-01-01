@@ -363,6 +363,7 @@ export function SelectField({
                   <Text
                     style={styles.add}
                     maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                    numberOfLines={2}
                   >
                     {adding ? ADDING : `Add "${typed}"`}
                   </Text>
@@ -419,7 +420,7 @@ export function SelectField({
                     >
                       <Text
                         maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                        numberOfLines={item.detail ? 1 : 2}
+                        numberOfLines={2}
                       >
                         {item.detail ? item.name : text}
                       </Text>

@@ -46,6 +46,29 @@ describe('select sheet', () => {
     expect(screen.getByRole('button', { name })).toBeTruthy()
   })
 
+  it('clamps the Add row for a long typed name to two lines', async () => {
+    const typed = 'Sey Coffee Roasters of East Williamsburg Brooklyn '
+      .repeat(2)
+      .trim()
+    await render(
+      <SelectField
+        label="Roaster"
+        value=""
+        options={[]}
+        placeholder="Select"
+        onChange={() => {}}
+        onAdd={() => Promise.resolve('new')}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Roaster')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roaster')),
+      typed,
+    )
+
+    expect(screen.getByText(`Add "${typed}"`).props.numberOfLines).toBe(2)
+  })
+
   it('keeps the roaster in view when two long options share a name', async () => {
     const name = 'Ethiopia Guji Hambela Washed Heirloom '.repeat(3).trim()
     await render(
@@ -68,7 +91,7 @@ describe('select sheet', () => {
       const option = screen.getByRole('button', {
         name: `${name} · ${roaster}`,
       })
-      expect(within(option).getByText(name).props.numberOfLines).toBe(1)
+      expect(within(option).getByText(name).props.numberOfLines).toBe(2)
       expect(within(option).getByText(roaster).props.numberOfLines).toBe(1)
     }
   })
