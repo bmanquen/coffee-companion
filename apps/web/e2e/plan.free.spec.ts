@@ -11,7 +11,13 @@ import {
 } from '@coffee-companion/api/db/seed-e2e'
 import { SEALED_SHOT } from '@coffee-companion/brew-display'
 import { expect, test } from '@playwright/test'
-import { clickUntil, expandRow, pickOption, rowFor } from './helpers'
+import {
+  clickUntil,
+  clippedInside,
+  expandRow,
+  pickOption,
+  rowFor,
+} from './helpers'
 import type { Page } from '@playwright/test'
 
 // The Free reading experience, driven in a real browser. Runs in the
@@ -273,6 +279,14 @@ async function expectLimitInsidePanel(
   expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
     contentRight + 1,
   )
+  const clippedButton = await seePlans.evaluate((el) =>
+    Math.max(
+      el.scrollWidth - el.clientWidth,
+      el.scrollHeight - el.clientHeight,
+    ),
+  )
+  expect(clippedButton, 'See plans cut off').toBeLessThanOrEqual(1)
+  expect(await clippedInside(panel)).toEqual([])
 }
 
 for (const size of largeTextSizes) {
@@ -319,6 +333,21 @@ test.describe('brewing device limit', () => {
     expect(gap).toBeLessThanOrEqual(14)
     expect(blockBox.y).toBeLessThan(headingBox.y + headingBox.height)
     expect(headingBox.y).toBeLessThan(blockBox.y + blockBox.height)
+
+    const sentenceBox = await page
+      .getByText(/^Free holds 3 Brewing Devices/)
+      .boundingBox()
+    const buttonBox = await block
+      .getByRole('button', { name: 'See plans' })
+      .boundingBox()
+    expect(sentenceBox).not.toBeNull()
+    expect(buttonBox).not.toBeNull()
+    if (!sentenceBox || !buttonBox) return
+    expect(buttonBox.x).toBeGreaterThanOrEqual(
+      sentenceBox.x + sentenceBox.width - 1,
+    )
+    expect(buttonBox.y).toBeLessThan(sentenceBox.y + sentenceBox.height)
+    expect(sentenceBox.y).toBeLessThan(buttonBox.y + buttonBox.height)
   })
 
   for (const size of largeTextSizes) {
@@ -438,6 +467,18 @@ for (const { width, textSize } of [
           .map((option) => option.textContent),
       )
     expect(hiddenRecency, 'last-brewed text hidden or cut off').toEqual([])
+    const options = page.getByRole('option')
+    await expect(options).toHaveCount(5)
+    for (const option of await options.all()) {
+      const spans = await option.evaluate((el) =>
+        [...el.querySelectorAll('span > span')].map((span) => {
+          const box = span.getBoundingClientRect()
+          return box.width > 0 && box.height > 0
+        }),
+      )
+      expect(spans).toEqual([true, true])
+      expect(await clippedInside(option)).toEqual([])
+    }
     await expect(
       page.getByRole('option', { name: /AeroPress/ }).getByText('No brews yet'),
     ).toBeVisible()
@@ -497,6 +538,8 @@ for (const width of [640, 800]) {
     expect(logBox?.y ?? 0).toBeGreaterThanOrEqual(
       (messageBox?.y ?? Infinity) + (messageBox?.height ?? 0),
     )
+    await expect(offShelf.getByRole('link', { name: 'See Pro' })).toBeVisible()
+    expect(await clippedInside(logBrew.locator('xpath=../..'))).toEqual([])
   })
 }
 
@@ -550,6 +593,9 @@ for (const { width, textSize } of [
       expect(button.top).toBeLessThan(layout.message.bottom)
       expect(layout.message.top).toBeLessThan(button.bottom)
     }
+    expect(layout.pro.top).toBeLessThan(layout.log.bottom)
+    expect(layout.log.top).toBeLessThan(layout.pro.bottom)
+    expect(await clippedInside(logBrew.locator('xpath=../..'))).toEqual([])
   })
 }
 
@@ -619,12 +665,29 @@ for (const path of ['/brews', '/coffees']) {
             const box = el.getBoundingClientRect()
             return (
               box.width > 0 &&
-              (el.scrollWidth > el.clientWidth + 1 || box.right > viewport + 1)
+              (el.scrollWidth > el.clientWidth + 1 ||
+                el.scrollHeight > el.clientHeight + 1 ||
+                box.left < -1 ||
+                box.right > viewport + 1)
             )
           })
           .map((el) => el.textContent)
       })
       expect(clipped).toEqual([])
+      const notices =
+        path === '/coffees'
+          ? [
+              shelf,
+              offShelf
+                .getByRole('link', { name: 'Log a brew' })
+                .locator('xpath=../..'),
+            ]
+          : [cards.getByRole('link', { name: 'Unlock' }).first().locator('..')]
+      await expect(async () => {
+        for (const notice of notices) {
+          expect(await clippedInside(notice)).toEqual([])
+        }
+      }).toPass({ timeout: 5_000 })
     })
   }
 }
