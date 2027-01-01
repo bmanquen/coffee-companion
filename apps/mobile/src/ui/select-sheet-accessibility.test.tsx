@@ -78,6 +78,34 @@ async function pressedBackground(testID: string) {
 const textColor = (text: string) =>
   StyleSheet.flatten(screen.getByText(text).props.style).color
 
+function renderLinkedForms(
+  onChange: (id: string) => void,
+  onAdd?: (name: string) => Promise<string>,
+) {
+  const field = (label: string) =>
+    function LinkedField() {
+      return (
+        <SelectField
+          label={label}
+          value=""
+          options={[{ id: label, name: `${label} option` }]}
+          placeholder="Select"
+          onChange={onChange}
+          onAdd={onAdd}
+        />
+      )
+    }
+  return renderRouter(
+    {
+      _layout: () => <Stack />,
+      index: field('Process'),
+      other: field('Country'),
+      picker: PickerSheet,
+    },
+    { initialUrl: '/' },
+  )
+}
+
 describe('select sheet', () => {
   it('closes after a pick and shows the pick in the field', async () => {
     await renderWithPicker(<RoastLevel />)
@@ -344,25 +372,23 @@ describe('select sheet', () => {
     expect(textColor('Medium')).toBe(theme.colors.foreground)
   })
 
-  it('opens a picker on a form linked to while another picker is open', async () => {
-    const field = (label: string) => () => (
+  it('shows the brand of the selected gear at full contrast', async () => {
+    await renderWithPicker(
       <SelectField
-        label={label}
-        value=""
-        options={[{ id: label, name: `${label} option` }]}
+        label="Grinder"
+        value="a"
+        options={[gearOption({ id: 'a', name: 'Model X', brand: 'Niche' })]}
         placeholder="Select"
         onChange={() => {}}
-      />
+      />,
     )
-    await renderRouter(
-      {
-        _layout: () => <Stack />,
-        index: field('Process'),
-        other: field('Country'),
-        picker: PickerSheet,
-      },
-      { initialUrl: '/' },
-    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Grinder')))
+
+    expect(textColor('Niche')).toBe(theme.colors.foreground)
+  })
+
+  it('opens a picker on a form linked to while another picker is open, and closes the first sheet on the way back', async () => {
+    await renderLinkedForms(() => {})
     await fireEvent.press(screen.getByTestId(selectTriggerTestId('Process')))
 
     await act(() => {
@@ -371,7 +397,39 @@ describe('select sheet', () => {
     await fireEvent.press(screen.getByTestId(selectTriggerTestId('Country')))
 
     expect(screen.getByTestId(selectSheetTestId('Country'))).toBeTruthy()
-    expect(screen).toHavePathname('/picker')
+    await dismissPicker()
+    expect(screen).toHavePathname('/other')
+    await dismissPicker()
+    expect(screen).toHavePathname('/')
+    expect(screen.getByTestId(selectTriggerTestId('Process'))).toBeTruthy()
+  })
+
+  it('drops an Add that finishes after a link covers the sheet', async () => {
+    let finish: (id: string) => void = () => {}
+    const onChange = jest.fn()
+    await renderLinkedForms(
+      onChange,
+      () =>
+        new Promise<string>((resolve) => {
+          finish = resolve
+        }),
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Process')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Process')),
+      'Honey',
+    )
+    await fireEvent.press(screen.getByTestId(selectAddTestId('Process')))
+
+    await act(() => {
+      router.push('/other')
+    })
+    await act(async () => {
+      finish('honey')
+    })
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen).toHavePathname('/other')
   })
 
   it('clamps a long option to two lines and still reads all of it', async () => {

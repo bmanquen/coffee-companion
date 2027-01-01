@@ -309,17 +309,17 @@ export function PickerSheet() {
   const gone = session === undefined
   useFocusEffect(
     useCallback(() => {
-      if (!gone || closing.current) return
-      closing.current = true
-      if (router.canGoBack()) router.back()
-    }, [gone]),
-  )
-  useEffect(
-    () => () => {
-      addRequest.current += 1
-      if (key !== undefined) closePicker(key)
-    },
-    [key],
+      closing.current = gone
+      if (gone) {
+        if (router.canGoBack()) router.back()
+        return
+      }
+      return () => {
+        addRequest.current += 1
+        closing.current = true
+        if (key !== undefined) closePicker(key)
+      }
+    }, [gone, key]),
   )
   useEffect(
     () =>
@@ -514,7 +514,11 @@ export function PickerSheet() {
                     {item.detail ? (
                       <Text
                         variant="muted"
-                        style={pressed ? styles.value : undefined}
+                        style={
+                          pressed || item.id === value
+                            ? styles.value
+                            : undefined
+                        }
                         maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                         numberOfLines={1}
                       >
