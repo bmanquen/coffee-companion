@@ -33,6 +33,7 @@ import {
   SELECT_COFFEE,
   SELECT_DEVICE,
   SELECT_GRINDER,
+  SELECT_ROAST_DATE,
   TRYING_AGAIN,
   TRY_AGAIN,
 } from '../espresso/copy'
@@ -48,6 +49,7 @@ import {
   formScrollKeyboard,
   useFieldChain,
 } from '../ui/fields'
+import { DateField } from '../ui/date-field'
 import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
@@ -258,7 +260,6 @@ export function MethodBrewForm({
 
   const list = catalog.data
   const chainKeys: Array<keyof MethodBrewDraft> = [
-    'roastDate',
     'dose',
     'water',
     'timeMajor',
@@ -354,10 +355,14 @@ export function MethodBrewForm({
             coffeeId={draft.coffeeId}
             brewingDeviceId={draft.brewingDeviceId}
           />
-          <Field
+          <DateField
+            key={draft.coffeeId}
             label={LABEL_ROAST_DATE}
+            value={draft.roastDate}
+            placeholder={SELECT_ROAST_DATE}
             error={errors.roastDate}
-            {...fieldProps('roastDate')}
+            disabled={busy}
+            onChange={(value) => edit('roastDate', value)}
           />
           <Field
             label={LABEL_DOSE}

@@ -16,6 +16,12 @@ import {
 } from '@coffee-companion/api/lib/text-limits'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
+import { pickDate, shownDate } from '../test/pick-date'
+import {
+  datePickerTestId,
+  dateTriggerTestId,
+  formatCalendarDate,
+} from '../ui/date-field'
 import { renderWithPicker } from '../test/render-picker'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import { markLabel } from '../dialed-in/copy'
@@ -35,8 +41,8 @@ import {
   SELECT_COFFEE_ERROR,
   SELECT_DEVICE_ERROR,
   SELECT_GRINDER_ERROR,
+  SELECT_ROAST_DATE,
   TRY_AGAIN,
-  USE_CALENDAR_DATE,
 } from '../espresso/copy'
 import {
   fieldTestId,
@@ -228,9 +234,7 @@ describe('Pour Over on the Brews tab', () => {
     await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Hoffmann'))
     expect(shown(LABEL_DEVICE)).toBe('Kalita')
     expect(shown(LABEL_GRINDER)).toBe('Comandante')
-    expect(screen.getByTestId(fieldTestId(LABEL_ROAST_DATE)).props.value).toBe(
-      '2026-11-20',
-    )
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-11-20'))
     expect(api.latest).toHaveBeenCalledWith('coffee-guji')
 
     await fillRecipe()
@@ -338,7 +342,67 @@ describe('Pour Over on the Brews tab', () => {
     expect(screen.getByText(ENTER_A_GRIND_SETTING)).toBeTruthy()
   })
 
-  it('keeps the error of a roast date the user typed while prefill loads', async () => {
+  it('clears a roast date error when another coffee is chosen', async () => {
+    const now = new Date()
+    const afterToday = calendarDateFromLocalDate(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 12),
+    )
+    const api = fakeApi({
+      latest: jest.fn((coffeeId: string) =>
+        Promise.resolve(
+          coffeeId === 'coffee-guji'
+            ? {
+                methodId: 'method-hoffmann',
+                grinderId: 'grinder-ode',
+                brewingDeviceId: 'device-kalita',
+                roastDate: afterToday,
+              }
+            : null,
+        ),
+      ),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate(afterToday)),
+    )
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(screen.getByText(ROAST_DATE_AFTER_BREW)).toBeTruthy()
+
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
+    expect(screen.queryByText(ROAST_DATE_AFTER_BREW)).toBeNull()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('closes an unsaved calendar when another coffee is chosen, so its day cannot be saved to the new coffee', async () => {
+    const api = fakeApi({
+      latest: jest.fn(() => new Promise<null>(() => {})),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await fireEvent.press(
+      screen.getByTestId(dateTriggerTestId(LABEL_ROAST_DATE)),
+    )
+    await fireEvent(
+      screen.getByTestId(datePickerTestId(LABEL_ROAST_DATE)),
+      'change',
+      {
+        nativeEvent: {
+          timestamp: new Date(2026, 0, 1).getTime(),
+          utcOffset: 0,
+        },
+      },
+    )
+
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+
+    expect(screen.queryByTestId(datePickerTestId(LABEL_ROAST_DATE))).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
+  })
+
+  it('keeps a roast date the user picked while prefill loads', async () => {
     let answer: () => void = () => {}
     const api = fakeApi({
       latest: jest.fn(
@@ -362,35 +426,13 @@ describe('Pour Over on the Brews tab', () => {
     })
     await openForm(api)
     await pick(LABEL_COFFEE, 'coffee-guji')
-    await type(LABEL_ROAST_DATE, 'last week')
-    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
-    expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
+    await pickDate(LABEL_ROAST_DATE, '2026-11-02')
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-11-02'))
 
     await act(() => answer())
     await waitFor(() => expect(shown(LABEL_METHOD)).toBe('Hoffmann'))
 
-    // The prefill kept the typed date, so its error still applies.
-    expect(screen.getByTestId(fieldTestId(LABEL_ROAST_DATE)).props.value).toBe(
-      'last week',
-    )
-    expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
-  })
-
-  it('refuses a roast date after today and logs nothing', async () => {
-    const api = fakeApi()
-    await openForm(api)
-    await pick(LABEL_COFFEE, 'coffee-nyeri')
-    await pick(LABEL_METHOD, 'method-standard')
-    await pick(LABEL_GRINDER, 'grinder-ode')
-    await pick(LABEL_DEVICE, 'device-v60')
-    await fillRecipe()
-    const tomorrow = new Date()
-    tomorrow.setDate(tomorrow.getDate() + 1)
-    await type(LABEL_ROAST_DATE, calendarDateFromLocalDate(tomorrow))
-    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
-
-    expect(screen.getByText(ROAST_DATE_AFTER_BREW)).toBeTruthy()
-    expect(api.create).not.toHaveBeenCalled()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-11-02'))
   })
 
   it('caps the grind setting, notes and a new method name at their saved lengths', async () => {

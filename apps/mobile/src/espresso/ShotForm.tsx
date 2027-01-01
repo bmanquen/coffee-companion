@@ -25,6 +25,7 @@ import {
   formScrollKeyboard,
   useFieldChain,
 } from '../ui/fields'
+import { DateField } from '../ui/date-field'
 import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
@@ -48,6 +49,7 @@ import {
   SELECT_COFFEE,
   SELECT_DEVICE,
   SELECT_GRINDER,
+  SELECT_ROAST_DATE,
   SHOT_FORM_A11Y_LABEL,
   SHOT_FORM_ERROR_TEST_ID,
   SHOT_FORM_HEADING_TEST_ID,
@@ -114,13 +116,7 @@ export function ShotForm({
 }) {
   const [draft, setDraft] = useState<ShotDraft>(emptyShotDraft)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const chain = useFieldChain([
-    'roastDate',
-    'dose',
-    'yield',
-    'time',
-    'grindSetting',
-  ])
+  const chain = useFieldChain(['dose', 'yield', 'time', 'grindSetting'])
   const [prefillError, setPrefillError] = useState(false)
   const prefillSeq = useRef(0)
   const prefillCoffeeId = useRef('')
@@ -369,10 +365,11 @@ export function ShotForm({
             coffeeId={draft.coffeeId}
             brewingDeviceId={draft.brewingDeviceId}
           />
-          <Field
+          <DateField
+            key={draft.coffeeId}
             label={LABEL_ROAST_DATE}
-            {...chain('roastDate')}
             value={draft.roastDate}
+            placeholder={SELECT_ROAST_DATE}
             error={fieldErrors.roastDate}
             disabled={busy}
             onChange={(value) => setField('roastDate', value)}
