@@ -193,11 +193,7 @@ export function BrewDetail({
   }, [onBack, active])
 
   return (
-    <ScrollView
-      testID={BREW_DETAIL_TEST_ID}
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-    >
+    <View style={styles.screen}>
       <View style={styles.actions}>
         <BackButton
           testID={BREW_DETAIL_BACK_TEST_ID}
@@ -205,35 +201,41 @@ export function BrewDetail({
           onPress={onBack}
         />
       </View>
-      {brew.data === null ? (
-        <Card>
-          <Text accessibilityRole="alert">{BREW_NOT_FOUND}</Text>
-        </Card>
-      ) : brew.isError ? (
-        <View style={styles.error}>
-          <Text accessibilityRole="alert" variant="error">
-            {apiErrorMessage(brew.error, ERROR_LOAD_BREW)}
-          </Text>
-          <Button
-            title={brew.isFetching ? TRYING_AGAIN : TRY_AGAIN}
-            variant="outline"
-            accessibilityState={{
-              disabled: brew.isFetching,
-              busy: brew.isFetching,
-            }}
-            disabled={brew.isFetching}
-            onPress={() => void brew.refetch()}
-          />
-        </View>
-      ) : null}
-      {brew.data ? (
-        <Loaded brew={brew.data} dialedIn={dialedIn} userId={userId} />
-      ) : brew.data === null || brew.isError ? null : (
-        <View accessibilityLabel={LOADING_BREW}>
-          <ActivityIndicator color={theme.colors.primary} />
-        </View>
-      )}
-    </ScrollView>
+      <ScrollView
+        testID={BREW_DETAIL_TEST_ID}
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+      >
+        {brew.data === null ? (
+          <Card>
+            <Text accessibilityRole="alert">{BREW_NOT_FOUND}</Text>
+          </Card>
+        ) : brew.isError ? (
+          <View style={styles.error}>
+            <Text accessibilityRole="alert" variant="error">
+              {apiErrorMessage(brew.error, ERROR_LOAD_BREW)}
+            </Text>
+            <Button
+              title={brew.isFetching ? TRYING_AGAIN : TRY_AGAIN}
+              variant="outline"
+              accessibilityState={{
+                disabled: brew.isFetching,
+                busy: brew.isFetching,
+              }}
+              disabled={brew.isFetching}
+              onPress={() => void brew.refetch()}
+            />
+          </View>
+        ) : null}
+        {brew.data ? (
+          <Loaded brew={brew.data} dialedIn={dialedIn} userId={userId} />
+        ) : brew.data === null || brew.isError ? null : (
+          <View accessibilityLabel={LOADING_BREW}>
+            <ActivityIndicator color={theme.colors.primary} />
+          </View>
+        )}
+      </ScrollView>
+    </View>
   )
 }
 
@@ -337,7 +339,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space(4),
     paddingBottom: space(8),
   },
-  actions: { flexDirection: 'row', alignItems: 'center' },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space(4),
+    paddingBottom: space(3),
+  },
   error: { alignItems: 'center', gap: space(2) },
   rows: { gap: 0, paddingVertical: space(1) },
   row: {
