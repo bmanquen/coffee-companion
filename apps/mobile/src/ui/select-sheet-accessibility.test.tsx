@@ -1,10 +1,13 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import { Stack, router } from 'expo-router'
+import { renderRouter } from 'expo-router/testing-library'
 import { useState } from 'react'
 import { Dimensions, Keyboard, StyleSheet, Text } from 'react-native'
 
 import { gearOption } from '../espresso/devices'
 import { dismissPicker, renderWithPicker } from '../test/render-picker'
 import {
+  PickerSheet,
   SelectField,
   pickerInitialDetent,
   selectAddTestId,
@@ -221,6 +224,25 @@ describe('select sheet', () => {
     expect(screen).toHavePathname('/')
   })
 
+  it('goes back after a cancelled drag when the field left the form mid-drag', async () => {
+    const view = await renderWithPicker(<RoastLevel />)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+    let container = screen.getByTestId(selectSheetTestId('Roast level')).parent
+    while (container && !container.props.onGestureCancel) {
+      container = container.parent
+    }
+    if (!container) throw new Error('No sheet screen')
+
+    await fireEvent(container, 'willDisappear')
+    await view.rerender(<Text testID="replacement">Gone</Text>)
+    await fireEvent(container, 'gestureCancel')
+
+    expect(screen.getByTestId('replacement')).toBeTruthy()
+    expect(screen).toHavePathname('/')
+  })
+
   it('keeps a closing sheet from taking over the next picker opened', async () => {
     await renderWithPicker(<RoastLevel />)
     await fireEvent.press(
@@ -315,7 +337,41 @@ describe('select sheet', () => {
       screen.getByTestId(selectOptionTestId('medium')).props.style,
     )
 
-    expect(await pressedStyle(selectOptionTestId('medium'))).not.toEqual(idle)
+    expect(idle.backgroundColor).toBe(theme.colors.accent)
+    expect(
+      (await pressedStyle(selectOptionTestId('medium'))).backgroundColor,
+    ).toBe(theme.colors.popover)
+    expect(textColor('Medium')).toBe(theme.colors.foreground)
+  })
+
+  it('opens a picker on a form linked to while another picker is open', async () => {
+    const field = (label: string) => () => (
+      <SelectField
+        label={label}
+        value=""
+        options={[{ id: label, name: `${label} option` }]}
+        placeholder="Select"
+        onChange={() => {}}
+      />
+    )
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: field('Process'),
+        other: field('Country'),
+        picker: PickerSheet,
+      },
+      { initialUrl: '/' },
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Process')))
+
+    await act(() => {
+      router.push('/other')
+    })
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Country')))
+
+    expect(screen.getByTestId(selectSheetTestId('Country'))).toBeTruthy()
+    expect(screen).toHavePathname('/picker')
   })
 
   it('clamps a long option to two lines and still reads all of it', async () => {

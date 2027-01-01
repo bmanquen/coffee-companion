@@ -1,6 +1,6 @@
 import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
-import { router, useNavigation } from 'expo-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { router, useFocusEffect, useNavigation } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   Keyboard,
@@ -261,7 +261,11 @@ export function SelectField({
         disabled={disabled}
         android_ripple={{ color: colors.accent }}
         onPress={() => {
-          if (disabled || pickerIsOpen()) return
+          if (
+            disabled ||
+            (openKey.current !== null && pickerIsOpen(openKey.current))
+          )
+            return
           Keyboard.dismiss()
           openKey.current = openPicker(session)
           router.push('/picker')
@@ -303,11 +307,13 @@ export function PickerSheet() {
   const [key] = useState(() => open?.key)
   const session = open && open.key === key ? open.session : undefined
   const gone = session === undefined
-  useEffect(() => {
-    if (!gone) return
-    if (!closing.current && router.canGoBack()) router.back()
-    closing.current = true
-  }, [gone])
+  useFocusEffect(
+    useCallback(() => {
+      if (!gone || closing.current) return
+      closing.current = true
+      if (router.canGoBack()) router.back()
+    }, [gone]),
+  )
   useEffect(
     () => () => {
       addRequest.current += 1
@@ -326,8 +332,11 @@ export function PickerSheet() {
     () =>
       navigation.addListener('gestureCancel', () => {
         closing.current = false
+        if (key !== undefined && pickerIsOpen(key)) return
+        closing.current = true
+        if (router.canGoBack()) router.back()
       }),
-    [navigation],
+    [navigation, key],
   )
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -592,7 +601,7 @@ const styles = StyleSheet.create({
     default: {},
   }),
   selectedPressed: {
-    opacity: 0.6,
+    backgroundColor: colors.popover,
   },
   // Web's add row is muted text; terracotta on white is only 3.7:1.
   add: {
