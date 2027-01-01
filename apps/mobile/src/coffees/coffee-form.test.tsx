@@ -136,7 +136,10 @@ describe('Add and edit a Coffee', () => {
     const loadsBefore = load.mock.calls.length
 
     await fireEvent.press(screen.getByTestId(ADD_COFFEE_TEST_ID))
-    await screen.findByTestId(COFFEE_FORM_TEST_ID)
+    expect(
+      (await screen.findByTestId(COFFEE_FORM_TEST_ID)).props
+        .keyboardDismissMode,
+    ).toBe('interactive')
     await fireEvent.changeText(
       screen.getByTestId(fieldTestId(LABEL_NAME)),
       '  Kenya Nyeri  ',
@@ -561,8 +564,18 @@ describe('Add and edit a Coffee', () => {
       defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
     })
     const pourOverCatalog = ['pour-over-catalog', 'user-ada']
-    client.setQueryData(pourOverCatalog, { coffees: [] })
-    const onSaved = jest.fn()
+    let catalogReads = 0
+    await client.fetchQuery({
+      queryKey: pourOverCatalog,
+      queryFn: () => {
+        catalogReads += 1
+        return Promise.resolve({ coffees: [] })
+      },
+    })
+    let readsAtSave = 0
+    const onSaved = jest.fn(() => {
+      readsAtSave = catalogReads
+    })
     const api = fakeApi()
     try {
       await render(
@@ -584,8 +597,53 @@ describe('Add and edit a Coffee', () => {
       await fireEvent.press(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID))
       await waitFor(() => expect(onSaved).toHaveBeenCalled())
 
-      // Log Brew's Coffee picker must list the change, as Log Shot's does.
-      expect(client.getQueryState(pourOverCatalog)?.isInvalidated).toBe(true)
+      expect(readsAtSave).toBe(2)
+    } finally {
+      client.clear()
+    }
+  })
+
+  it('drops a Pour Over catalog read begun before the save', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    })
+    const pourOverCatalog = ['pour-over-catalog', 'user-ada']
+    let finishEarly: (value: { coffees: Array<string> }) => void = () => {}
+    void client.prefetchQuery({
+      queryKey: pourOverCatalog,
+      queryFn: () =>
+        new Promise<{ coffees: Array<string> }>((resolve) => {
+          finishEarly = resolve
+        }),
+    })
+    const onSaved = jest.fn()
+    try {
+      await render(
+        <QueryClientProvider client={client}>
+          <CoffeeForm
+            api={fakeApi()}
+            userId="user-ada"
+            coffee={GUJI}
+            onSaved={onSaved}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>,
+      )
+      await waitFor(() =>
+        expect(
+          screen.getByTestId(selectValueTestId(LABEL_ROASTER)).props.children,
+        ).toBe('Sey'),
+      )
+      await fireEvent.press(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID))
+      await waitFor(() => expect(onSaved).toHaveBeenCalled())
+      finishEarly({ coffees: [] })
+
+      const read = await client.fetchQuery({
+        queryKey: pourOverCatalog,
+        queryFn: () => Promise.resolve({ coffees: [GUJI.name] }),
+        staleTime: 30_000,
+      })
+      expect(read.coffees).toEqual([GUJI.name])
     } finally {
       client.clear()
     }

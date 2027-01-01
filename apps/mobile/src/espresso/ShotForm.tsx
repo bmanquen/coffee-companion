@@ -1,9 +1,12 @@
 import {
+  ADD_A_COFFEE,
+  applyCoffeePrefill,
+} from '@coffee-companion/brew-display'
+import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { applyCoffeePrefill } from '@coffee-companion/brew-display'
 import { normalizeDecimal } from '@coffee-companion/api/lib/espresso'
 import {
   AccessibilityInfo,
@@ -14,7 +17,15 @@ import {
 } from 'react-native'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
-import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import {
+  ErrorBanner,
+  Field,
+  SelectField,
+  formKeyboardAvoiding,
+  formScrollKeyboard,
+  useFieldChain,
+} from '../ui/fields'
+import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import { DialedInReference } from '../dialed-in/DialedInReference'
@@ -103,6 +114,13 @@ export function ShotForm({
 }) {
   const [draft, setDraft] = useState<ShotDraft>(emptyShotDraft)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const chain = useFieldChain([
+    'roastDate',
+    'dose',
+    'yield',
+    'time',
+    'grindSetting',
+  ])
   const [prefillError, setPrefillError] = useState(false)
   const prefillSeq = useRef(0)
   const prefillCoffeeId = useRef('')
@@ -264,9 +282,7 @@ export function ShotForm({
 
   return (
     <KeyboardAvoidingView
-      // Android IME overlays this ScrollView instead of resizing it, so
-      // padding applies on both platforms, as it does in the picker sheet.
-      behavior="padding"
+      behavior={formKeyboardAvoiding()}
       testID={SHOT_FORM_KEYBOARD_TEST_ID}
       style={styles.keyboard}
     >
@@ -274,6 +290,7 @@ export function ShotForm({
         accessibilityLabel={SHOT_FORM_A11Y_LABEL}
         testID={SHOT_FORM_TEST_ID}
         keyboardShouldPersistTaps="handled"
+        {...formScrollKeyboard()}
         contentContainerStyle={styles.form}
         style={styles.scroll}
       >
@@ -297,6 +314,7 @@ export function ShotForm({
             value={draft.coffeeId}
             options={catalog.coffees}
             placeholder={SELECT_COFFEE}
+            emptyAction={{ label: ADD_A_COFFEE, onPress: openAddCoffee }}
             error={fieldErrors.coffeeId}
             disabled={busy}
             onChange={(coffeeId) => {
@@ -353,6 +371,7 @@ export function ShotForm({
           />
           <Field
             label={LABEL_ROAST_DATE}
+            {...chain('roastDate')}
             value={draft.roastDate}
             error={fieldErrors.roastDate}
             disabled={busy}
@@ -360,6 +379,7 @@ export function ShotForm({
           />
           <Field
             label={LABEL_DOSE}
+            {...chain('dose')}
             value={draft.dose}
             keyboardType="decimal-pad"
             error={fieldErrors.dose}
@@ -368,6 +388,7 @@ export function ShotForm({
           />
           <Field
             label={LABEL_YIELD}
+            {...chain('yield')}
             value={draft.yield}
             keyboardType="decimal-pad"
             error={fieldErrors.yield}
@@ -376,6 +397,7 @@ export function ShotForm({
           />
           <Field
             label={LABEL_TIME}
+            {...chain('time')}
             value={draft.time}
             keyboardType="number-pad"
             error={fieldErrors.time}
@@ -384,6 +406,7 @@ export function ShotForm({
           />
           <Field
             label={LABEL_GRIND}
+            {...chain('grindSetting')}
             value={draft.grindSetting}
             error={fieldErrors.grindSetting}
             maxLength={NAME_MAX_LENGTH}

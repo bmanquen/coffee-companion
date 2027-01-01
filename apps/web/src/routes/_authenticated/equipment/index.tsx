@@ -19,7 +19,7 @@ import { DeleteWithBrewsDialog } from '@/components/delete-with-brews-dialog'
 import { EquipmentAddAction } from '@/components/equipment-add-action'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { PageCard } from '@/components/page-card'
 import { Input } from '@/components/ui/input'
 import { useTRPC } from '@/integrations/trpc/react'
 import { cn } from '@/lib/utils'
@@ -207,18 +207,32 @@ function GrindersSection() {
     onGlobalFilterChange: setGlobalFilter,
   })
 
+  const limitNote = atGearLimit(allowance.limits.grinders, grinders.length)
+    ? gearLimitSentence(allowance.plan, 'grinders')
+    : null
+
   return (
-    <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex justify-between items-center w-full">
-        <h2 className="text-lg font-semibold">Grinders</h2>
+    <PageCard>
+      <div
+        className={cn(
+          'flex justify-between items-center w-full',
+          limitNote
+            ? 'gap-3 @max-3xs:flex-wrap'
+            : 'flex-wrap gap-y-3 @max-3xs:gap-3',
+        )}
+      >
+        <h2
+          className={cn(
+            'text-lg font-semibold',
+            !limitNote && 'grow basis-[min-content]',
+          )}
+        >
+          Grinders
+        </h2>
         <EquipmentAddAction
           to="/equipment/grinders/new"
           label="Add Grinder"
-          limitNote={
-            atGearLimit(allowance.limits.grinders, grinders.length)
-              ? gearLimitSentence(allowance.plan, 'grinders')
-              : null
-          }
+          limitNote={limitNote}
         />
       </div>
       {grinders.length === 0 ? (
@@ -240,7 +254,7 @@ function GrindersSection() {
           <DataTable table={table} paginated />
         </>
       )}
-    </Card>
+    </PageCard>
   )
 }
 
@@ -267,18 +281,32 @@ function BrewingDevicesSection() {
     onGlobalFilterChange: setGlobalFilter,
   })
 
+  const limitNote = atGearLimit(allowance.limits.brewingDevices, devices.length)
+    ? gearLimitSentence(allowance.plan, 'brewingDevices')
+    : null
+
   return (
-    <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex justify-between items-center w-full">
-        <h2 className="text-lg font-semibold">Brewing Devices</h2>
+    <PageCard>
+      <div
+        className={cn(
+          'flex justify-between items-center w-full',
+          limitNote
+            ? 'gap-3 @max-3xs:flex-wrap'
+            : 'flex-wrap gap-y-3 @max-3xs:gap-3',
+        )}
+      >
+        <h2
+          className={cn(
+            'text-lg font-semibold',
+            !limitNote && 'grow basis-[min-content]',
+          )}
+        >
+          Brewing Devices
+        </h2>
         <EquipmentAddAction
           to="/equipment/brewing-devices/new"
           label="Add Brewing Device"
-          limitNote={
-            atGearLimit(allowance.limits.brewingDevices, devices.length)
-              ? gearLimitSentence(allowance.plan, 'brewingDevices')
-              : null
-          }
+          limitNote={limitNote}
         />
       </div>
       {devices.length === 0 ? (
@@ -300,7 +328,7 @@ function BrewingDevicesSection() {
           <DataTable table={table} paginated />
         </>
       )}
-    </Card>
+    </PageCard>
   )
 }
 
@@ -318,7 +346,7 @@ function EquipmentIndex() {
     <div className="flex flex-col items-center w-full max-w-4xl mx-auto gap-8">
       <H1 className="w-full">Equipment</H1>
       <div className="flex flex-col w-full">
-        <div className="flex gap-1 pl-3 -mb-px" role="tablist">
+        <div className="flex flex-wrap gap-1 pl-3 -mb-px" role="tablist">
           {equipmentTypes.map((type) => {
             const isActive = selectedType === type.value
             return (
@@ -329,9 +357,9 @@ function EquipmentIndex() {
                 aria-selected={isActive}
                 onClick={() => setSelectedType(type.value)}
                 className={cn(
-                  'relative rounded-t-lg border px-4 py-2 text-sm font-medium transition-colors',
+                  'relative rounded-t-lg border px-4 py-2 text-sm font-medium transition-colors @max-3xs:rounded-lg',
                   isActive
-                    ? 'z-10 border-border border-b-transparent bg-white text-foreground shadow-sm'
+                    ? 'z-10 border-border border-b-transparent bg-white text-foreground shadow-sm @max-3xs:border-b-border'
                     : 'border-transparent bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >

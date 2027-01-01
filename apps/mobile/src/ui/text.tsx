@@ -4,12 +4,24 @@ import type { TextProps } from 'react-native'
 
 const { colors, fontSize } = theme
 
+export const TITLE_MAX_FONT_SCALE = 1.6
+
 export function Text({
   variant = 'body',
   style,
   ...props
 }: TextProps & { variant?: keyof typeof variants }) {
-  return <NativeText style={[variants[variant], style]} {...props} />
+  return (
+    <NativeText
+      style={[variants[variant], style]}
+      maxFontSizeMultiplier={
+        variant === 'title' || variant === 'heading'
+          ? TITLE_MAX_FONT_SCALE
+          : undefined
+      }
+      {...props}
+    />
+  )
 }
 
 const variants = StyleSheet.create({

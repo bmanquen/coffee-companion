@@ -27,7 +27,7 @@ import {
 } from '@/components/data-table'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { PageCard } from '@/components/page-card'
 import { Input } from '@/components/ui/input'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
@@ -221,8 +221,8 @@ export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
 
   return (
     <RemoveShotContext.Provider value={removeShot}>
-      <Card className="flex flex-col gap-4 w-full bg-white p-6">
-        <div className="flex w-full items-center justify-between gap-3">
+      <PageCard>
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
           {picker}
           <Link to="/espresso/new">
             <Button>
@@ -276,6 +276,7 @@ export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
             ) : null}
             {shots.length === 0 && !filtering && !loadError ? (
               <BrewsEmptyState
+                method="espresso"
                 message="No espresso shots yet."
                 to="/espresso/new"
                 linkLabel="Log your first shot"
@@ -312,7 +313,7 @@ export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
             )}
           </>
         )}
-      </Card>
+      </PageCard>
     </RemoveShotContext.Provider>
   )
 }

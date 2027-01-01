@@ -4,17 +4,35 @@ import { clickUntil, pickBrewsMethod } from './helpers'
 // Empty-state page tests. Run in the `authed-empty` project (bypass cookie for
 // an unseeded user), so every authenticated page renders its empty state.
 
-test('brews page shows the espresso empty state', async ({ page }) => {
+test('brews page shows the espresso setup checklist', async ({ page }) => {
   await page.goto('/brews')
-  // Espresso is selected by default.
-  await expect(page.getByText(/No espresso shots yet/i)).toBeVisible()
+  const checklist = page.getByRole('region', {
+    name: 'Get ready for your first brew',
+  })
+  await expect(
+    checklist.getByRole('link', { name: 'Add an espresso machine' }),
+  ).toBeVisible()
+  await expect(page.getByText(/No espresso shots yet/i)).toHaveCount(0)
 })
 
-test('brews page shows the aeropress empty state', async ({ page }) => {
+test('brews page names the aeropress device in its checklist', async ({
+  page,
+}) => {
   await page.goto('/brews')
-  const emptyState = page.getByText(/No aeropress brews yet/i)
+  const device = page.getByRole('link', { name: 'Add an AeroPress' })
   await pickBrewsMethod(page, 'AeroPress')
-  await expect(emptyState).toBeVisible()
+  await expect(device).toBeVisible()
+})
+
+test('Log Shot on an empty account opens Add Coffee, then returns', async ({
+  page,
+}) => {
+  await page.goto('/dashboard')
+  await page.getByRole('link', { name: 'Log Shot' }).click()
+  await expect(page).toHaveURL(/\/coffees\/new\?from=setup/)
+  await expect(page.getByRole('heading', { name: 'Add Coffee' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/dashboard/)
 })
 
 test('coffees page shows the empty state', async ({ page }) => {

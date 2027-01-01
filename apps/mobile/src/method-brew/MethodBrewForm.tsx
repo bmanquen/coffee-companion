@@ -1,8 +1,11 @@
 import {
+  ADD_A_COFFEE,
+  applyCoffeePrefill,
+} from '@coffee-companion/brew-display'
+import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
 } from '@coffee-companion/api/lib/text-limits'
-import { applyCoffeePrefill } from '@coffee-companion/brew-display'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -37,7 +40,15 @@ import { DialedInReference } from '../dialed-in/DialedInReference'
 import { decimalFieldText } from '../espresso/draft'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
-import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import {
+  ErrorBanner,
+  Field,
+  SelectField,
+  formKeyboardAvoiding,
+  formScrollKeyboard,
+  useFieldChain,
+} from '../ui/fields'
+import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
@@ -246,18 +257,32 @@ export function MethodBrewForm({
   }
 
   const list = catalog.data
+  const chainKeys: Array<keyof MethodBrewDraft> = [
+    'roastDate',
+    'dose',
+    'water',
+    'timeMajor',
+    'timeMinor',
+    'waterTemp',
+    'grindSetting',
+  ]
+  const chain = useFieldChain(
+    chainKeys.filter((key) => key !== 'waterTemp' || kind.waterTemp),
+  )
   const fieldProps = (key: keyof MethodBrewDraft) => ({
     value: draft[key],
     disabled: busy,
     onChange: (value: string) => edit(key, value),
+    ...chain(key),
   })
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+    <KeyboardAvoidingView behavior={formKeyboardAvoiding()} style={styles.fill}>
       <ScrollView
         testID={kind.formTestId}
         accessibilityLabel={kind.logHeading}
         keyboardShouldPersistTaps="handled"
+        {...formScrollKeyboard()}
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
@@ -287,6 +312,7 @@ export function MethodBrewForm({
             value={draft.coffeeId}
             options={list?.coffees ?? []}
             placeholder={SELECT_COFFEE}
+            emptyAction={{ label: ADD_A_COFFEE, onPress: openAddCoffee }}
             error={errors.coffeeId}
             disabled={busy || !list}
             onChange={(id) => list && pickCoffee(id, list)}
@@ -365,7 +391,7 @@ export function MethodBrewForm({
           {kind.waterTemp ? (
             <Field
               label={LABEL_WATER_TEMP}
-              keyboardType="number-pad"
+              keyboardType="numeric"
               error={errors.waterTemp}
               {...fieldProps('waterTemp')}
             />

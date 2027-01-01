@@ -28,7 +28,7 @@ import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { Text } from '../ui/text'
-import { theme } from '../ui/theme'
+import { ACCESSIBILITY_FONT_SCALE, theme } from '../ui/theme'
 import {
   BREW_DETAIL_BACK_TEST_ID,
   BREW_DETAIL_QUERY_KEY,
@@ -56,8 +56,6 @@ import type { MobileBrewMethod } from '../method-brew/copy'
 import type { BrewDetail as Brew, BrewDetailApi, BrewGear } from './types'
 
 type Row = { label: string; value: string | null; brand?: string }
-
-const ACCESSIBILITY_FONT_SCALE = 1.5
 
 const MEDIUM_DATE: Intl.DateTimeFormatOptions = {
   month: 'short',

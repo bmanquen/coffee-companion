@@ -1,15 +1,22 @@
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { firstMissingStep } from '@coffee-companion/brew-display'
 import { BrewFilterBar } from '../../../src/brew-filters/BrewFilters'
 import { BREW_SEARCH_DEBOUNCE_MS } from '../../../src/brew-filters/copy'
 import { NO_BREW_FILTERS, isFiltering } from '../../../src/brew-filters/types'
 import { TAB_ESPRESSO } from '../../../src/coffees/copy'
 import { TRYING_AGAIN, TRY_AGAIN } from '../../../src/espresso/copy'
 import { ShotList } from '../../../src/espresso/ShotList'
+import {
+  BrewSetupChecklist,
+  openSetupStep,
+  useBrewSetup,
+} from '../../../src/home/brew-setup'
 import { useSignedIn } from '../../../src/home/signed-in'
 import {
   BREW_METHODS,
+  ERROR_LOAD_BREW_FORM,
   LABEL_BREW_METHOD,
   METHOD_BREW_KINDS,
 } from '../../../src/method-brew/copy'
@@ -45,7 +52,31 @@ export default function BrewsTab() {
     loadMoreError,
     filters: shotFilters,
     setFilters: setShotFilters,
+    equipment,
   } = espresso
+  const {
+    steps: setupSteps,
+    ready: setupReady,
+    pending: setupPending,
+    failed: setupFailed,
+    retrying: setupRetrying,
+    retry: retrySetup,
+  } = useBrewSetup(method, {
+    userId,
+    brewApi,
+    espressoCatalog: catalog,
+    espressoEquipment: equipment,
+  })
+  const setup = setupSteps ? (
+    <BrewSetupChecklist steps={setupSteps} method={method} />
+  ) : setupReady ? undefined : (
+    <View />
+  )
+  const logOr = (log: () => void) => () => {
+    const missing = setupSteps && firstMissingStep(setupSteps)
+    if (missing) openSetupStep(missing, method)
+    else log()
+  }
   const filters = brewKind ? brewFilters : shotFilters
   const setFilters = brewKind ? setBrewFilters : setShotFilters
   const clearFilters = () => {
@@ -84,7 +115,27 @@ export default function BrewsTab() {
             variant="outline"
             accessibilityState={{ disabled: retrying, busy: retrying }}
             disabled={retrying}
-            onPress={reload}
+            onPress={() => {
+              reload()
+              if (setupFailed) retrySetup()
+            }}
+          />
+        </View>
+      ) : null}
+      {setupFailed && (brewKind || !loadError) ? (
+        <View style={styles.loadError}>
+          <Text accessibilityRole="alert" variant="error">
+            {ERROR_LOAD_BREW_FORM}
+          </Text>
+          <Button
+            title={setupRetrying ? TRYING_AGAIN : TRY_AGAIN}
+            variant="outline"
+            accessibilityState={{
+              disabled: setupRetrying,
+              busy: setupRetrying,
+            }}
+            disabled={setupRetrying}
+            onPress={retrySetup}
           />
         </View>
       ) : null}
@@ -120,16 +171,18 @@ export default function BrewsTab() {
           api={brewApi[brewKind.id]}
           dialedIn={apis.dialedIn}
           userId={userId}
-          onLog={() => router.push(`/log-brew/${brewKind.id}`)}
+          onLog={logOr(() => router.push(`/log-brew/${brewKind.id}`))}
           onOpen={(id) => router.push(`/brews/${brewKind.id}/${id}`)}
           filters={brewFilters}
           onClearFilters={clearFilters}
+          setup={setup}
+          canLog={!setupPending}
         />
       ) : (
         <ShotList
           shots={shots}
           // The form needs the equipment catalog, not only the history.
-          canLog={!loading && catalog != null}
+          canLog={!loading && catalog != null && !setupPending}
           hasMore={hasMore}
           refreshing={refreshing}
           loading={loading}
@@ -142,11 +195,12 @@ export default function BrewsTab() {
           onClearFilters={clearFilters}
           onEndReached={loadMore}
           onOpenShot={(id) => router.push(`/brews/espresso/${id}`)}
-          onLogShot={() => {
+          setup={setup}
+          onLogShot={logOr(() => {
             if (!catalog) return
             clearSaveError()
             router.push('/log-shot')
-          }}
+          })}
         />
       )}
     </View>

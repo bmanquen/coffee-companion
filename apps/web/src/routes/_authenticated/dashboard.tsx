@@ -2,7 +2,7 @@ import { useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { PageCard } from '@/components/page-card'
 import { H1 } from '@/components/typography/h1'
 import { EspressoBrewFeed } from '@/components/dashboard/espresso-brew-feed'
 import { PouroverBrewFeed } from '@/components/dashboard/pourover-brew-feed'
@@ -37,10 +37,20 @@ export const Route = createFileRoute('/_authenticated/dashboard')({
   },
   // Warm every tab so selecting one renders server-side instead of flashing a spinner.
   loader: async ({ context }) => {
+    const staleTime = ESPRESSO_COFFEES_STALE_TIME_MS
     void context.queryClient
       .prefetchQuery({
         ...context.trpc.coffee.getAll.queryOptions(),
-        staleTime: ESPRESSO_COFFEES_STALE_TIME_MS,
+        staleTime,
+      })
+      .catch(() => {})
+    void context.queryClient
+      .prefetchQuery({ ...context.trpc.grinder.list.queryOptions(), staleTime })
+      .catch(() => {})
+    void context.queryClient
+      .prefetchQuery({
+        ...context.trpc.brewingDevice.list.queryOptions(),
+        staleTime,
       })
       .catch(() => {})
     // Like the Brews loader: a warm cache keeps its pages rather than
@@ -159,8 +169,8 @@ export function Dashboard({
   return (
     <div className="flex flex-col w-full max-w-4xl mx-auto gap-8">
       <H1>Dashboard</H1>
-      <Card className="flex flex-col gap-4 w-full bg-white p-6">
-        <div className="flex w-full items-center justify-between gap-3">
+      <PageCard>
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
           <MethodPicker
             selectedMethod={selectedMethod}
             onSelectMethod={onSelectMethod}
@@ -183,7 +193,7 @@ export function Dashboard({
         {selectedMethod === 'frenchpress' && <FrenchpressBrewFeed />}
         {selectedMethod === 'aeropress' && <AeropressBrewFeed />}
         {selectedMethod === 'coldbrew' && <ColdBrewBrewFeed />}
-      </Card>
+      </PageCard>
     </div>
   )
 }

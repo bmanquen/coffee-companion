@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { makeRecentCoffee, makeRecentShot } from '@/test/factories'
+import { seedBrewSetup } from '@/test/brew-setup'
+import { createTestProviders } from '@/test/providers'
 import { BrewFeed } from './brew-feed'
 import type * as ReactRouter from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -81,16 +83,20 @@ function renderFeed(
     isDialedIn: true,
     coffee: makeRecentCoffee({ id: 'c2', name: 'Kenya AA' }),
   })
+  const { queryClient, trpc, Wrapper } = createTestProviders()
+  seedBrewSetup(queryClient, trpc)
   return render(
     <BrewFeed
       brews={[guji, kenya]}
       columns={columns}
       renderDetails={() => null}
+      method="espresso"
       newTo="/espresso/new"
       emptyMessage="No espresso shots yet."
       emptyLinkLabel="Log your first shot"
       {...props}
     />,
+    { wrapper: Wrapper },
   )
 }
 
@@ -235,6 +241,7 @@ describe('BrewFeed', () => {
         brews={brews}
         columns={columns}
         renderDetails={() => null}
+        method="espresso"
         newTo="/espresso/new"
         emptyMessage="No espresso shots yet."
         emptyLinkLabel="Log your first shot"
@@ -291,6 +298,7 @@ describe('BrewFeed', () => {
         renderDetails={(row) =>
           row.getIsExpanded() ? <p>Open: {row.original.coffee.name}</p> : null
         }
+        method="espresso"
         newTo="/espresso/new"
         emptyMessage="No espresso shots yet."
         emptyLinkLabel="Log your first shot"

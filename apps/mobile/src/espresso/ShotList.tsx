@@ -22,6 +22,7 @@ import {
   TRY_AGAIN,
 } from './copy'
 import { shotSummary } from './draft'
+import type { ReactElement } from 'react'
 import type { DialedInApi } from '../dialed-in/types'
 import type { ShotRow } from './types'
 
@@ -43,6 +44,7 @@ export function ShotList({
   userId,
   filtering,
   onClearFilters,
+  setup,
 }: {
   shots: Array<ShotRow> | null
   canLog: boolean
@@ -59,6 +61,7 @@ export function ShotList({
   userId: string
   filtering: boolean
   onClearFilters: () => void
+  setup?: ReactElement
 }) {
   const rows = shots ?? NO_SHOT_ROWS
   // A failed next page stays failed until Retry; scroll must not retry it.
@@ -102,7 +105,7 @@ export function ShotList({
         ) : failed && rows.length === 0 ? undefined : filtering ? (
           <NoMatchingBrews onClear={onClearFilters} />
         ) : (
-          <Text variant="muted">{EMPTY_SHOTS}</Text>
+          (setup ?? <Text variant="muted">{EMPTY_SHOTS}</Text>)
         )
       }
       ListFooterComponent={

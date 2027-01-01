@@ -1,6 +1,12 @@
+import { BREW_SETUP_HEADING } from '@coffee-companion/brew-display'
 import { expect, test } from '@playwright/test'
-import { waitForHydration } from './helpers'
-import type { Locator } from '@playwright/test'
+import {
+  brewsMethodSelect,
+  clickUntil,
+  clippedInside,
+  waitForHydration,
+} from './helpers'
+import type { Locator, Page } from '@playwright/test'
 
 // The expandable-card system at runtime (behaviours jsdom can't verify: CSS
 // breakpoints, tap-to-expand, accordion single-open). Runs under authed-data.
@@ -350,6 +356,514 @@ test.describe('dashboard brew cards', () => {
   })
 })
 
+test.describe('phone layout at large text', () => {
+  const pages: Array<{
+    name: string
+    path: string
+    action: RegExp
+    open?: (page: Page) => Promise<void>
+    empty?: boolean
+  }> = [
+    {
+      name: 'dashboard with the method picker open',
+      path: '/dashboard?method=aeropress',
+      action: /Log Brew/,
+      open: (page: Page) =>
+        clickUntil(
+          page.getByRole('button', { name: /Brewing method/ }),
+          page.getByRole('option', { name: /Espresso/ }),
+        ),
+    },
+    {
+      name: 'brews with the method picker open',
+      path: '/brews',
+      action: /Log Shot/,
+      open: (page: Page) =>
+        clickUntil(
+          brewsMethodSelect(page),
+          page.getByRole('option', { name: 'Espresso', exact: true }),
+        ),
+    },
+    {
+      name: 'aeropress brews',
+      path: '/brews?method=aeropress',
+      action: /Log Brew/,
+    },
+    ...['pourover', 'frenchpress', 'coldbrew'].map((method) => ({
+      name: `empty ${method} brews`,
+      path: `/brews?method=${method}`,
+      action: /Log Brew/,
+      empty: true,
+    })),
+    { name: 'coffees', path: '/coffees', action: /Add Coffee/ },
+    { name: 'grinders', path: '/equipment', action: /Add Grinder/ },
+    {
+      name: 'brewing devices',
+      path: '/equipment',
+      action: /Add Brewing Device/,
+      open: (page: Page) =>
+        clickUntil(
+          page.getByRole('tab', { name: 'Brewing Devices' }),
+          page.getByRole('button', { name: /Add Brewing Device/ }),
+        ),
+    },
+  ]
+  for (const { width, textSize } of [
+    { width: 390, textSize: '200%' },
+    { width: 320, textSize: '200%' },
+    { width: 560, textSize: '200%' },
+    { width: 350, textSize: '125%' },
+  ]) {
+    for (const { name, path, action, open, empty } of pages) {
+      test(`${name} at ${width}px and ${textSize} text`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 })
+        await page.goto(path)
+        await expect(
+          empty
+            ? page.getByRole('region', { name: BREW_SETUP_HEADING })
+            : page.locator(mobileCards).first(),
+        ).toBeVisible()
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = size
+        }, textSize)
+        for (const panel of await page
+          .locator('main [data-slot="card"]')
+          .filter({ visible: true })
+          .all()) {
+          expect(await clippedInside(panel)).toEqual([])
+        }
+        await open?.(page)
+        if (path === '/equipment') {
+          for (const tab of ['Grinders', 'Brewing Devices']) {
+            await expect(page.getByRole('tab', { name: tab })).toBeVisible()
+          }
+          const selectedTab = await page
+            .locator('[role="tab"][aria-selected="true"]')
+            .evaluate((tab) => {
+              const panel = document.querySelector('main [data-slot="card"]')
+              const style = getComputedStyle(tab)
+              return {
+                frameless: panel
+                  ? getComputedStyle(panel).borderLeftWidth === '0px'
+                  : false,
+                width: parseFloat(style.borderBottomWidth),
+                color: style.borderBottomColor,
+              }
+            })
+          if (selectedTab.frameless) {
+            expect(selectedTab.width).toBeGreaterThan(0)
+            expect(selectedTab.color).not.toMatch(/transparent|, 0\)$/)
+          }
+        }
+
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        )
+        expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(0)
+
+        const clippedOptions = await page
+          .getByRole('option')
+          .evaluateAll((options) =>
+            options
+              .filter((option) => option.scrollWidth > option.clientWidth)
+              .map((option) => option.textContent),
+          )
+        expect(clippedOptions, 'menu options cut off').toEqual([])
+        expect(await clippedInside(page.locator('main'))).toEqual([])
+        if ((await page.getByRole('option').count()) === 0) {
+          for (const panel of await page
+            .locator('main [data-slot="card"]')
+            .filter({ visible: true })
+            .all()) {
+            expect(await clippedInside(panel)).toEqual([])
+          }
+        }
+        for (const control of await page
+          .locator('main')
+          .locator('button, a, [role="tablist"]')
+          .filter({ visible: true })
+          .all()) {
+          expect(await clippedInside(control)).toEqual([])
+        }
+        for (const option of await page.getByRole('option').all()) {
+          expect(await clippedInside(option)).toEqual([])
+        }
+
+        const button = page.getByRole('button', { name: action }).first()
+        const box = await button.boundingBox()
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)
+        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
+          width,
+        )
+        const clippedLabel = await button.evaluate((el) =>
+          Math.max(
+            el.scrollWidth - el.clientWidth,
+            el.scrollHeight - el.clientHeight,
+          ),
+        )
+        expect(clippedLabel, 'button label cut off').toBeLessThanOrEqual(1)
+
+        if (empty) return
+        const title = await page
+          .locator(mobileCards)
+          .first()
+          .locator('.font-medium')
+          .first()
+          .evaluate((el) => {
+            const brokenWords = []
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+                const range = document.createRange()
+                range.setStart(node, word.index)
+                range.setEnd(node, word.index + word[0].length)
+                if (range.getClientRects().length > 1) brokenWords.push(word[0])
+              }
+            }
+            return {
+              text: el.textContent,
+              brokenWords,
+              ems:
+                el.getBoundingClientRect().width /
+                parseFloat(getComputedStyle(el).fontSize),
+            }
+          })
+        expect(title.text).toMatch(/\S\s+\S/)
+        expect(title.brokenWords).toEqual([])
+        expect(title.ems, 'card name squeezed').toBeGreaterThanOrEqual(5)
+      })
+    }
+  }
+
+  for (const width of [320, 390, 1440]) {
+    for (const { path, trigger, action } of [
+      {
+        path: '/dashboard?method=aeropress',
+        trigger: (page: Page) =>
+          page.getByRole('button', { name: /Brewing method/ }),
+        action: /Log Brew/,
+      },
+      { path: '/brews', trigger: brewsMethodSelect, action: /Log Shot/ },
+      ...['aeropress', 'pourover', 'frenchpress', 'coldbrew'].map((method) => ({
+        path: `/brews?method=${method}`,
+        trigger: brewsMethodSelect,
+        action: /Log Brew/,
+      })),
+    ]) {
+      test(`${path} keeps its log button beside the method picker at ${width}px and normal text`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 844 })
+        await page.goto(path)
+        const picker = trigger(page)
+        await expect(picker).toBeVisible()
+        const button = page
+          .getByRole('button', { name: action })
+          .filter({ visible: true })
+          .first()
+        await expect(async () => {
+          const pickerBox = await picker.boundingBox()
+          const actionBox = await button.boundingBox()
+          expect(actionBox).not.toBeNull()
+          expect(actionBox?.x ?? 0).toBeGreaterThanOrEqual(
+            (pickerBox?.x ?? Infinity) + (pickerBox?.width ?? 0),
+          )
+          expect(actionBox?.y ?? Infinity).toBeLessThan(
+            (pickerBox?.y ?? 0) + (pickerBox?.height ?? 0),
+          )
+          expect(pickerBox?.y ?? Infinity).toBeLessThan(
+            (actionBox?.y ?? 0) + (actionBox?.height ?? 0),
+          )
+          expect(
+            Math.abs(
+              (pickerBox?.height ?? 0) - (actionBox?.height ?? Infinity),
+            ),
+          ).toBeLessThanOrEqual(0.5)
+          if (width === 1440) {
+            expect(pickerBox?.width ?? 0).toBeGreaterThanOrEqual(287)
+            expect(pickerBox?.width ?? Infinity).toBeLessThanOrEqual(289)
+          } else {
+            const gap =
+              (actionBox?.x ?? Infinity) -
+              (pickerBox?.x ?? 0) -
+              (pickerBox?.width ?? 0)
+            expect(gap).toBeGreaterThanOrEqual(11)
+            expect(gap).toBeLessThanOrEqual(13)
+          }
+        }).toPass({ timeout: 10_000 })
+      })
+    }
+  }
+
+  const dashboardPicker = (page: Page) =>
+    page.getByRole('button', { name: /Brewing method/ })
+  for (const { path, trigger, width } of [
+    {
+      path: '/dashboard?method=aeropress',
+      trigger: dashboardPicker,
+      width: 320,
+    },
+    {
+      path: '/brews?method=frenchpress',
+      trigger: brewsMethodSelect,
+      width: 320,
+    },
+    {
+      path: '/dashboard?method=frenchpress',
+      trigger: dashboardPicker,
+      width: 560,
+    },
+    {
+      path: '/brews?method=frenchpress',
+      trigger: brewsMethodSelect,
+      width: 560,
+    },
+  ]) {
+    test(`${path} grows its method picker around a wrapped method name at ${width}px and 200% text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(path)
+      const picker = trigger(page)
+      await expect(picker).toBeVisible()
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%'
+      })
+      const lines = await picker.evaluate((el) => {
+        const label = el.querySelector('span')
+        if (!label) return 0
+        label.textContent = 'French Press Cold Brew Pour Over'
+        return (
+          label.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(label).lineHeight)
+        )
+      })
+      expect(lines).toBeGreaterThan(1.5)
+      expect(await clippedInside(picker)).toEqual([])
+      expect(await clippedInside(page.locator('main'))).toEqual([])
+    })
+  }
+
+  for (const { width, gear, add: addName } of [320, 390].flatMap((size) => [
+    { width: size, gear: 'Brewing Devices', add: /Add Brewing Device/ },
+    { width: size, gear: 'Grinders', add: /Add Grinder/ },
+  ])) {
+    test(`${gear} header keeps Add beside its heading at ${width}px and normal text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/equipment')
+      const heading = page.getByRole('heading', { name: gear })
+      await clickUntil(page.getByRole('tab', { name: gear }), heading)
+      const add = page.getByRole('button', { name: addName })
+
+      const grindersTab = await page
+        .getByRole('tab', { name: 'Grinders' })
+        .boundingBox()
+      const devicesTab = await page
+        .getByRole('tab', { name: 'Brewing Devices' })
+        .boundingBox()
+      expect(grindersTab).not.toBeNull()
+      expect(devicesTab).not.toBeNull()
+      if (!grindersTab || !devicesTab) return
+      expect(devicesTab.x).toBeGreaterThanOrEqual(
+        grindersTab.x + grindersTab.width - 1,
+      )
+      expect(devicesTab.y).toBeLessThan(grindersTab.y + grindersTab.height)
+      expect(grindersTab.y).toBeLessThan(devicesTab.y + devicesTab.height)
+
+      const headingBox = await heading.boundingBox()
+      const addBox = await add.boundingBox()
+      expect(addBox?.x ?? 0).toBeGreaterThanOrEqual(
+        (headingBox?.x ?? Infinity) + (headingBox?.width ?? 0) - 1,
+      )
+      expect(addBox?.y ?? Infinity).toBeLessThan(
+        (headingBox?.y ?? 0) + (headingBox?.height ?? 0),
+      )
+      expect(headingBox?.y ?? Infinity).toBeLessThan(
+        (addBox?.y ?? 0) + (addBox?.height ?? 0),
+      )
+    })
+  }
+
+  for (const { width, textSize } of [
+    { width: 350, textSize: '125%' },
+    { width: 320, textSize: '112.5%' },
+    { width: 360, textSize: '125%' },
+  ]) {
+    test(`a dialed-in card keeps a CJK name readable at ${width}px and ${textSize} text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/brews?method=aeropress')
+      const dialedIn = page.getByRole('button', {
+        name: 'Dialed in Ethiopia Guji — clear',
+      })
+      const cards = page.locator(mobileCards).filter({ has: dialedIn })
+      await expect(cards.first()).toBeVisible()
+      const titles = cards
+        .locator('.font-medium')
+        .filter({ hasText: /^Ethiopia Guji$/ })
+      await expect(titles.first()).toBeVisible()
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+
+      const widths = await titles.evaluateAll((elements) =>
+        elements.map((el) => {
+          el.textContent = '埃塞俄比亚耶加雪菲'
+          return (
+            el.getBoundingClientRect().width /
+            parseFloat(getComputedStyle(el).fontSize)
+          )
+        }),
+      )
+      expect(widths.length).toBeGreaterThan(0)
+      for (const ems of widths) expect(ems).toBeGreaterThanOrEqual(4)
+    })
+  }
+
+  for (const { width, textSize } of [
+    { width: 320, textSize: '100%' },
+    { width: 390, textSize: '100%' },
+    { width: 320, textSize: '112.5%' },
+    { width: 360, textSize: '125%' },
+    { width: 390, textSize: '137.5%' },
+    { width: 360, textSize: '112.5%' },
+    { width: 430, textSize: '150%' },
+    { width: 320, textSize: '200%' },
+  ]) {
+    test(`a dialed-in card's name never breaks mid-word at ${width}px and ${textSize} text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/brews?method=aeropress')
+      const dialedIn = page.getByRole('button', {
+        name: 'Dialed in Ethiopia Guji — clear',
+      })
+      const cards = page.locator(mobileCards).filter({ has: dialedIn })
+      await expect(cards.first()).toBeVisible()
+      const titles = cards
+        .locator('.font-medium')
+        .filter({ hasText: /^Ethiopia Guji$/ })
+      await expect(titles.first()).toBeVisible()
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+
+      if (textSize === '100%') {
+        const besideTitle = await cards.evaluateAll((elements) =>
+          elements.map((card) => {
+            const title = card.querySelector('.font-medium')?.getBoundingClientRect()
+            const toggle = card
+              .querySelector('button[aria-label^="Dialed in"]')
+              ?.getBoundingClientRect()
+            const details = card
+              .querySelector('button[aria-label="Details"]')
+              ?.getBoundingClientRect()
+            return Boolean(
+              title &&
+                toggle &&
+                details &&
+                toggle.left >= title.right - 1 &&
+                toggle.top < title.bottom &&
+                title.top < toggle.bottom &&
+                details.left >= toggle.right - 1 &&
+                details.top < toggle.bottom &&
+                toggle.top < details.bottom,
+            )
+          }),
+        )
+        expect(besideTitle.length).toBeGreaterThan(0)
+        for (const beside of besideTitle) expect(beside).toBe(true)
+      }
+
+      const layouts = await titles.evaluateAll((elements) =>
+        elements.map((el) => {
+          el.append(' Yirgacheffe')
+          const brokenWords = []
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? ''
+            for (const word of text.matchAll(/\S+/g)) {
+              const range = document.createRange()
+              range.setStart(node, word.index)
+              range.setEnd(node, word.index + word[0].length)
+              if (range.getClientRects().length > 1) brokenWords.push(word[0])
+            }
+          }
+          return {
+            brokenWords,
+            clipped: Math.max(
+              el.scrollWidth - el.clientWidth,
+              el.scrollHeight - el.clientHeight,
+            ),
+            lines:
+              el.getBoundingClientRect().height /
+              parseFloat(getComputedStyle(el).lineHeight),
+          }
+        }),
+      )
+      expect(layouts.length).toBeGreaterThan(0)
+      for (const { brokenWords, clipped, lines } of layouts) {
+        expect(brokenWords).toEqual([])
+        expect(clipped).toBeLessThanOrEqual(1)
+        expect(lines).toBeLessThan(3.5)
+      }
+
+      const placements = await cards.evaluateAll((elements) =>
+        elements.map((card) => {
+          const box = card.getBoundingClientRect()
+          return ['button[aria-label^="Dialed in"]', 'button[aria-label="Details"]'].map(
+            (selector) => {
+              const control = card.querySelector(selector)
+              const edge = control?.getBoundingClientRect()
+              return Boolean(
+                edge &&
+                  edge.width > 0 &&
+                  edge.left >= box.left &&
+                  edge.right <= box.right,
+              )
+            },
+          )
+        }),
+      )
+      expect(placements.length).toBeGreaterThan(0)
+      for (const inside of placements) expect(inside).toEqual([true, true])
+      for (const card of await cards.all()) {
+        expect(await clippedInside(card)).toEqual([])
+        const label = card
+          .locator('button[aria-label^="Dialed in"]')
+          .getByText('Dialed-in', { exact: true })
+        await expect(label).toBeVisible()
+        const inside = await label.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          const toggle = el.closest('button')?.getBoundingClientRect()
+          return Boolean(
+            toggle &&
+              box.width > 1 &&
+              box.height > 1 &&
+              box.left >= toggle.left - 1 &&
+              box.right <= toggle.right + 1 &&
+              box.top >= toggle.top - 1 &&
+              box.bottom <= toggle.bottom + 1,
+          )
+        })
+        expect(inside, 'Dialed-in label hidden or outside its toggle').toBe(
+          true,
+        )
+        const chevron = card.locator('button[aria-label="Details"] svg')
+        await expect(chevron).toBeVisible()
+        const chevronBox = await chevron.boundingBox()
+        expect(chevronBox?.width ?? 0).toBeGreaterThan(1)
+        expect(chevronBox?.height ?? 0).toBeGreaterThan(1)
+      }
+    })
+  }
+})
+
 test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await page.setViewportSize(mobile)
   await page.goto('/coffees')
@@ -364,4 +878,260 @@ test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await waitForHydration(cards.first())
   await cards.first().click()
   await expect.poll(() => regionHeight(cards.first())).toBeGreaterThan(20)
+})
+
+for (const { textSize, framed } of [
+  { textSize: '100%', framed: true },
+  { textSize: '200%', framed: false },
+]) {
+  test(`coffees page on a 320px phone at ${textSize} text ${framed ? 'keeps' : 'drops'} the panel frame`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.goto('/coffees')
+    const cards = page.locator(mobileCards)
+    await expect(cards.first()).toBeVisible()
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size
+    }, textSize)
+    const panel = page
+      .locator('[data-slot="card"]')
+      .filter({ has: cards.first() })
+    await expect(panel).toHaveCount(1)
+    const frame = await panel.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return ['Top', 'Right', 'Bottom', 'Left'].map((side) => [
+        parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)),
+        parseFloat(style.getPropertyValue(`padding-${side.toLowerCase()}`)),
+      ])
+    })
+    expect(frame).toEqual(
+      Array.from({ length: 4 }, () => (framed ? [1, 24] : [0, 0])),
+    )
+    const surface = await panel.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { background: style.backgroundColor, shadow: style.boxShadow }
+    })
+    if (framed) {
+      expect(surface.background).toBe('rgb(255, 255, 255)')
+      expect(surface.shadow).toMatch(/rgba\(0, 0, 0, 0\.\d+\)/)
+    } else {
+      expect(surface.background).toMatch(/transparent|rgba\(.*, 0\)$/)
+      expect(surface.shadow).not.toMatch(/rgba\(0, 0, 0, 0\.\d+\)/)
+    }
+  })
+}
+
+for (const width of [320, 390]) {
+  test(`coffees page at ${width}px and normal text keeps Add Coffee beside the heading`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/coffees')
+    const heading = page.getByRole('heading', { name: 'Coffees', level: 1 })
+    const button = page.getByRole('button', { name: /Add Coffee/ })
+    await expect(button).toBeVisible()
+    const headingBox = await heading.boundingBox()
+    const buttonBox = await button.boundingBox()
+    expect(headingBox).not.toBeNull()
+    expect(buttonBox).not.toBeNull()
+    if (!headingBox || !buttonBox) return
+    expect(buttonBox.x).toBeGreaterThanOrEqual(
+      headingBox.x + headingBox.width - 1,
+    )
+    expect(buttonBox.y).toBeLessThan(headingBox.y + headingBox.height)
+    expect(headingBox.y).toBeLessThan(buttonBox.y + buttonBox.height)
+  })
+}
+
+for (const { width, textSize } of [
+  { width: 320, textSize: '200%' },
+  { width: 350, textSize: '125%' },
+]) {
+  test(`a card name with one word wider than the card wraps inside it at ${width}px and ${textSize} text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/brews?method=aeropress')
+    const card = page.locator(mobileCards).first()
+    await expect(card).toBeVisible()
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size
+    }, textSize)
+    const layout = await card.evaluate((el) => {
+      const title = el.querySelector('.font-medium')
+      if (!title) return null
+      title.textContent = 'Wolfeschlegelsteinhausenbergerdorff'
+      const titleBox = title.getBoundingClientRect()
+      const cardBox = el.getBoundingClientRect()
+      return {
+        page:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+        card: el.scrollWidth - el.clientWidth,
+        title: Math.max(
+          title.scrollWidth - title.clientWidth,
+          title.scrollHeight - title.clientHeight,
+        ),
+        right: titleBox.right - cardBox.right,
+        lines: titleBox.height / parseFloat(getComputedStyle(title).lineHeight),
+      }
+    })
+    expect(layout).not.toBeNull()
+    if (!layout) return
+    expect(layout.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+    expect(layout.card, 'card scrolls sideways').toBeLessThanOrEqual(0)
+    expect(layout.title, 'title clipped').toBeLessThanOrEqual(1)
+    expect(layout.right, 'title past the card edge').toBeLessThanOrEqual(0)
+    expect(layout.lines).toBeGreaterThan(1.5)
+  })
+}
+
+for (const { width, textSize } of [
+  { width: 320, textSize: '200%' },
+  { width: 350, textSize: '125%' },
+]) {
+  test(`the coffee filter keeps long coffee names inside it at ${width}px and ${textSize} text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const trigger = page.getByRole('button', { name: 'All coffees' })
+    const option = page.getByRole('option', {
+      name: 'Guatemala Huehuetenango',
+    })
+    const openFilter = async () => {
+      await page.goto('/brews?method=espresso')
+      await expect(trigger).toBeVisible()
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+      await clickUntil(trigger, option)
+    }
+    const measure = (el: Element, word: string | null) => {
+      const label = el.querySelector('span')
+      const text = label
+        ? [...label.childNodes].find((node) => node.nodeType === 3)
+        : undefined
+      if (word && text) text.textContent = word
+      const overflow = (box: Element | null) =>
+        box
+          ? Math.max(
+              box.scrollWidth - box.clientWidth,
+              box.scrollHeight - box.clientHeight,
+            )
+          : Infinity
+      const brokenWords = []
+      if (text) {
+        for (const match of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, match.index)
+          range.setEnd(text, match.index + match[0].length)
+          if (range.getClientRects().length > 1) brokenWords.push(match[0])
+        }
+      }
+      const labelBox = label?.getBoundingClientRect()
+      return {
+        text: el.textContent,
+        clipped: Math.max(overflow(el), overflow(label)),
+        right: (labelBox?.right ?? Infinity) - el.getBoundingClientRect().right,
+        lines: label
+          ? label.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(label).lineHeight)
+          : 0,
+        brokenWords,
+        page:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      }
+    }
+    const longWord = 'Wolfeschlegelsteinhausenbergerdorff'
+
+    await openFilter()
+    expect(await clippedInside(option)).toEqual([])
+    const optionName = await option.evaluate(measure, null)
+    expect(optionName.brokenWords).toEqual([])
+    expect(optionName.clipped, 'option name cut off').toBeLessThanOrEqual(1)
+    expect(optionName.right).toBeLessThanOrEqual(0)
+    expect(optionName.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+
+    const longOption = await option.evaluate(measure, longWord)
+    expect(longOption.text).toBe(longWord)
+    expect(longOption.clipped, 'option label cut off').toBeLessThanOrEqual(1)
+    expect(longOption.right).toBeLessThanOrEqual(0)
+    expect(longOption.lines).toBeGreaterThan(1.5)
+    expect(longOption.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+
+    await openFilter()
+    await option.click()
+    const selected = page.getByRole('button', {
+      name: 'Guatemala Huehuetenango',
+      exact: true,
+    })
+    await expect(selected).toBeVisible()
+    const name = await selected.evaluate(measure, null)
+    expect(name.brokenWords).toEqual([])
+    expect(name.clipped, 'name cut off').toBeLessThanOrEqual(1)
+    expect(name.right).toBeLessThanOrEqual(0)
+    expect(name.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+    expect(await clippedInside(selected)).toEqual([])
+
+    const longName = await selected.evaluate(measure, longWord)
+    expect(longName.text).toBe(longWord)
+    expect(longName.clipped, 'long name cut off').toBeLessThanOrEqual(1)
+    expect(longName.right).toBeLessThanOrEqual(0)
+    expect(longName.lines).toBeGreaterThan(1.5)
+    expect(longName.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+  })
+}
+
+test('at normal text on a 1440px screen, the coffee filter matches the search box and centers a wrapped name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/brews?method=espresso')
+  const trigger = page.getByRole('button', { name: 'All coffees' })
+  const search = page.getByPlaceholder('Filter shots...')
+  await expect(trigger).toBeVisible()
+  await expect(search).toBeVisible()
+  await expect(async () => {
+    const triggerBox = await trigger.boundingBox()
+    const searchBox = await search.boundingBox()
+    expect(triggerBox).not.toBeNull()
+    expect(searchBox).not.toBeNull()
+    expect(
+      Math.abs((triggerBox?.height ?? 0) - (searchBox?.height ?? Infinity)),
+    ).toBeLessThanOrEqual(0.5)
+  }).toPass({ timeout: 10_000 })
+
+  const option = page.getByRole('option', { name: 'Guatemala Huehuetenango' })
+  await clickUntil(trigger, option)
+  await option.click()
+  const selected = page.getByRole('button', {
+    name: 'Guatemala Huehuetenango',
+    exact: true,
+  })
+  await expect(selected).toBeVisible()
+  const wrapped = await selected.evaluate((el) => {
+    const label = el.querySelector('span')
+    if (!label) return null
+    label.textContent =
+      'Guatemala Huehuetenango · Counter Culture Coffee · Finca El Injerto Pacamara Natural'
+    return {
+      lines:
+        label.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(label).lineHeight),
+      align: getComputedStyle(label).textAlign,
+      clipped: el.scrollHeight - el.clientHeight,
+    }
+  })
+  expect(wrapped).not.toBeNull()
+  if (!wrapped) return
+  expect(wrapped.lines).toBeGreaterThan(2.5)
+  expect(wrapped.align).toBe('center')
+  expect(wrapped.clipped, 'wrapped name cut off').toBeLessThanOrEqual(1)
+  expect(
+    await clippedInside(
+      page.getByRole('button', { name: /^Guatemala Huehuetenango · / }),
+    ),
+  ).toEqual([])
 })
