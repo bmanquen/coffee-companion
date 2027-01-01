@@ -166,8 +166,9 @@ export function Field({
     Platform.OS === 'ios' && NUMBER_PADS.has(keyboardType)
       ? 'numbers-and-punctuation'
       : keyboardType
-  const [focused, setFocused] = useState(false)
-  const pinStart = Platform.OS === 'android' && !multiline && !focused
+  const [cursor, setCursor] = useState<'start' | 'end' | 'free'>('start')
+  const tapped = useRef(false)
+  const pinned = Platform.OS === 'android' && !multiline
   return (
     <View style={styles.field}>
       <Text variant="label">{label}</Text>
@@ -179,11 +180,35 @@ export function Field({
         testID={fieldTestId(label)}
         ref={ref}
         value={value}
-        selection={pinStart ? { start: 0, end: 0 } : undefined}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        selection={
+          !pinned || cursor === 'free'
+            ? undefined
+            : cursor === 'start'
+              ? { start: 0, end: 0 }
+              : { start: value.length, end: value.length }
+        }
+        onPressIn={() => {
+          tapped.current = true
+        }}
+        onFocus={() => {
+          setCursor(tapped.current ? 'free' : 'end')
+        }}
+        onBlur={() => {
+          tapped.current = false
+          setCursor('start')
+        }}
+        onSelectionChange={() => {
+          if (cursor === 'end') setCursor('free')
+        }}
         editable={!disabled}
-        onChangeText={disabled ? undefined : onChange}
+        onChangeText={
+          disabled
+            ? undefined
+            : (text) => {
+                setCursor('free')
+                onChange(text)
+              }
+        }
         keyboardType={shownKeyboard}
         returnKeyType={multiline ? undefined : onNext ? 'next' : 'done'}
         submitBehavior={

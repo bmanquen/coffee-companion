@@ -30,11 +30,30 @@ describe('Field on Android', () => {
     const input = () => screen.getByTestId(fieldTestId('Name'))
     expect(input().props.selection).toEqual({ start: 0, end: 0 })
 
+    await fireEvent(input(), 'pressIn')
     await fireEvent(input(), 'focus')
     expect(input().props.selection).toBeUndefined()
 
     await fireEvent(input(), 'blur')
     expect(input().props.selection).toEqual({ start: 0, end: 0 })
+  })
+
+  it('puts the cursor at the end when Next focuses the field without a tap, then lets go once Android reports it', async () => {
+    await renderName()
+    const input = () => screen.getByTestId(fieldTestId('Name'))
+
+    await fireEvent(input(), 'focus')
+    expect(input().props.selection).toEqual({
+      start: LONG_NAME.length,
+      end: LONG_NAME.length,
+    })
+
+    await fireEvent(input(), 'selectionChange', {
+      nativeEvent: {
+        selection: { start: LONG_NAME.length, end: LONG_NAME.length },
+      },
+    })
+    expect(input().props.selection).toBeUndefined()
   })
 
   it('leaves a multiline field alone', async () => {
