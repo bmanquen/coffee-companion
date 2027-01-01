@@ -26,4 +26,17 @@ describe('espressoDevicesFrom', () => {
       },
     ])
   })
+
+  it('leaves out a brand the name already carries', () => {
+    expect(
+      espressoDevicesFrom([
+        {
+          id: 'toddy',
+          name: 'Toddy Pro',
+          brand: 'toddy',
+          type: { name: 'Espresso' },
+        },
+      ]),
+    ).toStrictEqual([{ id: 'toddy', name: 'Toddy Pro' }])
+  })
 })

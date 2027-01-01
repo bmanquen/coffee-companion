@@ -15,6 +15,7 @@ import { ACCOUNT_EQUIPMENT_TEST_ID } from '../account/copy'
 import { TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import { pressedStyle } from '../test/press'
 import { theme } from '../ui/theme'
 import {
   fieldTestId,
@@ -150,24 +151,9 @@ describe('Equipment', () => {
     await openEquipment(fakeApi())
     const tab = screen.getByTestId(GEAR.device.tabTestId)
 
-    await fireEvent(tab, 'responderGrant', {
-      persist: () => {},
-      currentTarget: { measure: () => {} },
-      nativeEvent: {
-        touches: [],
-        changedTouches: [],
-        identifier: 1,
-        locationX: 0,
-        locationY: 0,
-        pageX: 0,
-        pageY: 0,
-        timestamp: Date.now(),
-      },
-    })
+    const style = await pressedStyle(GEAR.device.tabTestId)
 
-    expect(StyleSheet.flatten(tab.props.style).backgroundColor).toBe(
-      theme.colors.accent,
-    )
+    expect(style.backgroundColor).toBe(theme.colors.accent)
     expect(
       StyleSheet.flatten(within(tab).getByText(GEAR.device.heading).props.style)
         .color,

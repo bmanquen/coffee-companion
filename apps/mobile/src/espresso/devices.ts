@@ -5,7 +5,7 @@ type Gear = { id: string; name: string; brand: string }
 
 export function gearOption({ id, name, brand }: Gear): NamedOption {
   const detail = brand.trim()
-  return detail
+  return detail && !name.toLowerCase().includes(detail.toLowerCase())
     ? { id, name, label: `${name} · ${detail}`, detail }
     : { id, name }
 }

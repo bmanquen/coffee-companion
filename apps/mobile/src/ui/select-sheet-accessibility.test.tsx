@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Dimensions, Keyboard, StyleSheet, Text } from 'react-native'
 
 import { gearOption } from '../espresso/devices'
+import { pressedStyle } from '../test/press'
 import { dismissPicker, renderWithPicker } from '../test/render-picker'
 import {
   PickerSheet,
@@ -51,24 +52,6 @@ function RoastLevel() {
       onAdd={() => Promise.resolve('new')}
     />
   )
-}
-
-async function pressedStyle(testID: string) {
-  await fireEvent(screen.getByTestId(testID), 'responderGrant', {
-    persist: () => {},
-    currentTarget: { measure: () => {} },
-    nativeEvent: {
-      touches: [],
-      changedTouches: [],
-      identifier: 1,
-      locationX: 0,
-      locationY: 0,
-      pageX: 0,
-      pageY: 0,
-      timestamp: Date.now(),
-    },
-  })
-  return StyleSheet.flatten(screen.getByTestId(testID).props.style)
 }
 
 async function pressedBackground(testID: string) {
