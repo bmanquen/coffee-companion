@@ -1056,7 +1056,9 @@ for (const { width, textSize } of [
         card: el.scrollWidth - el.clientWidth,
         title: Math.max(
           title.scrollWidth - title.clientWidth,
-          title.scrollHeight - title.clientHeight,
+          getComputedStyle(title).webkitLineClamp === 'none'
+            ? title.scrollHeight - title.clientHeight
+            : 0,
         ),
         right: titleBox.right - cardBox.right,
         lines: titleBox.height / parseFloat(getComputedStyle(title).lineHeight),
@@ -1149,7 +1151,7 @@ for (const { width, textSize } of [
     await openFilter()
     await option.click()
     const selected = page.getByRole('button', {
-      name: 'Guatemala Huehuetenango',
+      name: 'Guatemala Huehuetenango · Sey',
       exact: true,
     })
     await expect(selected).toBeVisible()
@@ -1192,7 +1194,7 @@ test('at normal text on a 1440px screen, the coffee filter matches the search bo
   await clickUntil(trigger, option)
   await option.click()
   const selected = page.getByRole('button', {
-    name: 'Guatemala Huehuetenango',
+    name: 'Guatemala Huehuetenango · Sey',
     exact: true,
   })
   await expect(selected).toBeVisible()

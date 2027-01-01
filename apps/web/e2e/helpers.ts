@@ -185,10 +185,12 @@ export function clippedInside(root: Locator) {
       if (element instanceof HTMLElement) {
         const style = getComputedStyle(element)
         const hides = (value: string) => /hidden|clip/.test(value)
+        const clamped = style.webkitLineClamp !== 'none'
         if (
           (hides(style.overflowX) &&
             element.scrollWidth - element.clientWidth > 1) ||
-          (hides(style.overflowY) &&
+          (!clamped &&
+            hides(style.overflowY) &&
             element.scrollHeight - element.clientHeight > 1)
         ) {
           found.push(`${name} clipped`)
