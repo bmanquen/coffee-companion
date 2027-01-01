@@ -686,6 +686,29 @@ for (const path of ['/brews', '/coffees']) {
       await expect(async () => {
         for (const notice of notices) {
           expect(await clippedInside(notice)).toEqual([])
+          const hiddenBy = await notice.evaluate((el) => {
+            const box = el.getBoundingClientRect()
+            const clippers = []
+            for (
+              let parent = el.parentElement;
+              parent && parent.tagName !== 'MAIN';
+              parent = parent.parentElement
+            ) {
+              const style = getComputedStyle(parent)
+              const edge = parent.getBoundingClientRect()
+              if (
+                /hidden|clip/.test(`${style.overflowX} ${style.overflowY}`) &&
+                (box.left < edge.left - 1 ||
+                  box.right > edge.right + 1 ||
+                  box.top < edge.top - 1 ||
+                  box.bottom > edge.bottom + 1)
+              ) {
+                clippers.push(parent.className)
+              }
+            }
+            return clippers
+          })
+          expect(hiddenBy, 'notice clipped by its card').toEqual([])
         }
       }).toPass({ timeout: 5_000 })
       if (path === '/coffees') {

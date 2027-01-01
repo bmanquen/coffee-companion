@@ -184,15 +184,20 @@ export function clippedInside(root: Locator) {
       }
       if (element instanceof HTMLElement) {
         const style = getComputedStyle(element)
-        const overflow = `${style.overflowX} ${style.overflowY}`
-        if (/auto|scroll/.test(overflow)) return
+        const hides = (value: string) => /hidden|clip/.test(value)
         if (
-          /hidden|clip/.test(overflow) &&
-          (element.scrollWidth - element.clientWidth > 1 ||
+          (hides(style.overflowX) &&
+            element.scrollWidth - element.clientWidth > 1) ||
+          (hides(style.overflowY) &&
             element.scrollHeight - element.clientHeight > 1)
         ) {
           found.push(`${name} clipped`)
         }
+        if (
+          /auto|scroll/.test(`${style.overflowX} ${style.overflowY}`) &&
+          !hides(`${style.overflowX} ${style.overflowY}`)
+        )
+          return
       }
       for (const child of element.children) visit(child)
     }

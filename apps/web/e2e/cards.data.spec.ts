@@ -161,6 +161,11 @@ test.describe('phone layout at large text', () => {
           expect(await clippedInside(panel)).toEqual([])
         }
         await open?.(page)
+        if (path === '/equipment') {
+          for (const tab of ['Grinders', 'Brewing Devices']) {
+            await expect(page.getByRole('tab', { name: tab })).toBeVisible()
+          }
+        }
 
         const overflow = await page.evaluate(
           () =>
@@ -277,6 +282,11 @@ test.describe('phone layout at large text', () => {
           expect(pickerBox?.y ?? Infinity).toBeLessThan(
             (actionBox?.y ?? 0) + (actionBox?.height ?? 0),
           )
+          expect(
+            Math.abs(
+              (pickerBox?.height ?? 0) - (actionBox?.height ?? Infinity),
+            ),
+          ).toBeLessThanOrEqual(0.5)
           if (width === 1440) {
             expect(pickerBox?.width ?? 0).toBeGreaterThanOrEqual(287)
             expect(pickerBox?.width ?? Infinity).toBeLessThanOrEqual(289)
@@ -507,6 +517,13 @@ test.describe('phone layout at large text', () => {
       for (const inside of placements) expect(inside).toEqual([true, true])
       for (const card of await cards.all()) {
         expect(await clippedInside(card)).toEqual([])
+        const label = card
+          .locator('button[aria-label^="Dialed in"]')
+          .getByText('Dialed-in', { exact: true })
+        await expect(label).toBeVisible()
+        const size = await label.boundingBox()
+        expect(size?.width ?? 0).toBeGreaterThan(0)
+        expect(size?.height ?? 0).toBeGreaterThan(0)
       }
     })
   }
