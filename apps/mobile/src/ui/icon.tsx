@@ -20,7 +20,12 @@ export function Icon({
       name={name}
       tintColor={tintColor}
       size={Platform.OS === 'android' ? size : shown}
-      style={{ width: shown, height: shown }}
+      style={{
+        width: shown,
+        height: shown,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     />
   )
 }
