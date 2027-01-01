@@ -31,7 +31,7 @@ import {
   withRowModels,
 } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { PageCard } from '@/components/page-card'
 import { Input } from '@/components/ui/input'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import { invalidateDeviceDialedInQueries } from '@/hooks/use-device-dialed-in'
@@ -206,8 +206,8 @@ export function FrenchpressBrewsSection({ picker }: { picker: ReactNode }) {
   })
 
   return (
-    <Card className="flex flex-col gap-4 w-full bg-white p-6">
-      <div className="flex w-full items-center justify-between gap-3">
+    <PageCard>
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         {picker}
         <Link to="/frenchpress/new">
           <Button>
@@ -255,6 +255,6 @@ export function FrenchpressBrewsSection({ picker }: { picker: ReactNode }) {
           />
         </>
       )}
-    </Card>
+    </PageCard>
   )
 }

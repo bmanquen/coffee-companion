@@ -18,7 +18,7 @@ export function EquipmentAddAction({
   if (!limitNote) {
     return (
       <Link to={to}>
-        <Button>
+        <Button className="@max-3xs:h-auto @max-3xs:whitespace-normal">
           <Plus />
           {label}
         </Button>
@@ -27,8 +27,10 @@ export function EquipmentAddAction({
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <p className="text-sm text-muted-foreground">{limitNote}</p>
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="grow basis-[min-content] text-sm text-muted-foreground @max-3xs:basis-full">
+        {limitNote}
+      </p>
       <Link to="/pricing">
         <Button variant="outline">See plans</Button>
       </Link>

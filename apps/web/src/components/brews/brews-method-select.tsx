@@ -63,7 +63,7 @@ export function BrewsMethodSelect({
   }
 
   return (
-    <div className="flex w-full flex-col gap-2 sm:w-72">
+    <div className="flex grow basis-28 flex-col gap-2 sm:w-72 sm:flex-initial">
       <Label id={labelId} htmlFor={triggerId} className="sr-only">
         Brewing method
       </Label>
@@ -89,7 +89,7 @@ export function BrewsMethodSelect({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-labelledby={`${labelId} ${valueId}`}
-          className="flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm font-medium text-foreground"
+          className="flex min-h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-1.5 text-sm font-medium text-foreground"
           onClick={() => (open ? close() : setOpen(true))}
         >
           <span id={valueId}>{selected?.label}</span>

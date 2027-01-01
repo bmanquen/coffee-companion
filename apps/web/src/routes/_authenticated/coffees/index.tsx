@@ -28,7 +28,7 @@ import {
 import { DeleteWithBrewsDialog } from '@/components/delete-with-brews-dialog'
 import { H1 } from '@/components/typography/h1'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { PageCard } from '@/components/page-card'
 import { Input } from '@/components/ui/input'
 import {
   Empty,
@@ -237,7 +237,7 @@ export function Coffee() {
 
   return (
     <div className="flex flex-col items-center w-full max-w-4xl mx-auto gap-8">
-      <div className="flex justify-between items-center w-full">
+      <div className="flex flex-wrap justify-between items-center gap-3 w-full">
         <H1>Coffees</H1>
         <Link to="/coffees/new">
           <Button>
@@ -246,7 +246,7 @@ export function Coffee() {
           </Button>
         </Link>
       </div>
-      <Card className="flex flex-col gap-4 w-full bg-white p-6">
+      <PageCard>
         {shelf && <ShelfCount shelf={shelf} />}
         <Input
           placeholder="Search coffees..."
@@ -273,7 +273,7 @@ export function Coffee() {
             </div>
           )}
         />
-      </Card>
+      </PageCard>
     </div>
   )
 }
