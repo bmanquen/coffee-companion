@@ -12,6 +12,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
@@ -123,6 +124,7 @@ export function EquipmentForm({
   const [errors, setErrors] = useState<DraftErrors>({})
   const [confirming, setConfirming] = useState(false)
   const chain = useFieldChain(['name', 'brand'])
+  const { bottom } = useSafeAreaInsets()
   const typesKey = [DEVICE_TYPES_QUERY_KEY, userId]
   const types = useQuery({
     queryKey: typesKey,
@@ -208,7 +210,10 @@ export function EquipmentForm({
         testID={EQUIPMENT_FORM_TEST_ID}
         keyboardShouldPersistTaps="handled"
         {...formScrollKeyboard()}
-        contentContainerStyle={styles.form}
+        contentContainerStyle={[
+          styles.form,
+          { paddingBottom: theme.space(8) + bottom },
+        ]}
         style={styles.fill}
       >
         <BackButton
@@ -400,7 +405,6 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: theme.space(3),
     paddingHorizontal: theme.space(4),
-    paddingBottom: theme.space(8),
   },
   back: { alignSelf: 'flex-start' },
   card: { gap: theme.space(3) },

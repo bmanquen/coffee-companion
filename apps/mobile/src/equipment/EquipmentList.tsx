@@ -105,9 +105,10 @@ export function EquipmentList({
                   {({ pressed }) => (
                     <Text
                       variant="label"
-                      style={
-                        selected || pressed ? undefined : styles.segmentIdle
-                      }
+                      style={[
+                        styles.segmentLabel,
+                        selected || pressed ? undefined : styles.segmentIdle,
+                      ]}
                     >
                       {GEAR[option].heading}
                     </Text>
@@ -222,10 +223,13 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     minHeight: 44,
+    paddingVertical: theme.space(2),
+    paddingHorizontal: theme.space(1),
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.md,
   },
+  segmentLabel: { textAlign: 'center' },
   segmentSelected: {
     backgroundColor: theme.colors.card,
     boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.1)',

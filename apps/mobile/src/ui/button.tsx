@@ -105,14 +105,23 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
   disabled: { opacity: 0.5 },
   back: { minHeight: 44, gap: space(1), paddingLeft: space(2) },
-  label: { ...fontSize.base, fontWeight: '500' },
+  label: {
+    ...fontSize.base,
+    fontWeight: '500',
+    flexShrink: 1,
+    textAlign: 'center',
+  },
   labelSm: fontSize.sm,
 })
 
 const sizes = StyleSheet.create({
-  sm: { minHeight: 36, paddingHorizontal: space(3) },
-  default: { minHeight: 44, paddingHorizontal: space(4) },
-  lg: { minHeight: 48, paddingHorizontal: space(6) },
+  sm: { minHeight: 36, paddingHorizontal: space(3), paddingVertical: space(1) },
+  default: {
+    minHeight: 44,
+    paddingHorizontal: space(4),
+    paddingVertical: space(2),
+  },
+  lg: { minHeight: 48, paddingHorizontal: space(6), paddingVertical: space(2) },
 })
 
 const containers = StyleSheet.create({

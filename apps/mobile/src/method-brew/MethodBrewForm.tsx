@@ -15,6 +15,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { apiErrorMessage, mayHaveCommitted } from '../api-error'
 import { BREW_COFFEE_IDS_QUERY_KEY } from '../brew-filters/copy'
@@ -52,7 +53,7 @@ import {
 import { DateField } from '../ui/date-field'
 import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
-import { theme } from '../ui/theme'
+import { ACCESSIBILITY_FONT_SCALE, theme } from '../ui/theme'
 import {
   BREW_ENVIRONMENTS,
   ERROR_LOAD_BREW_FORM,
@@ -101,6 +102,7 @@ export function MethodBrewForm({
   onSavingChange?: (saving: boolean) => void
 }) {
   const queryClient = useQueryClient()
+  const { fontScale } = useWindowDimensions()
   const catalogKey = [kind.catalogKey, userId]
   const catalog = useQuery({
     queryKey: catalogKey,
@@ -376,7 +378,12 @@ export function MethodBrewForm({
             error={errors.water}
             {...fieldProps('water')}
           />
-          <View style={styles.row}>
+          <View
+            style={[
+              styles.row,
+              fontScale >= ACCESSIBILITY_FONT_SCALE && styles.stacked,
+            ]}
+          >
             <View style={styles.fill}>
               <Field
                 label={kind.labelTimeMajor}
@@ -468,4 +475,5 @@ const styles = StyleSheet.create({
   card: { gap: theme.space(3) },
   retry: { gap: theme.space(2) },
   row: { flexDirection: 'row', gap: theme.space(3) },
+  stacked: { flexDirection: 'column' },
 })

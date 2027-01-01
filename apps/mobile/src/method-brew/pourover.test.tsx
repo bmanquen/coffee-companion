@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Platform, TextInput } from 'react-native'
+import { Dimensions, Platform, StyleSheet, TextInput } from 'react-native'
 import { router } from 'expo-router'
 import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
@@ -193,6 +193,31 @@ describe('Pour Over on the Brews tab', () => {
       screen.getByRole('button', { name: markLabel('Guji · Sey') }),
     ).toBeTruthy()
     expect(api.list).toHaveBeenCalledWith(0, expect.anything(), NO_BREW_FILTERS)
+  })
+
+  it('stacks the two Brew Time fields at accessibility text sizes, so a wrapped label cannot push one input below the other', async () => {
+    const window = Dimensions.get('window')
+    const timeRowDirection = () => {
+      let node = screen.getByTestId(fieldTestId(LABEL_BREW_MINUTES)).parent
+      while (node) {
+        const style = StyleSheet.flatten(node.props.style)
+        if (style?.flexDirection) return style.flexDirection
+        node = node.parent
+      }
+      return undefined
+    }
+    try {
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }))
+      await openForm(fakeApi())
+      expect(timeRowDirection()).toBe('row')
+      await screen.unmount()
+
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2 } }))
+      await openForm(fakeApi())
+      expect(timeRowDirection()).toBe('column')
+    } finally {
+      await act(() => Dimensions.set({ window }))
+    }
   })
 
   it('says what is missing and saves nothing', async () => {
