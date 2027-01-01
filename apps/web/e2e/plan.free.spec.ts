@@ -548,6 +548,29 @@ for (const width of [640, 800]) {
   })
 }
 
+test('at normal text on a 390px phone, the off-Shelf banner keeps its buttons side by side', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/coffees')
+  const offShelf = page
+    .locator('div.lg\\:hidden > div.rounded-lg.border')
+    .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
+  const logBrew = offShelf.getByRole('link', { name: 'Log a brew' })
+  const seePro = offShelf.getByRole('link', { name: 'See Pro' })
+  await clickUntil(offShelf, logBrew)
+  await expect(async () => {
+    const logBox = await logBrew.boundingBox()
+    const proBox = await seePro.boundingBox()
+    expect(logBox).not.toBeNull()
+    expect(proBox).not.toBeNull()
+    if (!logBox || !proBox) return
+    expect(proBox.x).toBeGreaterThanOrEqual(logBox.x + logBox.width)
+    expect(proBox.y).toBeLessThan(logBox.y + logBox.height)
+    expect(logBox.y).toBeLessThan(proBox.y + proBox.height)
+  }).toPass({ timeout: 5_000 })
+})
+
 for (const { width, textSize } of [
   { width: 768, textSize: '100%' },
   { width: 1440, textSize: '200%' },

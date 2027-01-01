@@ -274,6 +274,11 @@ test.describe('phone layout at large text', () => {
         action: /Log Brew/,
       },
       { path: '/brews', trigger: brewsMethodSelect, action: /Log Shot/ },
+      ...['aeropress', 'pourover', 'frenchpress', 'coldbrew'].map((method) => ({
+        path: `/brews?method=${method}`,
+        trigger: brewsMethodSelect,
+        action: /Log Brew/,
+      })),
     ]) {
       test(`${path} keeps its log button beside the method picker at ${width}px and normal text`, async ({
         page,
