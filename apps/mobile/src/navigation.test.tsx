@@ -13,6 +13,7 @@ import {
   COFFEE_LIST_TEST_ID,
   COFFEE_ROW_TEST_ID_PREFIX,
   ERROR_LOAD_COFFEES,
+  LABEL_ROAST_LEVEL,
 } from './coffees/copy'
 import { idleCoffeesApi } from './coffees/types'
 import {
@@ -36,6 +37,7 @@ import {
   renderApp,
   signedInAuth,
 } from './test/render-app'
+import { selectSheetTestId, selectTriggerTestId } from './ui/fields'
 import { WELCOME_SCREEN_TEST_ID } from './welcome'
 import type { CoffeeRow, CoffeesApi } from './coffees/types'
 import type { EquipmentApi } from './equipment/types'
@@ -347,6 +349,39 @@ describe('navigation', () => {
 
     await fireEvent.press(save)
     expect(backSwipeEnabled(screen)).toBe(false)
+  })
+
+  it('closes an open picker on Android Back and stays on the form', async () => {
+    const live: Array<() => boolean | null | undefined> = []
+    const addListener = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_, handler) => {
+        const listener = () =>
+          handler({ type: 'hardwareBackPress', timeStamp: 0 })
+        live.push(listener)
+        return { remove: () => void live.splice(live.indexOf(listener), 1) }
+      })
+    try {
+      await renderApp(home(), { initialUrl: '/coffees/coffee-guji/edit' })
+      await fireEvent.press(
+        await screen.findByTestId(selectTriggerTestId(LABEL_ROAST_LEVEL)),
+      )
+      expect(
+        screen.getByTestId(selectSheetTestId(LABEL_ROAST_LEVEL)),
+      ).toBeTruthy()
+
+      await act(() => {
+        for (const listener of [...live].reverse()) if (listener()) return
+      })
+
+      expect(
+        screen.queryByTestId(selectSheetTestId(LABEL_ROAST_LEVEL)),
+      ).toBeNull()
+      expect(screen).toHavePathname('/coffees/coffee-guji/edit')
+      expect(screen.getByTestId(COFFEE_FORM_SAVE_TEST_ID)).toBeTruthy()
+    } finally {
+      addListener.mockRestore()
+    }
   })
 
   it('leaves Android Back to the form on top when a form under it settles', async () => {

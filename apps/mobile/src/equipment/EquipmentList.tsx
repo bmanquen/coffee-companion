@@ -96,7 +96,11 @@ export function EquipmentList({
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
                   onPress={() => onKindChange(option)}
-                  style={[styles.segment, selected && styles.segmentSelected]}
+                  style={({ pressed }) => [
+                    styles.segment,
+                    selected && styles.segmentSelected,
+                    pressed && styles.segmentPressed,
+                  ]}
                 >
                   <Text
                     variant="label"
@@ -222,6 +226,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.card,
     boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.1)',
   },
+  segmentPressed: { backgroundColor: theme.colors.accent },
   segmentIdle: { color: theme.colors.mutedForeground },
   error: {
     alignItems: 'center',

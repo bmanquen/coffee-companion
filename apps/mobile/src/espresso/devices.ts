@@ -1,8 +1,15 @@
 import { isEspressoDevice } from '@coffee-companion/api/lib/espresso'
 import type { NamedOption } from './types'
 
+type Gear = { id: string; name: string; brand: string }
+
+export function gearOption({ id, name, brand }: Gear): NamedOption {
+  const detail = brand.trim()
+  return detail ? { id, name, detail } : { id, name }
+}
+
 export function espressoDevicesFrom(
-  devices: Array<{ id: string; name: string; type: { name: string } }>,
+  devices: Array<Gear & { type: { name: string } }>,
 ): Array<NamedOption> {
-  return devices.filter(isEspressoDevice).map(({ id, name }) => ({ id, name }))
+  return devices.filter(isEspressoDevice).map(gearOption)
 }

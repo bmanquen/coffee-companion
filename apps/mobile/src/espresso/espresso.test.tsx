@@ -2,7 +2,6 @@ import { router } from 'expo-router'
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
@@ -25,6 +24,7 @@ import { App } from '../App'
 import { QueryProvider } from '../query'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import { renderWithPicker } from '../test/render-picker'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import {
   fieldTestId,
@@ -1193,7 +1193,7 @@ describe('log espresso shot', () => {
     try {
       const onSubmit = jest.fn()
       const onBack = jest.fn()
-      await render(
+      await renderWithPicker(
         <ShotForm
           dialedIn={idleDialedInApi}
           userId={ADA_ID}
@@ -1213,12 +1213,14 @@ describe('log espresso shot', () => {
       await enterRecipe()
       await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
       await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
-      const backListener = addListener.mock.calls.at(-1)?.[1]
+      const handled = addListener.mock.calls
+        .toReversed()
+        .some(([, listener]) =>
+          listener({ type: 'hardwareBackPress', timeStamp: 0 }),
+        )
 
       expect(onSubmit).toHaveBeenCalledTimes(1)
-      expect(backListener?.({ type: 'hardwareBackPress', timeStamp: 0 })).toBe(
-        true,
-      )
+      expect(handled).toBe(true)
       expect(onBack).not.toHaveBeenCalled()
     } finally {
       addListener.mockRestore()
@@ -2305,7 +2307,7 @@ describe('log espresso shot', () => {
         }
       />
     )
-    const view = await render(form(null), { wrapper: QueryProvider })
+    const view = await renderWithPicker(form(null), { wrapper: QueryProvider })
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
@@ -2363,7 +2365,7 @@ describe('log espresso shot', () => {
         }}
       />
     )
-    const view = await render(form(null), { wrapper: QueryProvider })
+    const view = await renderWithPicker(form(null), { wrapper: QueryProvider })
     await pickSelect(LABEL_COFFEE, COFFEE)
     expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
     await pickSelect(LABEL_GRINDER, GRINDER)

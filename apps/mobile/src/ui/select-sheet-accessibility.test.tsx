@@ -1,22 +1,23 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import { useState } from 'react'
 import { Dimensions, Keyboard, StyleSheet } from 'react-native'
 
+import { dismissPicker, renderWithPicker } from '../test/render-picker'
 import {
   SelectField,
+  pickerInitialDetent,
+  selectAddTestId,
   selectKeyboardTestId,
+  selectOptionTestId,
   selectSearchTestId,
   selectSheetTestId,
   selectTriggerTestId,
+  selectValueTestId,
 } from './fields'
+import { theme } from './theme'
 
 function renderSelect(disabled = false) {
-  return render(
+  return renderWithPicker(
     <SelectField
       label="Roast level"
       value=""
@@ -28,10 +29,111 @@ function renderSelect(disabled = false) {
   )
 }
 
+const ROAST_LEVELS = [
+  { id: 'medium', name: 'Medium' },
+  { id: 'light', name: 'Light' },
+]
+
+function RoastLevel() {
+  const [value, setValue] = useState('medium')
+  return (
+    <SelectField
+      label="Roast level"
+      value={value}
+      options={ROAST_LEVELS}
+      placeholder="Select"
+      onChange={setValue}
+      onAdd={() => Promise.resolve('new')}
+    />
+  )
+}
+
+async function pressedBackground(testID: string) {
+  await fireEvent(screen.getByTestId(testID), 'responderGrant', {
+    persist: () => {},
+    currentTarget: { measure: () => {} },
+    nativeEvent: {
+      touches: [],
+      changedTouches: [],
+      identifier: 1,
+      locationX: 0,
+      locationY: 0,
+      pageX: 0,
+      pageY: 0,
+      timestamp: Date.now(),
+    },
+  })
+  return StyleSheet.flatten(screen.getByTestId(testID).props.style)
+    .backgroundColor
+}
+
 describe('select sheet', () => {
+  it('closes after a pick and shows the pick in the field', async () => {
+    await renderWithPicker(<RoastLevel />)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+    expect(screen.getByTestId(selectSheetTestId('Roast level'))).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId(selectOptionTestId('light')))
+
+    expect(screen.queryByTestId(selectSheetTestId('Roast level'))).toBeNull()
+    expect(
+      screen.getByTestId(selectValueTestId('Roast level')).props.children,
+    ).toBe('Light')
+  })
+
+  it('keeps the value when the sheet is dismissed without a pick', async () => {
+    await renderWithPicker(<RoastLevel />)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roast level')),
+      'Lig',
+    )
+
+    await dismissPicker()
+
+    expect(screen.queryByTestId(selectSheetTestId('Roast level'))).toBeNull()
+    expect(
+      screen.getByTestId(selectValueTestId('Roast level')).props.children,
+    ).toBe('Medium')
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+    expect(
+      screen.getByTestId(selectSearchTestId('Roast level')).props.value,
+    ).toBe('')
+  })
+
+  it('shows the accent color on the field, options and Add row while pressed', async () => {
+    await renderWithPicker(<RoastLevel />)
+    expect(await pressedBackground(selectTriggerTestId('Roast level'))).toBe(
+      theme.colors.accent,
+    )
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roast level')),
+      'Nordic',
+    )
+    expect(await pressedBackground(selectAddTestId('Roast level'))).toBe(
+      theme.colors.accent,
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roast level')),
+      '',
+    )
+    expect(await pressedBackground(selectOptionTestId('light'))).toBe(
+      theme.colors.accent,
+    )
+  })
+
   it('clamps a long option to two lines and still reads all of it', async () => {
     const name = `${'Ethiopia Guji Hambela Washed Heirloom '.repeat(3)}· Sey`
-    await render(
+    await renderWithPicker(
       <SelectField
         label="Coffee"
         value=""
@@ -50,7 +152,7 @@ describe('select sheet', () => {
     const typed = 'Sey Coffee Roasters of East Williamsburg Brooklyn '
       .repeat(2)
       .trim()
-    await render(
+    await renderWithPicker(
       <SelectField
         label="Roaster"
         value=""
@@ -71,7 +173,7 @@ describe('select sheet', () => {
 
   it('keeps the roaster in view when two long options share a name', async () => {
     const name = 'Ethiopia Guji Hambela Washed Heirloom '.repeat(3).trim()
-    await render(
+    await renderWithPicker(
       <SelectField
         label="Coffee"
         value=""
@@ -108,27 +210,16 @@ describe('select sheet', () => {
     ).toBe(true)
   })
 
-  it('gives the options more of the screen at accessibility text sizes', async () => {
+  it('opens the sheet full height at accessibility text sizes', async () => {
+    expect(pickerInitialDetent(1)).toBe(0)
+    expect(pickerInitialDetent(2.5)).toBe(1)
     const window = Dimensions.get('window')
-    const sheetHeight = () =>
-      StyleSheet.flatten(
-        screen.getByTestId(selectSheetTestId('Roast level')).props.style,
-      ).maxHeight
     try {
-      await act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }))
-      const shown = await renderSelect()
-      await fireEvent.press(
-        screen.getByTestId(selectTriggerTestId('Roast level')),
-      )
-      expect(sheetHeight()).toBe('70%')
-      await shown.unmount()
-
       await act(() => Dimensions.set({ window: { ...window, fontScale: 2.5 } }))
       await renderSelect()
       await fireEvent.press(
         screen.getByTestId(selectTriggerTestId('Roast level')),
       )
-      expect(sheetHeight()).toBe('90%')
       expect(screen.getByText('Medium').props.maxFontSizeMultiplier).toBe(2.4)
       expect(
         screen.getByRole('header', { name: 'Roast level' }).props
@@ -151,7 +242,7 @@ describe('select sheet', () => {
   })
 
   it('caps the empty picker action like the options', async () => {
-    await render(
+    await renderWithPicker(
       <SelectField
         label="Coffee"
         value=""
@@ -169,7 +260,7 @@ describe('select sheet', () => {
   })
 
   it('caps the Add row for typed text like the options', async () => {
-    await render(
+    await renderWithPicker(
       <SelectField
         label="Roaster"
         value=""
