@@ -80,6 +80,7 @@ function detail(overrides: Partial<Brew>): Brew {
 const POUR_OVER_ROW: MethodBrewRow = {
   id: 'pour-1',
   coffeeName: 'Guji · Sey',
+  roasterName: null,
   methodName: 'Hoffmann',
   brewingDeviceId: 'device-v60',
   grindSetting: '24',
@@ -108,6 +109,7 @@ const SHOT: ShotRow = {
   id: 'shot-1',
   coffeeId: 'coffee-guji',
   coffeeName: 'Guji · Sey',
+  roasterName: null,
   grinderId: 'grinder-niche',
   brewingDeviceId: 'device-linea',
   roastDate: null,

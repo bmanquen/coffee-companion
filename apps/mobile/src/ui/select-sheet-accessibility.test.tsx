@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native'
 import { Dimensions, Keyboard, StyleSheet } from 'react-native'
 
 import {
@@ -23,6 +29,73 @@ function renderSelect(disabled = false) {
 }
 
 describe('select sheet', () => {
+  it('clamps a long option to two lines and still reads all of it', async () => {
+    const name = `${'Ethiopia Guji Hambela Washed Heirloom '.repeat(3)}· Sey`
+    await render(
+      <SelectField
+        label="Coffee"
+        value=""
+        options={[{ id: 'guji', name }]}
+        placeholder="Select"
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Coffee')))
+
+    expect(screen.getByText(name).props.numberOfLines).toBe(2)
+    expect(screen.getByRole('button', { name })).toBeTruthy()
+  })
+
+  it('clamps the Add row for a long typed name to two lines', async () => {
+    const typed = 'Sey Coffee Roasters of East Williamsburg Brooklyn '
+      .repeat(2)
+      .trim()
+    await render(
+      <SelectField
+        label="Roaster"
+        value=""
+        options={[]}
+        placeholder="Select"
+        onChange={() => {}}
+        onAdd={() => Promise.resolve('new')}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Roaster')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roaster')),
+      typed,
+    )
+
+    expect(screen.getByText(`Add "${typed}"`).props.numberOfLines).toBe(2)
+  })
+
+  it('keeps the roaster in view when two long options share a name', async () => {
+    const name = 'Ethiopia Guji Hambela Washed Heirloom '.repeat(3).trim()
+    await render(
+      <SelectField
+        label="Coffee"
+        value=""
+        options={['Sey', 'Heart'].map((roaster) => ({
+          id: roaster,
+          name,
+          label: `${name} · ${roaster}`,
+          detail: roaster,
+        }))}
+        placeholder="Select"
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Coffee')))
+
+    for (const roaster of ['Sey', 'Heart']) {
+      const option = screen.getByRole('button', {
+        name: `${name} · ${roaster}`,
+      })
+      expect(within(option).getByText(name).props.numberOfLines).toBe(2)
+      expect(within(option).getByText(roaster).props.numberOfLines).toBe(1)
+    }
+  })
+
   it('marks the dimmed sheet as modal so VoiceOver reads the sheet, not the screen behind it', async () => {
     await renderSelect()
     await fireEvent.press(

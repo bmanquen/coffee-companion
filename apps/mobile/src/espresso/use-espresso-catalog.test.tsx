@@ -27,6 +27,7 @@ function shot(overrides: Partial<ShotRow> = {}): ShotRow {
     id: 'shot-1',
     coffeeId: COFFEE,
     coffeeName: 'Ethiopia Guji',
+    roasterName: null,
     grinderId: GRINDER,
     brewingDeviceId: DEVICE,
     roastDate: null,

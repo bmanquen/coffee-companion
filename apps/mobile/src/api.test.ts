@@ -157,6 +157,57 @@ describe('createLiveEspressoApi', () => {
     await expect(saved).rejects.toThrow()
   })
 
+  it('offers each Coffee with its roaster on a line of its own', async () => {
+    jest.useRealTimers()
+    serve({
+      'coffee.getAll': [
+        { id: 'c-sey', name: 'Guji', roaster: { name: 'Sey' } },
+        { id: 'c-none', name: 'Huila', roaster: null },
+      ],
+      'grinder.list': [],
+      'brewingDevice.list': [],
+    })
+
+    const { coffees } = await createLiveEspressoApi().load()
+
+    expect(coffees).toStrictEqual([
+      { id: 'c-sey', name: 'Guji', label: 'Guji · Sey', detail: 'Sey' },
+      { id: 'c-none', name: 'Huila', label: 'Huila', detail: undefined },
+    ])
+  })
+
+  it('reads the coffee name and its roaster apart', async () => {
+    jest.useRealTimers()
+    const shot = (id: string, roaster: { name: string } | null) => ({
+      id,
+      coffeeId: 'coffee-guji',
+      coffee: { name: 'Guji', roaster },
+      sealed: false,
+      isDialedIn: false,
+    })
+    serve({
+      'espressoShot.getRecent': {
+        items: [
+          shot('shot-sey', { name: 'Sey' }),
+          shot('shot-blank', { name: '  ' }),
+          shot('shot-none', null),
+        ],
+        total: 3,
+        nextCursor: null,
+      },
+    })
+
+    const { items } = await createLiveEspressoApi().listShots()
+
+    expect(
+      items.map((item) => [item.id, item.coffeeName, item.roasterName]),
+    ).toEqual([
+      ['shot-sey', 'Guji', 'Sey'],
+      ['shot-blank', 'Guji', null],
+      ['shot-none', 'Guji', null],
+    ])
+  })
+
   it('sends only the stored session cookie, never the system cookie jar', async () => {
     mockGetSessionCookie.mockReturnValueOnce(
       Promise.resolve('better-auth.session_token=abc'),
@@ -306,7 +357,10 @@ describe('createLivePourOverApi', () => {
 
   it('offers only Pour Over devices, since the server refuses others', async () => {
     serve({
-      'coffee.getAll': [],
+      'coffee.getAll': [
+        { id: 'c-sey', name: 'Guji', roaster: { name: 'Sey' } },
+        { id: 'c-none', name: 'Huila', roaster: null },
+      ],
       'pouroverMethod.list': [{ id: 'm-1', name: 'Standard' }],
       'grinder.list': [{ id: 'g-1', name: 'Comandante' }],
       'brewingDevice.list': [
@@ -319,6 +373,10 @@ describe('createLivePourOverApi', () => {
 
     expect(catalog.devices).toEqual([{ id: 'd-v60', name: 'V60' }])
     expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Standard' }])
+    expect(catalog.coffees).toStrictEqual([
+      { id: 'c-sey', name: 'Guji', label: 'Guji · Sey', detail: 'Sey' },
+      { id: 'c-none', name: 'Huila', label: 'Huila', detail: undefined },
+    ])
   })
 
   it("prefills from the Coffee's newest brew that is not Sealed", async () => {
@@ -639,7 +697,7 @@ describe('createLiveColdBrewApi', () => {
         items: [
           {
             id: 'cold-1',
-            coffee: { name: 'Huila', roaster: null },
+            coffee: { name: 'Huila', roaster: { name: ' Onyx ' } },
             grindSetting: '28',
             dose: '100',
             water: '1000',
@@ -657,6 +715,8 @@ describe('createLiveColdBrewApi', () => {
     expect(catalog.methods).toEqual([])
     expect((await api.list(0)).items[0]).toMatchObject({
       id: 'cold-1',
+      coffeeName: 'Huila',
+      roasterName: 'Onyx',
       methodName: '',
       time: 1080,
     })

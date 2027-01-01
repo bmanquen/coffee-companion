@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   BackHandler,
@@ -24,6 +24,8 @@ import {
   BREW_SUMMARY_TEST_ID,
   COFFEE_DETAIL_BACK_TEST_ID,
   COFFEE_DETAIL_TEST_ID,
+  COFFEE_NOTES_MEASURE_TEST_ID,
+  COFFEE_NOTES_TEST_ID,
   DIALED_IN,
   EDIT_COFFEE,
   EDIT_COFFEE_TEST_ID,
@@ -35,9 +37,50 @@ import {
   LABEL_ROAST_LEVEL,
   LABEL_VARIETIES,
   LOADING_BREWS,
+  SHOW_MORE,
 } from './copy'
 import type { DialedInApi } from '../dialed-in/types'
 import type { BrewRow, CoffeeRow, CoffeesApi } from './types'
+
+const NOTES_LINES = 4
+
+function Notes({ notes }: { notes: string | null }) {
+  const [lines, setLines] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+  if (!notes) return null
+  return (
+    <View style={styles.field}>
+      <Text variant="muted">{LABEL_NOTES}</Text>
+      <View>
+        <Text
+          testID={COFFEE_NOTES_MEASURE_TEST_ID}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onTextLayout={(event) => setLines(event.nativeEvent.lines.length)}
+          style={styles.measure}
+        >
+          {notes}
+        </Text>
+        <Text
+          testID={COFFEE_NOTES_TEST_ID}
+          selectable={expanded || (lines > 0 && lines <= NOTES_LINES)}
+          numberOfLines={expanded ? undefined : NOTES_LINES}
+        >
+          {notes}
+        </Text>
+      </View>
+      {!expanded && lines > NOTES_LINES ? (
+        <Button
+          title={SHOW_MORE}
+          variant="link"
+          size="sm"
+          style={styles.showMore}
+          onPress={() => setExpanded(true)}
+        />
+      ) : null}
+    </View>
+  )
+}
 
 function Field({ label, value }: { label: string; value: string | null }) {
   if (!value) return null
@@ -153,7 +196,7 @@ export function CoffeeDetail({
                   .flatMap((v) => (v ? [v.name] : []))
                   .join(', ')}
               />
-              <Field label={LABEL_NOTES} value={coffee.notes} />
+              <Notes notes={coffee.notes} />
               {coffee.isDialedIn ? (
                 <Text style={styles.dialedIn}>{DIALED_IN}</Text>
               ) : null}
@@ -232,6 +275,8 @@ const styles = StyleSheet.create({
   },
   subtitle: { marginTop: theme.space(2) },
   field: { gap: theme.space(0.5) },
+  measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
+  showMore: { alignSelf: 'flex-start' },
   // Bold, not terracotta: terracotta text on a white card is only 3.7:1.
   dialedIn: { fontWeight: '600' },
   error: { alignItems: 'center', gap: theme.space(2) },

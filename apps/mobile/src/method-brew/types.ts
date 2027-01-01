@@ -7,6 +7,7 @@ import type { BrewEnvironment } from './copy'
 export type MethodBrewRow = {
   id: string
   coffeeName: string
+  roasterName: string | null
   methodName: string
   brewingDeviceId: string | null
   grindSetting: string | null

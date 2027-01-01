@@ -5,12 +5,14 @@ export type NamedOption = {
   id: string
   name: string
   label?: string
+  detail?: string
 }
 
 export type ShotRow = {
   id: string
   coffeeId: string
   coffeeName: string
+  roasterName: string | null
   grinderId: string | null
   brewingDeviceId: string | null
   roastDate: string | null

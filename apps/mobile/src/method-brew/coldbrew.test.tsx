@@ -29,7 +29,8 @@ import type { MethodBrewApi, MethodBrewRow } from './types'
 
 const BREW: MethodBrewRow = {
   id: 'cold-1',
-  coffeeName: 'Huila · Onyx',
+  coffeeName: 'Huila',
+  roasterName: 'Onyx',
   methodName: '',
   grindSetting: '28',
   dose: '100',

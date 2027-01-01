@@ -36,6 +36,7 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from '../ui/fields'
+import { markLabel } from '../dialed-in/copy'
 import { idleDialedInApi } from '../dialed-in/types'
 import { ShotForm, consumeHardwareBack } from './ShotForm'
 import {
@@ -128,6 +129,7 @@ function seedShot(overrides: Partial<ShotRow> = {}): ShotRow {
     id: 'shot-1',
     coffeeId: COFFEE,
     coffeeName: 'Ethiopia Guji',
+    roasterName: null,
     grinderId: GRINDER,
     brewingDeviceId: ESP_DEVICE,
     roastDate: '2026-05-01',
@@ -240,10 +242,8 @@ function fakeApi(
             coffeeId: input.coffeeId,
             coffeeName:
               initial.coffees.find((coffee) => coffee.id === input.coffeeId)
-                ?.label ??
-              initial.coffees.find((coffee) => coffee.id === input.coffeeId)
-                ?.name ??
-              'Unknown coffee',
+                ?.name ?? 'Unknown coffee',
+            roasterName: null,
             grinderId: input.grinderId,
             brewingDeviceId: input.brewingDeviceId,
             roastDate: input.roastDate,
@@ -464,6 +464,7 @@ describe('log espresso shot', () => {
             id: 'shot-1',
             coffeeId: COFFEE,
             coffeeName: 'Ethiopia Guji',
+            roasterName: null,
             grinderId: GRINDER,
             brewingDeviceId: ESP_DEVICE,
             roastDate: '2026-05-01',
@@ -736,6 +737,7 @@ describe('log espresso shot', () => {
       id: `shot-${created.length + 1}`,
       coffeeId: input.coffeeId,
       coffeeName: 'Ethiopia Guji',
+      roasterName: null,
       grinderId: input.grinderId,
       brewingDeviceId: input.brewingDeviceId,
       roastDate: input.roastDate,
@@ -909,11 +911,13 @@ describe('log espresso shot', () => {
             id: sey,
             name: 'Ethiopia Guji',
             label: 'Ethiopia Guji · Sey',
+            detail: 'Sey',
           },
           {
             id: heart,
             name: 'Ethiopia Guji',
             label: 'Ethiopia Guji · Heart',
+            detail: 'Heart',
           },
         ],
         shots: [],
@@ -926,10 +930,14 @@ describe('log espresso shot', () => {
 
     expect(screen.getByLabelText('Ethiopia Guji · Sey')).toBeTruthy()
     expect(screen.getByLabelText('Ethiopia Guji · Heart')).toBeTruthy()
-    expect(screen.getByText('Ethiopia Guji · Sey')).toBeTruthy()
-    expect(screen.getByText('Ethiopia Guji · Heart')).toBeTruthy()
-    expect(screen.getByTestId(selectOptionTestId(sey))).toBeTruthy()
-    expect(screen.getByTestId(selectOptionTestId(heart))).toBeTruthy()
+    for (const [id, roaster] of [
+      [sey, 'Sey'],
+      [heart, 'Heart'],
+    ]) {
+      const option = within(screen.getByTestId(selectOptionTestId(id)))
+      expect(option.getByText('Ethiopia Guji')).toBeTruthy()
+      expect(option.getByText(roaster)).toBeTruthy()
+    }
     expect(screen.queryByTestId(selectOptionTestId('Ethiopia Guji'))).toBeNull()
 
     await fireEvent.changeText(
@@ -1124,6 +1132,7 @@ describe('log espresso shot', () => {
           id: 'shot-new',
           coffeeId: created[0].coffeeId,
           coffeeName: 'Ethiopia Guji',
+          roasterName: null,
           grinderId: created[0].grinderId,
           brewingDeviceId: created[0].brewingDeviceId,
           roastDate: created[0].roastDate,
@@ -3202,19 +3211,24 @@ describe('log espresso shot', () => {
     const { api } = fakeApi(
       catalog({
         shots: [
-          seedShot({
-            id: 'shot-sey',
-            coffeeName: 'Ethiopia Guji · Sey',
-          }),
-          seedShot({
-            id: 'shot-onyx',
-            coffeeName: 'Ethiopia Guji · Onyx',
-          }),
+          seedShot({ id: 'shot-sey', roasterName: 'Sey' }),
+          seedShot({ id: 'shot-onyx', roasterName: 'Onyx' }),
         ],
       }),
     )
     await renderApp(<App auth={signedIn} espresso={api} />)
-    expect(screen.getByText('Ethiopia Guji · Sey')).toBeTruthy()
-    expect(screen.getByText('Ethiopia Guji · Onyx')).toBeTruthy()
+    for (const [id, roaster] of [
+      ['shot-sey', 'Sey'],
+      ['shot-onyx', 'Onyx'],
+    ]) {
+      const row = within(screen.getByTestId(`${SHOT_ROW_TEST_ID_PREFIX}${id}`))
+      expect(row.getByText('Ethiopia Guji')).toBeTruthy()
+      expect(row.getByText(roaster)).toBeTruthy()
+      expect(
+        row.getByRole('button', {
+          name: markLabel(`Ethiopia Guji · ${roaster}`),
+        }),
+      ).toBeTruthy()
+    }
   })
 })

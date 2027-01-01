@@ -138,7 +138,7 @@ const COFFEE: CoffeeRow = {
   name: 'Ethiopia Guji',
   notes: null,
   roasterId: null,
-  roaster: null,
+  roaster: { name: 'Sey' },
   roastLevelId: null,
   roastLevel: null,
   origins: [],
@@ -192,6 +192,7 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
     id: brew.id,
     coffeeId: brew.coffeeId,
     coffeeName: brew.coffeeName,
+    roasterName: null,
     grinderId: 'grinder-ode',
     brewingDeviceId: brew.brewingDeviceId,
     roastDate: null,
@@ -229,6 +230,7 @@ function fakeServer(initial: Array<string> = ['shot-a', 'shot-sealed']) {
   const coldRow = (brew: Brew): MethodBrewRow => ({
     id: brew.id,
     coffeeName: brew.coffeeName,
+    roasterName: null,
     methodName: '',
     brewingDeviceId: brew.brewingDeviceId,
     grindSetting: brew.grindSetting,
@@ -359,7 +361,10 @@ describe('Dialed-in Brews', () => {
       screen.getByTestId(selectTriggerTestId(LABEL_FILTER_COFFEE)),
     )
     expect(await screen.findByTestId(selectOptionTestId(LINTONG))).toBeTruthy()
-    expect(screen.getByTestId(selectOptionTestId(GUJI))).toBeTruthy()
+    const guji = screen.getByTestId(selectOptionTestId(GUJI))
+    expect(guji.props.accessibilityLabel).toBe('Ethiopia Guji · Sey')
+    expect(within(guji).getByText('Ethiopia Guji')).toBeTruthy()
+    expect(within(guji).getByText('Sey')).toBeTruthy()
     expect(screen.queryByTestId(selectOptionTestId(HUILA))).toBeNull()
     await fireEvent.press(screen.getByTestId(selectOptionTestId(GUJI)))
     await fireEvent.press(screen.getByTestId(DIALED_IN_ONLY_TEST_ID))

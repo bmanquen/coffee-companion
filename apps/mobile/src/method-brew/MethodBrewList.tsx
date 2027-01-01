@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
+import { coffeeOptionLabel } from '@coffee-companion/brew-display'
 import { LOAD_MORE_SHOTS, TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
@@ -138,14 +139,24 @@ export function MethodBrewList({
       renderItem={({ item }) => (
         <Card testID={`${kind.rowTestIdPrefix}${item.id}`}>
           <OpenBrew id={item.id} onOpen={() => onOpen(item.id)}>
-            <Text style={styles.name}>{item.coffeeName}</Text>
+            <Text style={styles.name} numberOfLines={2}>
+              {item.coffeeName}
+            </Text>
+            {item.roasterName ? (
+              <Text variant="muted" numberOfLines={1}>
+                {item.roasterName}
+              </Text>
+            ) : null}
             <Text variant="muted">{methodBrewSummary(item, kind)}</Text>
           </OpenBrew>
           <DialedInToggle
             api={dialedIn}
             userId={userId}
             brew={{ ...item, method: kind.name }}
-            coffeeName={item.coffeeName}
+            coffeeName={coffeeOptionLabel({
+              name: item.coffeeName,
+              roaster: { name: item.roasterName },
+            })}
           />
         </Card>
       )}
