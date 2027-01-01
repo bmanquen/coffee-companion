@@ -56,6 +56,20 @@ describe('Field on Android', () => {
     expect(input().props.selection).toBeUndefined()
   })
 
+  it('treats a touch that turned into a scroll as no tap, so a later Next still puts the cursor at the end', async () => {
+    await renderName()
+    const input = () => screen.getByTestId(fieldTestId('Name'))
+
+    await fireEvent(input(), 'pressIn')
+    await fireEvent(input(), 'touchCancel')
+    await fireEvent(input(), 'focus')
+
+    expect(input().props.selection).toEqual({
+      start: LONG_NAME.length,
+      end: LONG_NAME.length,
+    })
+  })
+
   it('leaves a multiline field alone', async () => {
     await renderName(true)
     expect(

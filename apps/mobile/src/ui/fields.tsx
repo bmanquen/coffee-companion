@@ -190,6 +190,9 @@ export function Field({
         onPressIn={() => {
           tapped.current = true
         }}
+        onTouchCancel={() => {
+          tapped.current = false
+        }}
         onFocus={() => {
           setCursor(tapped.current ? 'free' : 'end')
         }}
