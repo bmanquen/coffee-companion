@@ -597,21 +597,25 @@ describe('Coffees', () => {
       expect(screen.getByTestId(COFFEE_NOTES_TEST_ID).props.numberOfLines).toBe(
         4,
       )
+      expect(screen.getByTestId(COFFEE_NOTES_TEST_ID).props.selectable).toBe(
+        true,
+      )
       expect(screen.queryByRole('button', { name: SHOW_MORE })).toBeNull()
       await short.unmount()
 
       await render(detail({ ...COFFEES[0], notes }))
       const shown = () => screen.getByTestId(COFFEE_NOTES_TEST_ID)
       expect(shown().props.children).toBe(notes)
-      expect(shown().props.selectable).toBe(true)
       expect(measurer().props.importantForAccessibility).toBe(
         'no-hide-descendants',
       )
       await measured(30)
       expect(shown().props.numberOfLines).toBe(4)
+      expect(shown().props.selectable).toBe(false)
 
       await fireEvent.press(screen.getByRole('button', { name: SHOW_MORE }))
       expect(shown().props.numberOfLines).toBeUndefined()
+      expect(shown().props.selectable).toBe(true)
       expect(shown().props.children).toBe(notes)
       expect(screen.queryByRole('button', { name: SHOW_MORE })).toBeNull()
     } finally {

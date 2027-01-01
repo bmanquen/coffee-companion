@@ -63,7 +63,7 @@ function Notes({ notes }: { notes: string | null }) {
         </Text>
         <Text
           testID={COFFEE_NOTES_TEST_ID}
-          selectable
+          selectable={expanded || (lines > 0 && lines <= NOTES_LINES)}
           numberOfLines={expanded ? undefined : NOTES_LINES}
         >
           {notes}
