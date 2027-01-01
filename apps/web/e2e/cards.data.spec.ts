@@ -927,7 +927,25 @@ for (const path of ['/brews', '/dashboard?method=espresso']) {
     await expect(card).toBeVisible()
     const title = card.locator('.font-medium').first()
     expect(await title.innerText()).toBe('Guatemala Huehuetenango')
-    await expect(card.getByText('Sey', { exact: true })).toBeVisible()
+    const roaster = card.getByText('Sey', { exact: true })
+    await expect(roaster).toBeVisible()
+    const titleBox = await title.boundingBox()
+    const roasterBox = await roaster.boundingBox()
+    expect(roasterBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (titleBox?.y ?? Infinity) + (titleBox?.height ?? 0) - 1,
+    )
+    const colorOf = (el: Element) => getComputedStyle(el).color
+    const roasterColor = await roaster.evaluate(colorOf)
+    expect(roasterColor).not.toBe(await title.evaluate(colorOf))
+    const muted = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.className = 'text-muted-foreground'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    expect(roasterColor).toBe(muted)
 
     await waitForHydration(card)
     await card.click()
