@@ -5,6 +5,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   TextInput,
@@ -13,7 +14,12 @@ import {
 import { apiErrorMessage } from '../api-error'
 import { Text } from './text'
 import { theme } from './theme'
-import type { TextInputProps } from 'react-native'
+import type { ComponentRef, Ref } from 'react'
+import type {
+  KeyboardAvoidingViewProps,
+  ScrollViewProps,
+  TextInputProps,
+} from 'react-native'
 
 const { colors, fontSize, radius, space } = theme
 
@@ -21,6 +27,42 @@ const SEARCH_PLACEHOLDER = 'Search...'
 const NO_RESULTS = 'No results found.'
 const ADD_FAILED = 'Something went wrong. Try again.'
 const ADDING = 'Adding…'
+
+export function formKeyboardAvoiding(): KeyboardAvoidingViewProps['behavior'] {
+  return Platform.OS === 'ios' ? undefined : 'padding'
+}
+
+export function formScrollKeyboard(): Pick<
+  ScrollViewProps,
+  'keyboardDismissMode' | 'automaticallyAdjustKeyboardInsets'
+> {
+  return {
+    keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
+    automaticallyAdjustKeyboardInsets: true,
+  }
+}
+
+const NUMBER_PADS = new Set(['decimal-pad', 'number-pad', 'numeric'])
+
+type FieldInput = ComponentRef<typeof TextInput>
+
+export function useFieldChain<TKey extends string>(keys: Array<TKey>) {
+  const inputs = useRef(new Map<TKey, FieldInput>())
+  const focus = (index: number) => inputs.current.get(keys[index])?.focus()
+  return (key: TKey) => {
+    const index = keys.indexOf(key)
+    return {
+      ref: (input: FieldInput | null) => {
+        if (input) inputs.current.set(key, input)
+        else inputs.current.delete(key)
+      },
+      onNext:
+        index >= 0 && index < keys.length - 1
+          ? () => focus(index + 1)
+          : undefined,
+    }
+  }
+}
 
 export function fieldSlug(label: string) {
   return label
@@ -90,19 +132,28 @@ export function Field({
   autoComplete,
   autoCapitalize,
   maxLength,
+  ref,
+  onNext,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   error?: string
-  keyboardType?: 'default' | 'decimal-pad' | 'number-pad' | 'email-address'
+  keyboardType?:
+    'default' | 'decimal-pad' | 'number-pad' | 'numeric' | 'email-address'
   multiline?: boolean
   disabled?: boolean
   secureTextEntry?: boolean
   autoComplete?: TextInputProps['autoComplete']
   autoCapitalize?: TextInputProps['autoCapitalize']
   maxLength?: number
+  ref?: Ref<FieldInput>
+  onNext?: () => void
 }) {
+  const shownKeyboard =
+    Platform.OS === 'ios' && NUMBER_PADS.has(keyboardType)
+      ? 'numbers-and-punctuation'
+      : keyboardType
   return (
     <View style={styles.field}>
       <Text variant="label">{label}</Text>
@@ -112,10 +163,16 @@ export function Field({
         accessibilityHint={error}
         accessibilityState={disabled ? { disabled: true } : undefined}
         testID={fieldTestId(label)}
+        ref={ref}
         value={value}
         editable={!disabled}
         onChangeText={disabled ? undefined : onChange}
-        keyboardType={keyboardType}
+        keyboardType={shownKeyboard}
+        returnKeyType={multiline ? undefined : onNext ? 'next' : 'done'}
+        submitBehavior={
+          multiline ? undefined : onNext ? 'submit' : 'blurAndSubmit'
+        }
+        onSubmitEditing={multiline ? undefined : onNext}
         multiline={multiline}
         secureTextEntry={secureTextEntry}
         autoComplete={autoComplete}
