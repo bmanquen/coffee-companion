@@ -70,6 +70,24 @@ describe('Field on Android', () => {
     })
   })
 
+  it('keeps showing the start when autofill changes the text of an unfocused field', async () => {
+    const view = await render(
+      <Field label="Name" value="" onChange={() => {}} />,
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(fieldTestId('Name')),
+      LONG_NAME,
+    )
+    await view.rerender(
+      <Field label="Name" value={LONG_NAME} onChange={() => {}} />,
+    )
+
+    expect(screen.getByTestId(fieldTestId('Name')).props.selection).toEqual({
+      start: 0,
+      end: 0,
+    })
+  })
+
   it('leaves a multiline field alone', async () => {
     await renderName(true)
     expect(

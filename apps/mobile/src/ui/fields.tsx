@@ -187,14 +187,19 @@ export function Field({
               ? { start: 0, end: 0 }
               : { start: value.length, end: value.length }
         }
-        onPressIn={() => {
-          tapped.current = true
-        }}
+        onPressIn={
+          disabled
+            ? undefined
+            : () => {
+                tapped.current = true
+              }
+        }
         onTouchCancel={() => {
           tapped.current = false
         }}
         onFocus={() => {
           setCursor(tapped.current ? 'free' : 'end')
+          tapped.current = false
         }}
         onBlur={() => {
           tapped.current = false
@@ -208,7 +213,7 @@ export function Field({
           disabled
             ? undefined
             : (text) => {
-                setCursor('free')
+                setCursor((current) => (current === 'end' ? 'free' : current))
                 onChange(text)
               }
         }
