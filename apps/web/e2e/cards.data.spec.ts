@@ -570,6 +570,11 @@ test.describe('phone layout at large text', () => {
         expect(inside, 'Dialed-in label hidden or outside its toggle').toBe(
           true,
         )
+        const chevron = card.locator('button[aria-label="Details"] svg')
+        await expect(chevron).toBeVisible()
+        const chevronBox = await chevron.boundingBox()
+        expect(chevronBox?.width ?? 0).toBeGreaterThan(1)
+        expect(chevronBox?.height ?? 0).toBeGreaterThan(1)
       }
     })
   }

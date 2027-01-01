@@ -474,7 +474,7 @@ for (const { width, textSize } of [
       const spans = await option.evaluate((el) =>
         [...el.querySelectorAll('span > span')].map((span) => {
           const box = span.getBoundingClientRect()
-          return box.width > 0 && box.height > 0
+          return box.width > 1 && box.height > 1
         }),
       )
       expect(spans).toEqual([true, true])
@@ -600,7 +600,11 @@ for (const { width, textSize } of [
     }
     expect(layout.pro.top).toBeLessThan(layout.log.bottom)
     expect(layout.log.top).toBeLessThan(layout.pro.bottom)
-    expect(await clippedInside(logBrew.locator('xpath=../..'))).toEqual([])
+    const banner = logBrew.locator('xpath=../..')
+    expect(await clippedInside(banner)).toEqual([])
+    await expect(async () => {
+      expect(await clippedByAncestors(banner)).toEqual([])
+    }).toPass({ timeout: 5_000 })
   })
 }
 
