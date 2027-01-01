@@ -5,15 +5,22 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { Text } from './text'
-import { theme } from './theme'
-import type { TextInputProps } from 'react-native'
+import { ACCESSIBILITY_FONT_SCALE, theme } from './theme'
+import type { ComponentRef, Ref } from 'react'
+import type {
+  KeyboardAvoidingViewProps,
+  ScrollViewProps,
+  TextInputProps,
+} from 'react-native'
 
 const { colors, fontSize, radius, space } = theme
 
@@ -21,6 +28,43 @@ const SEARCH_PLACEHOLDER = 'Search...'
 const NO_RESULTS = 'No results found.'
 const ADD_FAILED = 'Something went wrong. Try again.'
 const ADDING = 'Adding…'
+const SHEET_MAX_FONT_SCALE = 2.4
+
+export function formKeyboardAvoiding(): KeyboardAvoidingViewProps['behavior'] {
+  return Platform.OS === 'ios' ? undefined : 'padding'
+}
+
+export function formScrollKeyboard(): Pick<
+  ScrollViewProps,
+  'keyboardDismissMode' | 'automaticallyAdjustKeyboardInsets'
+> {
+  return {
+    keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
+    automaticallyAdjustKeyboardInsets: true,
+  }
+}
+
+const NUMBER_PADS = new Set(['decimal-pad', 'number-pad', 'numeric'])
+
+type FieldInput = ComponentRef<typeof TextInput>
+
+export function useFieldChain<TKey extends string>(keys: Array<TKey>) {
+  const inputs = useRef(new Map<TKey, FieldInput>())
+  const focus = (index: number) => inputs.current.get(keys[index])?.focus()
+  return (key: TKey) => {
+    const index = keys.indexOf(key)
+    return {
+      ref: (input: FieldInput | null) => {
+        if (input) inputs.current.set(key, input)
+        else inputs.current.delete(key)
+      },
+      onNext:
+        index >= 0 && index < keys.length - 1
+          ? () => focus(index + 1)
+          : undefined,
+    }
+  }
+}
 
 export function fieldSlug(label: string) {
   return label
@@ -90,19 +134,28 @@ export function Field({
   autoComplete,
   autoCapitalize,
   maxLength,
+  ref,
+  onNext,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   error?: string
-  keyboardType?: 'default' | 'decimal-pad' | 'number-pad' | 'email-address'
+  keyboardType?:
+    'default' | 'decimal-pad' | 'number-pad' | 'numeric' | 'email-address'
   multiline?: boolean
   disabled?: boolean
   secureTextEntry?: boolean
   autoComplete?: TextInputProps['autoComplete']
   autoCapitalize?: TextInputProps['autoCapitalize']
   maxLength?: number
+  ref?: Ref<FieldInput>
+  onNext?: () => void
 }) {
+  const shownKeyboard =
+    Platform.OS === 'ios' && NUMBER_PADS.has(keyboardType)
+      ? 'numbers-and-punctuation'
+      : keyboardType
   return (
     <View style={styles.field}>
       <Text variant="label">{label}</Text>
@@ -112,10 +165,16 @@ export function Field({
         accessibilityHint={error}
         accessibilityState={disabled ? { disabled: true } : undefined}
         testID={fieldTestId(label)}
+        ref={ref}
         value={value}
         editable={!disabled}
         onChangeText={disabled ? undefined : onChange}
-        keyboardType={keyboardType}
+        keyboardType={shownKeyboard}
+        returnKeyType={multiline ? undefined : onNext ? 'next' : 'done'}
+        submitBehavior={
+          multiline ? undefined : onNext ? 'submit' : 'blurAndSubmit'
+        }
+        onSubmitEditing={multiline ? undefined : onNext}
         multiline={multiline}
         secureTextEntry={secureTextEntry}
         autoComplete={autoComplete}
@@ -164,6 +223,7 @@ export function SelectField({
   emptyAction?: { label: string; onPress: () => void }
 }) {
   const [open, setOpen] = useState(false)
+  const { fontScale } = useWindowDimensions()
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
@@ -267,7 +327,10 @@ export function SelectField({
             <View
               collapsable={false}
               testID={selectSheetTestId(label)}
-              style={styles.sheet}
+              style={[
+                styles.sheet,
+                fontScale >= ACCESSIBILITY_FONT_SCALE && styles.sheetTall,
+              ]}
             >
               <Text accessibilityRole="header" variant="heading">
                 {label}
@@ -276,6 +339,7 @@ export function SelectField({
                 accessibilityLabel={`Search ${label}`}
                 testID={selectSearchTestId(label)}
                 placeholder={SEARCH_PLACEHOLDER}
+                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                 maxLength={NAME_MAX_LENGTH}
                 value={query}
                 onChangeText={(next) => {
@@ -296,7 +360,10 @@ export function SelectField({
                   onPress={() => void add()}
                   style={styles.option}
                 >
-                  <Text style={styles.add}>
+                  <Text
+                    style={styles.add}
+                    maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  >
                     {adding ? ADDING : `Add "${typed}"`}
                   </Text>
                 </Pressable>
@@ -317,10 +384,20 @@ export function SelectField({
                       }}
                       style={styles.option}
                     >
-                      <Text style={styles.add}>{emptyAction.label}</Text>
+                      <Text
+                        style={styles.add}
+                        maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                      >
+                        {emptyAction.label}
+                      </Text>
                     </Pressable>
                   ) : (
-                    <Text variant="muted">{NO_RESULTS}</Text>
+                    <Text
+                      variant="muted"
+                      maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                    >
+                      {NO_RESULTS}
+                    </Text>
                   )
                 }
                 renderItem={({ item }) => {
@@ -340,7 +417,9 @@ export function SelectField({
                         item.id === value ? styles.optionSelected : null,
                       ]}
                     >
-                      <Text>{text}</Text>
+                      <Text maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}>
+                        {text}
+                      </Text>
                     </Pressable>
                   )
                 }}
@@ -416,6 +495,7 @@ const styles = StyleSheet.create({
     paddingBottom: space(8),
     gap: space(3),
   },
+  sheetTall: { maxHeight: '90%' },
   option: {
     paddingVertical: space(3),
     paddingHorizontal: space(2),

@@ -7,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
@@ -56,6 +57,7 @@ export function EquipmentList({
   onKindChange: (kind: GearKind) => void
   onOpen: (open: OpenGear) => void
 }) {
+  const { fontScale } = useWindowDimensions()
   const equipment = useQuery({
     queryKey: [EQUIPMENT_QUERY_KEY, userId],
     queryFn: () => api.list(),
@@ -185,7 +187,7 @@ export function EquipmentList({
               <SymbolView
                 name={{ ios: 'chevron.right', android: 'chevron_right' }}
                 tintColor={theme.colors.mutedForeground}
-                size={16}
+                size={16 * fontScale}
               />
             </ListRow>
           </View>

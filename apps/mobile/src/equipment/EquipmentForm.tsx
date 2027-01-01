@@ -19,7 +19,14 @@ import { cancelSetupCatalogReads } from '../home/brew-setup'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
-import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import {
+  ErrorBanner,
+  Field,
+  SelectField,
+  formKeyboardAvoiding,
+  formScrollKeyboard,
+  useFieldChain,
+} from '../ui/fields'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import {
@@ -115,6 +122,7 @@ export function EquipmentForm({
   const [draft, setDraft] = useState(() => draftFrom(open))
   const [errors, setErrors] = useState<DraftErrors>({})
   const [confirming, setConfirming] = useState(false)
+  const chain = useFieldChain(['name', 'brand'])
   const typesKey = [DEVICE_TYPES_QUERY_KEY, userId]
   const types = useQuery({
     queryKey: typesKey,
@@ -194,11 +202,12 @@ export function EquipmentForm({
   const heading = gear ? copy.edit : copy.add
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+    <KeyboardAvoidingView behavior={formKeyboardAvoiding()} style={styles.fill}>
       <ScrollView
         accessibilityLabel={heading}
         testID={EQUIPMENT_FORM_TEST_ID}
         keyboardShouldPersistTaps="handled"
+        {...formScrollKeyboard()}
         contentContainerStyle={styles.form}
         style={styles.fill}
       >
@@ -215,6 +224,7 @@ export function EquipmentForm({
           </Text>
           <Field
             label={LABEL_NAME}
+            {...chain('name')}
             value={draft.name}
             onChange={(name) => edit({ name })}
             error={errors.name}
@@ -223,6 +233,7 @@ export function EquipmentForm({
           />
           <Field
             label={LABEL_BRAND}
+            {...chain('brand')}
             value={draft.brand}
             onChange={(brand) => edit({ brand })}
             error={errors.brand}

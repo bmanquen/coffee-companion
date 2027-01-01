@@ -1,14 +1,20 @@
 import { coffeeMatchesSearch } from '@coffee-companion/brew-display'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
 import { ListRow } from '../ui/list-row'
 import { SearchField } from '../ui/search-field'
 import { Text } from '../ui/text'
-import { theme } from '../ui/theme'
+import { ACCESSIBILITY_FONT_SCALE, theme } from '../ui/theme'
 import {
   ADD_COFFEE,
   ADD_COFFEE_TEST_ID,
@@ -57,6 +63,7 @@ export function CoffeeList({
   onOpen: (coffee: CoffeeRow) => void
   onAdd: () => void
 }) {
+  const { fontScale } = useWindowDimensions()
   const coffees = useCoffees(api, userId)
   const rows = useMemo(
     () => (coffees.data ?? []).filter((c) => coffeeMatchesSearch(search, c)),
@@ -75,7 +82,12 @@ export function CoffeeList({
       keyExtractor={(coffee) => coffee.id}
       ListHeaderComponent={
         <View style={styles.header}>
-          <View style={styles.titleRow}>
+          <View
+            style={[
+              styles.titleRow,
+              fontScale >= ACCESSIBILITY_FONT_SCALE && styles.titleStacked,
+            ]}
+          >
             <Text accessibilityRole="header" variant="title">
               {COFFEES_HEADING}
             </Text>
@@ -153,6 +165,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  titleStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: theme.space(2),
   },
   error: { alignItems: 'center', gap: theme.space(2) },
   name: { fontWeight: '600' },
