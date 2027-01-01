@@ -991,6 +991,21 @@ describe('EspressoBrewsSection', () => {
     ).not.toContain('line-clamp')
   })
 
+  it('renders a long coffee name in full in the table and on the card', () => {
+    const longName = `Ethiopia Guji${' Washed Natural Anaerobic Honey Lot 42'.repeat(3)}`
+    const { queryClient, trpc, Wrapper } = createTestProviders()
+    seedLog(queryClient, trpc, [
+      makeRecentShot({
+        id: 's1',
+        coffeeId: 'c1',
+        coffee: makeRecentCoffee({ id: 'c1', name: longName }),
+      }),
+    ])
+
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
+    expect(screen.getAllByText(longName)).toHaveLength(2)
+  })
+
   it('re-enables Load more when the filter changes during a load-more', async () => {
     let settleLoadMore = () => {}
     const pendingLoadMore = new Promise<Response>((resolve) => {

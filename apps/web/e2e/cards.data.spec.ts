@@ -926,17 +926,8 @@ for (const path of ['/brews', '/dashboard?method=espresso']) {
       .first()
     await expect(card).toBeVisible()
     const title = card.locator('.font-medium').first()
-    expect(await title.innerText()).toBe('Guatemala Huehuetenango')
     const roaster = card.getByText('Sey', { exact: true })
-    await expect(roaster).toBeVisible()
-    const titleBox = await title.boundingBox()
-    const roasterBox = await roaster.boundingBox()
-    expect(roasterBox?.y ?? 0).toBeGreaterThanOrEqual(
-      (titleBox?.y ?? Infinity) + (titleBox?.height ?? 0) - 1,
-    )
     const colorOf = (el: Element) => getComputedStyle(el).color
-    const roasterColor = await roaster.evaluate(colorOf)
-    expect(roasterColor).not.toBe(await title.evaluate(colorOf))
     const muted = await page.evaluate(() => {
       const probe = document.createElement('span')
       probe.className = 'text-muted-foreground'
@@ -945,7 +936,22 @@ for (const path of ['/brews', '/dashboard?method=espresso']) {
       probe.remove()
       return color
     })
-    expect(roasterColor).toBe(muted)
+    for (const size of [{ width: 834, height: 900 }, mobile]) {
+      await page.setViewportSize(size)
+      await expect(card).toBeVisible()
+      expect(await title.innerText(), `${size.width}px title`).toBe(
+        'Guatemala Huehuetenango',
+      )
+      await expect(roaster).toBeVisible()
+      const titleBox = await title.boundingBox()
+      const roasterBox = await roaster.boundingBox()
+      expect(roasterBox?.y ?? 0).toBeGreaterThanOrEqual(
+        (titleBox?.y ?? Infinity) + (titleBox?.height ?? 0) - 1,
+      )
+      const roasterColor = await roaster.evaluate(colorOf)
+      expect(roasterColor).not.toBe(await title.evaluate(colorOf))
+      expect(roasterColor).toBe(muted)
+    }
 
     await waitForHydration(card)
     await card.click()
@@ -961,14 +967,21 @@ for (const path of ['/brews', '/dashboard?method=espresso']) {
         (p) => p.textContent === 'Sey',
       )
       if (!name || !roasterLine) return null
-      const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT)
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (node.textContent?.includes('Guatemala Huehuetenango')) {
-          node.textContent += longText
-          break
+      const lengthen = (root: Element, text: string) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent?.includes(text)) {
+            node.textContent += longText
+            return true
+          }
         }
+        return false
       }
-      roasterLine.append(longText)
+      if (
+        !lengthen(name, 'Guatemala Huehuetenango') ||
+        !lengthen(roasterLine, 'Sey')
+      )
+        return null
       const measure = (root: Element) => ({
         lines:
           root.getBoundingClientRect().height /
@@ -1091,6 +1104,7 @@ for (const { width, textSize } of [
     await page.goto('/brews?method=aeropress')
     const card = page.locator(mobileCards).first()
     await expect(card).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
     await page.evaluate((size) => {
       document.documentElement.style.fontSize = size
     }, textSize)
