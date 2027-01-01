@@ -72,6 +72,11 @@ export function AuthenticatedLayout() {
     isPending: browserSessionPending,
     error: browserSessionError,
   } = authClient.useSession()
+  const mountedUserId = useRef(userId)
+
+  useEffect(() => {
+    if (userId !== mountedUserId.current) window.location.reload()
+  }, [userId])
 
   useEffect(() => {
     if (browserSessionPending || browserSessionError) return

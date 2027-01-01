@@ -151,22 +151,60 @@ test('a failed session check keeps a signed-in page open', async ({ page }) => {
   await expect(page.locator('button[aria-label="Account menu"]')).toBeAttached()
 })
 
+async function expectEmptyAccount(page: Page) {
+  await clickUntil(
+    page.getByRole('button', { name: 'Account menu' }),
+    page.getByText(`${E2E_USER_EMPTY}@example.com`),
+  )
+  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByText('Ethiopia Guji')).toHaveCount(0)
+}
+
+async function openSeededDashboard(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/dashboard?method=aeropress')
+  await expect(
+    page.getByText('Ethiopia Guji').filter({ visible: true }).first(),
+  ).toBeVisible()
+  await page.waitForLoadState('networkidle')
+}
+
 test('switching accounts in another tab reloads the page for the new account', async ({
   page,
   context,
   baseURL,
 }) => {
-  await page.goto('/dashboard?method=aeropress')
-  await expect(page.getByText('Ethiopia Guji').first()).toBeVisible()
-  await page.waitForLoadState('networkidle')
+  await openSeededDashboard(page)
   await context.addCookies([
     { name: 'e2e_auth', value: E2E_USER_EMPTY, url: baseURL },
   ])
   await page.evaluate(() => {
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await expect(page.getByText('Ethiopia Guji')).toHaveCount(0)
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expectEmptyAccount(page)
+})
+
+test('signing out and into another account in another tab reloads the page', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await openSeededDashboard(page)
+  let checks = 0
+  await page.route('**/api/auth/get-session**', (route) => {
+    checks += 1
+    return checks === 1
+      ? route.fulfill({ contentType: 'application/json', body: 'null' })
+      : route.continue()
+  })
+  await context.addCookies([
+    { name: 'e2e_auth', value: E2E_USER_EMPTY, url: baseURL },
+  ])
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expectEmptyAccount(page)
 })
 
 test('the picker lists every method alphabetically and switches feeds', async ({
