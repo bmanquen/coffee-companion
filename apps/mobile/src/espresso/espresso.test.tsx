@@ -16,9 +16,11 @@ import {
   StyleSheet,
   TextInput,
 } from 'react-native'
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
+  ROAST_DATE_AFTER_BREW,
 } from '@coffee-companion/api/lib/text-limits'
 import { TRPC_CONFLICT } from '../api-error'
 import { App } from '../App'
@@ -1817,6 +1819,37 @@ describe('log espresso shot', () => {
     expect(prefillFor).toEqual([COFFEE])
     // The coffee's own lookup, not a walk through the history pages.
     expect(cursors.filter((cursor) => cursor != null)).toEqual([])
+  })
+
+  it('clears a roast date error when another coffee is chosen', async () => {
+    const now = new Date()
+    const tomorrow = calendarDateFromLocalDate(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12),
+    )
+    const { api, created } = fakeApi(
+      catalog({
+        coffees: [
+          { id: COFFEE, name: 'Ethiopia Guji' },
+          { id: COFFEE_B, name: 'Colombia Huila' },
+        ],
+        shots: [seedShot({ roastDate: tomorrow })],
+      }),
+    )
+    await renderApp(<App auth={signedIn} espresso={api} />)
+    await openForm()
+    await pickSelect(LABEL_COFFEE, COFFEE)
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate(tomorrow)),
+    )
+    await enterRecipe()
+    await press(LOG)
+    expect(screen.getByText(ROAST_DATE_AFTER_BREW)).toBeTruthy()
+
+    await pickSelect(LABEL_COFFEE, COFFEE_B)
+
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
+    expect(screen.queryByText(ROAST_DATE_AFTER_BREW)).toBeNull()
+    expect(created).toHaveLength(0)
   })
 
   it('clears the previous coffee’s roast date as soon as another coffee is chosen', async () => {

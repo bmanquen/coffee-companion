@@ -46,6 +46,12 @@ export function formatCalendarDate(value: string) {
   )
 }
 
+function pickerStart(value: string, now: Date) {
+  return value && value <= calendarDateFromLocalDate(now)
+    ? localDateFromCalendarDate(value)
+    : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+}
+
 export function DateField({
   label,
   value,
@@ -68,7 +74,7 @@ export function DateField({
     if (disabled) setOpen(false)
   }, [disabled])
   const today = new Date()
-  const picked = value ? localDateFromCalendarDate(value) : today
+  const picked = pickerStart(value, today)
   const shown = value ? formatCalendarDate(value) : placeholder
   const pick = (_event: DateTimePickerChangeEvent, date: Date) => {
     if (locked.current) return
@@ -92,14 +98,7 @@ export function DateField({
             const now = new Date()
             if (Platform.OS === 'android') {
               DateTimePickerAndroid.open({
-                value: value
-                  ? picked
-                  : new Date(
-                      now.getFullYear(),
-                      now.getMonth(),
-                      now.getDate(),
-                      12,
-                    ),
+                value: pickerStart(value, now),
                 mode: 'date',
                 maximumDate: now,
                 onValueChange: pick,

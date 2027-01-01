@@ -96,6 +96,45 @@ describe('DateField', () => {
     expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
   })
 
+  it('starts a saved date that is after today at today, so Done records today', async () => {
+    const now = new Date()
+    const tomorrow = calendarDateFromLocalDate(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12),
+    )
+    await render(<RoastDate initial={tomorrow} />)
+    await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+
+    await fireEvent.press(screen.getByTestId(dateDoneTestId('Roast Date')))
+
+    expect(shownDate('Roast Date')).toBe(
+      formatCalendarDate(calendarDateFromLocalDate(new Date())),
+    )
+  })
+
+  it('opens the Android dialog at today for a saved date after today', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const open = jest
+      .spyOn(DateTimePickerAndroid, 'open')
+      .mockImplementation(() => {})
+    const now = new Date()
+    const tomorrow = calendarDateFromLocalDate(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12),
+    )
+    try {
+      await render(<RoastDate initial={tomorrow} />)
+      await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+
+      const [{ value: initial }] = open.mock.calls[0]
+      expect(initial.getHours()).toBe(12)
+      expect(calendarDateFromLocalDate(initial)).toBe(
+        calendarDateFromLocalDate(new Date()),
+      )
+    } finally {
+      open.mockRestore()
+      platform.restore()
+    }
+  })
+
   it('takes a date from the Android dialog, and ignores one once the field is locked', async () => {
     const platform = jest.replaceProperty(Platform, 'OS', 'android')
     const picks: Array<(event: DateTimePickerChangeEvent, date: Date) => void> =

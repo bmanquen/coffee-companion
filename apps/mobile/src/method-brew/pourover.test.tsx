@@ -8,9 +8,11 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Platform, TextInput } from 'react-native'
 import { router } from 'expo-router'
+import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
+  ROAST_DATE_AFTER_BREW,
 } from '@coffee-companion/api/lib/text-limits'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
@@ -34,6 +36,7 @@ import {
   SELECT_COFFEE_ERROR,
   SELECT_DEVICE_ERROR,
   SELECT_GRINDER_ERROR,
+  SELECT_ROAST_DATE,
   TRY_AGAIN,
 } from '../espresso/copy'
 import {
@@ -332,6 +335,40 @@ describe('Pour Over on the Brews tab', () => {
     expect(screen.queryByText(SELECT_DEVICE_ERROR)).toBeNull()
     // Fields the prefill left empty keep theirs.
     expect(screen.getByText(ENTER_A_GRIND_SETTING)).toBeTruthy()
+  })
+
+  it('clears a roast date error when another coffee is chosen', async () => {
+    const now = new Date()
+    const tomorrow = calendarDateFromLocalDate(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12),
+    )
+    const api = fakeApi({
+      latest: jest.fn((coffeeId: string) =>
+        Promise.resolve(
+          coffeeId === 'coffee-guji'
+            ? {
+                methodId: 'method-hoffmann',
+                grinderId: 'grinder-ode',
+                brewingDeviceId: 'device-kalita',
+                roastDate: tomorrow,
+              }
+            : null,
+        ),
+      ),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate(tomorrow)),
+    )
+    await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+    expect(screen.getByText(ROAST_DATE_AFTER_BREW)).toBeTruthy()
+
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
+    expect(screen.queryByText(ROAST_DATE_AFTER_BREW)).toBeNull()
+    expect(api.create).not.toHaveBeenCalled()
   })
 
   it('keeps a roast date the user picked while prefill loads', async () => {
