@@ -5,7 +5,7 @@ import {
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native'
 import { fieldSlug, selectTriggerA11yLabel } from './fields'
 import { Text } from './text'
@@ -50,10 +50,16 @@ export function DateField({
   disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const locked = useRef(disabled)
+  useEffect(() => {
+    locked.current = disabled
+    if (disabled) setOpen(false)
+  }, [disabled])
   const today = new Date()
   const picked = value ? localDateFromCalendarDate(value) : today
   const shown = value ? formatCalendarDate(value) : placeholder
   const pick = (_event: DateTimePickerChangeEvent, date: Date) => {
+    if (locked.current) return
     setOpen(false)
     onChange(calendarDateFromLocalDate(date))
   }
@@ -71,16 +77,18 @@ export function DateField({
           disabled={disabled}
           onPress={() => {
             Keyboard.dismiss()
+            const now = new Date()
             if (Platform.OS === 'android') {
               DateTimePickerAndroid.open({
-                value: picked,
+                value: value ? picked : now,
                 mode: 'date',
-                maximumDate: today,
+                maximumDate: now,
                 onValueChange: pick,
               })
               return
             }
-            setOpen((current) => !current)
+            if (!open && !value) onChange(calendarDateFromLocalDate(now))
+            setOpen(!open)
           }}
           style={({ pressed }) => [
             styles.input,
@@ -108,6 +116,7 @@ export function DateField({
             style={({ pressed }) => [
               styles.clear,
               pressed ? styles.pressed : null,
+              disabled ? styles.disabled : null,
             ]}
           >
             <Text style={styles.value}>{CLEAR}</Text>

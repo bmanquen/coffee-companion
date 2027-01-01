@@ -1,5 +1,7 @@
 import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { useState } from 'react'
 import { clearDate, pickDate, shownDate } from '../test/pick-date'
 import {
@@ -8,6 +10,7 @@ import {
   dateTriggerTestId,
   formatCalendarDate,
 } from './date-field'
+import type { DateTimePickerChangeEvent } from '@react-native-community/datetimepicker'
 
 function RoastDate({
   initial = '',
@@ -58,14 +61,52 @@ describe('DateField', () => {
     )
   })
 
-  it('closes an open calendar when the form locks the field for a save', async () => {
+  it('closes an open calendar when the form locks the field for a save, and keeps it closed after', async () => {
     const view = await render(<RoastDate />)
     await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
     expect(screen.getByTestId(datePickerTestId('Roast Date'))).toBeTruthy()
 
     await view.rerender(<RoastDate disabled />)
-
     expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
+
+    await view.rerender(<RoastDate />)
+    expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
+  })
+
+  it('fills in today when the calendar opens on an empty field', async () => {
+    await render(<RoastDate />)
+
+    await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+
+    expect(shownDate('Roast Date')).toBe(
+      formatCalendarDate(calendarDateFromLocalDate(new Date())),
+    )
+  })
+
+  it('ignores a date from the Android dialog once the field is locked', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    let pick: (event: DateTimePickerChangeEvent, date: Date) => void = () => {}
+    const open = jest
+      .spyOn(DateTimePickerAndroid, 'open')
+      .mockImplementation((options) => {
+        pick = options.onValueChange ?? pick
+      })
+    try {
+      const view = await render(<RoastDate />)
+      await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+      await view.rerender(<RoastDate disabled />)
+
+      await act(() => {
+        pick(
+          { nativeEvent: { timestamp: 0, utcOffset: 0 } },
+          new Date(2026, 4, 3),
+        )
+      })
+
+      expect(shownDate('Roast Date')).toBe('Select a date')
+    } finally {
+      open.mockRestore()
+    }
   })
 
   it('formats dates in the device locale', () => {
