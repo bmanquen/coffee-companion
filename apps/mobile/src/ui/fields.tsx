@@ -271,14 +271,18 @@ export function SelectField({
           disabled ? styles.disabled : null,
         ]}
       >
-        <Text
-          testID={
-            selected ? selectValueTestId(label) : selectPlaceholderTestId(label)
-          }
-          style={selected ? styles.value : styles.placeholder}
-        >
-          {selectedText}
-        </Text>
+        {({ pressed }) => (
+          <Text
+            testID={
+              selected
+                ? selectValueTestId(label)
+                : selectPlaceholderTestId(label)
+            }
+            style={selected || pressed ? styles.value : styles.placeholder}
+          >
+            {selectedText}
+          </Text>
+        )}
       </Pressable>
       {error ? <Text variant="error">{error}</Text> : null}
     </View>
@@ -313,9 +317,17 @@ export function PickerSheet() {
   useEffect(
     () =>
       navigation.addListener('transitionStart', ({ data }) => {
+        if (!data.closing) return
         addRequest.current += 1
-        closing.current = data.closing
-        if (data.closing) return
+        closing.current = true
+      }),
+    [navigation],
+  )
+  useEffect(
+    () =>
+      navigation.addListener('gestureCancel', () => {
+        addRequest.current += 1
+        closing.current = false
         addInFlight.current = false
         setAdding(false)
       }),
@@ -411,13 +423,15 @@ export function PickerSheet() {
               pressed ? styles.pressed : null,
             ]}
           >
-            <Text
-              style={styles.add}
-              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-              numberOfLines={2}
-            >
-              {adding ? ADDING : `Add "${typed}"`}
-            </Text>
+            {({ pressed }) => (
+              <Text
+                style={[styles.add, pressed ? styles.value : null]}
+                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                numberOfLines={2}
+              >
+                {adding ? ADDING : `Add "${typed}"`}
+              </Text>
+            )}
           </Pressable>
         ) : null}
         {addError ? <ErrorBanner message={addError} /> : null}
@@ -440,12 +454,14 @@ export function PickerSheet() {
                   pressed ? styles.pressed : null,
                 ]}
               >
-                <Text
-                  style={styles.add}
-                  maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                >
-                  {emptyAction.label}
-                </Text>
+                {({ pressed }) => (
+                  <Text
+                    style={[styles.add, pressed ? styles.value : null]}
+                    maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  >
+                    {emptyAction.label}
+                  </Text>
+                )}
               </Pressable>
             ) : (
               <Text
@@ -472,24 +488,31 @@ export function PickerSheet() {
                 }}
                 style={({ pressed }) => [
                   styles.option,
-                  item.id === value || pressed ? styles.optionSelected : null,
+                  item.id === value ? styles.optionSelected : null,
+                  pressed ? styles.pressed : null,
+                  item.id === value && pressed ? styles.selectedPressed : null,
                 ]}
               >
-                <Text
-                  maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                  numberOfLines={2}
-                >
-                  {item.detail ? item.name : text}
-                </Text>
-                {item.detail ? (
-                  <Text
-                    variant="muted"
-                    maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                    numberOfLines={1}
-                  >
-                    {item.detail}
-                  </Text>
-                ) : null}
+                {({ pressed }) => (
+                  <>
+                    <Text
+                      maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                      numberOfLines={2}
+                    >
+                      {item.detail ? item.name : text}
+                    </Text>
+                    {item.detail ? (
+                      <Text
+                        variant="muted"
+                        style={pressed ? styles.value : undefined}
+                        maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                        numberOfLines={1}
+                      >
+                        {item.detail}
+                      </Text>
+                    ) : null}
+                  </>
+                )}
               </Pressable>
             )
           }}
@@ -563,8 +586,12 @@ const styles = StyleSheet.create({
   optionSelected: {
     backgroundColor: colors.accent,
   },
-  pressed: {
-    backgroundColor: colors.accent,
+  pressed: Platform.select({
+    ios: { backgroundColor: colors.accent },
+    default: {},
+  }),
+  selectedPressed: {
+    opacity: 0.6,
   },
   // Web's add row is muted text; terracotta on white is only 3.7:1.
   add: {

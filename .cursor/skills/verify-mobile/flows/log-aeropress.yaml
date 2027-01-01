@@ -52,12 +52,12 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn: "Standard"
 - tapOn:
     id: select-trigger-grinder
-- tapOn: "Niche Zero"
+- tapOn: "Niche Zero · Niche"
 - tapOn:
     id: select-trigger-brewing-device
 # Only AeroPress devices are offered: the seeded espresso machine is not.
-- assertNotVisible: "Linea Mini"
-- tapOn: "AeroPress Go"
+- assertNotVisible: "Linea Mini · La Marzocco"
+- tapOn: "AeroPress Go · AeroPress"
 - scrollUntilVisible:
     element:
       id: field-dose-g
@@ -119,7 +119,7 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: select-value-brewing-device
     timeout: 15000
-- assertVisible: "AeroPress Go.*"
+- assertVisible: "AeroPress Go · AeroPress"
 - assertVisible: "Standard"
-- assertVisible: "Niche Zero.*"
+- assertVisible: "Niche Zero · Niche"
 - takeScreenshot: aeropress-05-prefilled

@@ -51,12 +51,12 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn: "Ethiopia Guji.*"
 - tapOn:
     id: select-trigger-grinder
-- tapOn: "Niche Zero"
+- tapOn: "Niche Zero · Niche"
 - tapOn:
     id: select-trigger-brewing-device
 # Only Cold Brew devices are offered: the seeded espresso machine is not.
-- assertNotVisible: "Linea Mini"
-- tapOn: "Toddy"
+- assertNotVisible: "Linea Mini · La Marzocco"
+- tapOn: "Toddy · Toddy"
 # Picked before typing, so no open keyboard sends later text to a field.
 - scrollUntilVisible:
     element:
@@ -126,6 +126,6 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: select-value-brewing-device
     timeout: 15000
-- assertVisible: "Toddy.*"
-- assertVisible: "Niche Zero.*"
+- assertVisible: "Toddy · Toddy"
+- assertVisible: "Niche Zero · Niche"
 - takeScreenshot: cold-brew-05-prefilled

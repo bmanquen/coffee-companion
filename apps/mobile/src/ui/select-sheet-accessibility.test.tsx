@@ -50,7 +50,7 @@ function RoastLevel() {
   )
 }
 
-async function pressedBackground(testID: string) {
+async function pressedStyle(testID: string) {
   await fireEvent(screen.getByTestId(testID), 'responderGrant', {
     persist: () => {},
     currentTarget: { measure: () => {} },
@@ -66,8 +66,14 @@ async function pressedBackground(testID: string) {
     },
   })
   return StyleSheet.flatten(screen.getByTestId(testID).props.style)
-    .backgroundColor
 }
+
+async function pressedBackground(testID: string) {
+  return (await pressedStyle(testID)).backgroundColor
+}
+
+const textColor = (text: string) =>
+  StyleSheet.flatten(screen.getByText(text).props.style).color
 
 describe('select sheet', () => {
   it('closes after a pick and shows the pick in the field', async () => {
@@ -109,7 +115,7 @@ describe('select sheet', () => {
     ).toBe('')
   })
 
-  it('drops an Add that finishes while the sheet is dragged closed, and offers Add again if the drag is cancelled', async () => {
+  it('drops an Add that finishes while the sheet is dragged closed, and adds again if the drag is cancelled', async () => {
     let finish: (id: string) => void = () => {}
     const onChange = jest.fn()
     await renderWithPicker(
@@ -140,11 +146,15 @@ describe('select sheet', () => {
     })
 
     expect(onChange).not.toHaveBeenCalled()
-    await fireEvent(sheet, 'willAppear')
-    expect(screen.getByTestId(selectSheetTestId('Roaster'))).toBeTruthy()
+    await fireEvent(sheet, 'gestureCancel')
     expect(
       screen.getByTestId(selectAddTestId('Roaster')).props.accessibilityState,
     ).toMatchObject({ busy: false })
+    await fireEvent.press(screen.getByTestId(selectAddTestId('Roaster')))
+    await act(async () => {
+      finish('sey')
+    })
+    expect(onChange).toHaveBeenCalledWith('sey')
   })
 
   it('goes back once when the field leaves the form while its sheet is open', async () => {
@@ -226,6 +236,35 @@ describe('select sheet', () => {
     expect(await pressedBackground(selectOptionTestId('light'))).toBe(
       theme.colors.accent,
     )
+  })
+
+  it('keeps muted labels readable while pressed', async () => {
+    await renderSelect()
+    await pressedStyle(selectTriggerTestId('Roast level'))
+    expect(textColor('Select')).toBe(theme.colors.foreground)
+
+    await renderWithPicker(<RoastLevel />)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roast level')),
+      'Nordic',
+    )
+    await pressedStyle(selectAddTestId('Roast level'))
+    expect(textColor('Add "Nordic"')).toBe(theme.colors.foreground)
+  })
+
+  it('shows a press on the option that is already selected', async () => {
+    await renderWithPicker(<RoastLevel />)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+    const idle = StyleSheet.flatten(
+      screen.getByTestId(selectOptionTestId('medium')).props.style,
+    )
+
+    expect(await pressedStyle(selectOptionTestId('medium'))).not.toEqual(idle)
   })
 
   it('clamps a long option to two lines and still reads all of it', async () => {

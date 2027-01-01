@@ -54,12 +54,12 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn: "Standard"
 - tapOn:
     id: select-trigger-grinder
-- tapOn: "Niche Zero"
+- tapOn: "Niche Zero · Niche"
 - tapOn:
     id: select-trigger-brewing-device
 # Only French Press devices are offered: the seeded espresso machine is not.
-- assertNotVisible: "Linea Mini"
-- tapOn: "Chambord"
+- assertNotVisible: "Linea Mini · La Marzocco"
+- tapOn: "Chambord · Bodum"
 - scrollUntilVisible:
     element:
       id: field-dose-g
@@ -125,7 +125,7 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: select-value-brewing-device
     timeout: 15000
-- assertVisible: "Chambord.*"
+- assertVisible: "Chambord · Bodum"
 - assertVisible: "Standard"
-- assertVisible: "Niche Zero.*"
+- assertVisible: "Niche Zero · Niche"
 - takeScreenshot: french-press-05-prefilled
