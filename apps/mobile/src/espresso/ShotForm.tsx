@@ -366,6 +366,7 @@ export function ShotForm({
             brewingDeviceId={draft.brewingDeviceId}
           />
           <DateField
+            key={draft.coffeeId}
             label={LABEL_ROAST_DATE}
             value={draft.roastDate}
             placeholder={SELECT_ROAST_DATE}

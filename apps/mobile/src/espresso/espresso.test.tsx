@@ -28,7 +28,11 @@ import { QueryProvider } from '../query'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
 import { clearDate, pickDate, shownDate } from '../test/pick-date'
-import { formatCalendarDate } from '../ui/date-field'
+import {
+  datePickerTestId,
+  dateTriggerTestId,
+  formatCalendarDate,
+} from '../ui/date-field'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import {
   fieldTestId,
@@ -1819,6 +1823,39 @@ describe('log espresso shot', () => {
     expect(prefillFor).toEqual([COFFEE])
     // The coffee's own lookup, not a walk through the history pages.
     expect(cursors.filter((cursor) => cursor != null)).toEqual([])
+  })
+
+  it('closes an unsaved calendar when another coffee is chosen, so its day cannot be saved to the new coffee', async () => {
+    const { api } = fakeApi(
+      catalog({
+        coffees: [
+          { id: COFFEE, name: 'Ethiopia Guji' },
+          { id: COFFEE_B, name: 'Colombia Huila' },
+        ],
+        shots: [],
+      }),
+    )
+    await renderApp(<App auth={signedIn} espresso={api} />)
+    await openForm()
+    await pickSelect(LABEL_COFFEE, COFFEE)
+    await fireEvent.press(
+      screen.getByTestId(dateTriggerTestId(LABEL_ROAST_DATE)),
+    )
+    await fireEvent(
+      screen.getByTestId(datePickerTestId(LABEL_ROAST_DATE)),
+      'change',
+      {
+        nativeEvent: {
+          timestamp: new Date(2026, 0, 1).getTime(),
+          utcOffset: 0,
+        },
+      },
+    )
+
+    await pickSelect(LABEL_COFFEE, COFFEE_B)
+
+    expect(screen.queryByTestId(datePickerTestId(LABEL_ROAST_DATE))).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
   })
 
   it('clears a roast date error when another coffee is chosen', async () => {

@@ -17,7 +17,11 @@ import {
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import { pickDate, shownDate } from '../test/pick-date'
-import { formatCalendarDate } from '../ui/date-field'
+import {
+  datePickerTestId,
+  dateTriggerTestId,
+  formatCalendarDate,
+} from '../ui/date-field'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import { markLabel } from '../dialed-in/copy'
 import {
@@ -369,6 +373,32 @@ describe('Pour Over on the Brews tab', () => {
     expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
     expect(screen.queryByText(ROAST_DATE_AFTER_BREW)).toBeNull()
     expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('closes an unsaved calendar when another coffee is chosen, so its day cannot be saved to the new coffee', async () => {
+    const api = fakeApi({
+      latest: jest.fn(() => new Promise<null>(() => {})),
+    })
+    await openForm(api)
+    await pick(LABEL_COFFEE, 'coffee-guji')
+    await fireEvent.press(
+      screen.getByTestId(dateTriggerTestId(LABEL_ROAST_DATE)),
+    )
+    await fireEvent(
+      screen.getByTestId(datePickerTestId(LABEL_ROAST_DATE)),
+      'change',
+      {
+        nativeEvent: {
+          timestamp: new Date(2026, 0, 1).getTime(),
+          utcOffset: 0,
+        },
+      },
+    )
+
+    await pick(LABEL_COFFEE, 'coffee-nyeri')
+
+    expect(screen.queryByTestId(datePickerTestId(LABEL_ROAST_DATE))).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
   })
 
   it('keeps a roast date the user picked while prefill loads', async () => {
