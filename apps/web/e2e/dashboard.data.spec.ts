@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { E2E_USER_EMPTY } from '@coffee-companion/api/lib/e2e-auth'
 import { clickUntil, pickOption } from './helpers'
 import type { Page } from '@playwright/test'
 
@@ -136,6 +137,36 @@ test('a page leaves the signed-in layout when the browser finds the session gone
   })
   await expect(page).toHaveURL(/\/$/)
   await expect(page.locator('button[aria-label="Account menu"]')).toHaveCount(0)
+})
+
+test('a failed session check keeps a signed-in page open', async ({ page }) => {
+  await page.route('**/api/auth/get-session**', (route) => route.abort())
+  const failed = page.waitForEvent('requestfailed', (request) =>
+    request.url().includes('/api/auth/get-session'),
+  )
+  await page.goto('/dashboard')
+  await failed
+  await page.waitForLoadState('networkidle')
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.locator('button[aria-label="Account menu"]')).toBeAttached()
+})
+
+test('switching accounts in another tab reloads the page for the new account', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto('/dashboard?method=aeropress')
+  await expect(page.getByText('Ethiopia Guji').first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await context.addCookies([
+    { name: 'e2e_auth', value: E2E_USER_EMPTY, url: baseURL },
+  ])
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.getByText('Ethiopia Guji')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/dashboard/)
 })
 
 test('the picker lists every method alphabetically and switches feeds', async ({

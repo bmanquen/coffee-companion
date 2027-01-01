@@ -75,7 +75,8 @@ export function AuthenticatedLayout() {
 
   useEffect(() => {
     if (browserSessionPending || browserSessionError) return
-    if (browserSession?.user.id !== userId) void router.invalidate()
+    if (!browserSession) void router.invalidate()
+    else if (browserSession.user.id !== userId) window.location.reload()
   }, [browserSession, browserSessionPending, browserSessionError, userId])
 
   // Memory persistence starts anonymous on every load. Identify the account
