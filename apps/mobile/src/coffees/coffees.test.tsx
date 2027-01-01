@@ -312,6 +312,11 @@ describe('Coffees', () => {
         .props.accessibilityState,
     ).toMatchObject({ selected: true })
     writeHostTreeArtifacts(view)
+    expect(
+      within(screen.getByTestId(COFFEE_DETAIL_TEST_ID)).queryByTestId(
+        COFFEE_DETAIL_BACK_TEST_ID,
+      ),
+    ).toBeNull()
 
     await fireEvent.press(screen.getByTestId(COFFEE_DETAIL_BACK_TEST_ID))
     expect(await screen.findByTestId(COFFEE_LIST_TEST_ID)).toBeTruthy()

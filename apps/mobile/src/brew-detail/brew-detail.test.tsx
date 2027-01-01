@@ -527,6 +527,11 @@ describe('Brew detail', () => {
 
       await open()
       await screen.findByTestId(BREW_DETAIL_TEST_ID)
+      expect(
+        within(screen.getByTestId(BREW_DETAIL_TEST_ID)).queryByTestId(
+          BREW_DETAIL_BACK_TEST_ID,
+        ),
+      ).toBeNull()
       await fireEvent.press(screen.getByTestId(BREW_DETAIL_BACK_TEST_ID))
       expect(screen.queryByTestId(BREW_DETAIL_TEST_ID)).toBeNull()
       expect(
