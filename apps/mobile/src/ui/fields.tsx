@@ -166,6 +166,11 @@ export function Field({
     Platform.OS === 'ios' && NUMBER_PADS.has(keyboardType)
       ? 'numbers-and-punctuation'
       : keyboardType
+  const wraps =
+    Platform.OS === 'android' &&
+    !multiline &&
+    !secureTextEntry &&
+    keyboardType === 'default'
   return (
     <View style={styles.field}>
       <Text variant="label">{label}</Text>
@@ -178,14 +183,21 @@ export function Field({
         ref={ref}
         value={value}
         editable={!disabled}
-        onChangeText={disabled ? undefined : onChange}
+        onChangeText={
+          disabled
+            ? undefined
+            : wraps
+              ? (text) =>
+                  onChange(text.replace(/\r\n|[\r\n\u2028\u2029]/g, ' '))
+              : onChange
+        }
         keyboardType={shownKeyboard}
         returnKeyType={multiline ? undefined : onNext ? 'next' : 'done'}
         submitBehavior={
           multiline ? undefined : onNext ? 'submit' : 'blurAndSubmit'
         }
         onSubmitEditing={multiline ? undefined : onNext}
-        multiline={multiline}
+        multiline={multiline || wraps}
         secureTextEntry={secureTextEntry}
         autoComplete={autoComplete}
         autoCapitalize={autoCapitalize}
@@ -199,6 +211,7 @@ export function Field({
           styles.input,
           styles.text,
           multiline ? styles.multiline : null,
+          wraps ? styles.wrapped : null,
           disabled ? styles.disabled : null,
         ]}
       />
@@ -573,6 +586,9 @@ const styles = StyleSheet.create({
   multiline: {
     minHeight: 88,
     textAlignVertical: 'top',
+  },
+  wrapped: {
+    textAlignVertical: 'center',
   },
   disabled: {
     opacity: 0.5,
