@@ -15,6 +15,7 @@ import type { DateTimePickerChangeEvent } from '@react-native-community/datetime
 const { colors, fontSize, radius, space } = theme
 
 const CLEAR = 'Clear'
+const DONE = 'Done'
 
 export function dateTriggerTestId(label: string) {
   return `date-trigger-${fieldSlug(label)}`
@@ -22,6 +23,10 @@ export function dateTriggerTestId(label: string) {
 
 export function dateClearTestId(label: string) {
   return `date-clear-${fieldSlug(label)}`
+}
+
+export function dateDoneTestId(label: string) {
+  return `date-done-${fieldSlug(label)}`
 }
 
 export function datePickerTestId(label: string) {
@@ -87,7 +92,6 @@ export function DateField({
               })
               return
             }
-            if (!open && !value) onChange(calendarDateFromLocalDate(now))
             setOpen(!open)
           }}
           style={({ pressed }) => [
@@ -124,16 +128,32 @@ export function DateField({
         ) : null}
       </View>
       {open && !disabled ? (
-        <DateTimePicker
-          testID={datePickerTestId(label)}
-          value={picked}
-          mode="date"
-          display="inline"
-          maximumDate={today}
-          accentColor={colors.primary}
-          themeVariant="light"
-          onValueChange={pick}
-        />
+        <>
+          <DateTimePicker
+            testID={datePickerTestId(label)}
+            value={picked}
+            mode="date"
+            display="inline"
+            maximumDate={today}
+            accentColor={colors.primary}
+            themeVariant="light"
+            onValueChange={pick}
+          />
+          <Pressable
+            accessibilityRole="button"
+            testID={dateDoneTestId(label)}
+            onPress={() => {
+              setOpen(false)
+              onChange(calendarDateFromLocalDate(picked))
+            }}
+            style={({ pressed }) => [
+              styles.done,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <Text style={styles.value}>{DONE}</Text>
+          </Pressable>
+        </>
       ) : null}
       {error ? <Text variant="error">{error}</Text> : null}
     </View>
@@ -155,6 +175,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   clear: {
+    minHeight: 44,
+    paddingHorizontal: space(3),
+    justifyContent: 'center',
+    borderRadius: radius.md,
+  },
+  done: {
+    alignSelf: 'flex-end',
     minHeight: 44,
     paddingHorizontal: space(3),
     justifyContent: 'center',

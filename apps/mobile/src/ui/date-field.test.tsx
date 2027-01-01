@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { clearDate, pickDate, shownDate } from '../test/pick-date'
 import {
   DateField,
+  dateDoneTestId,
   datePickerTestId,
   dateTriggerTestId,
   formatCalendarDate,
@@ -73,39 +74,58 @@ describe('DateField', () => {
     expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
   })
 
-  it('fills in today when the calendar opens on an empty field', async () => {
+  it('leaves the date empty when the calendar is opened and closed without a pick', async () => {
     await render(<RoastDate />)
+    const trigger = screen.getByTestId(dateTriggerTestId('Roast Date'))
 
+    await fireEvent.press(trigger)
+    await fireEvent.press(trigger)
+
+    expect(shownDate('Roast Date')).toBe('Select a date')
+  })
+
+  it('records the day the calendar shows when Done is tapped, so today can be chosen', async () => {
+    await render(<RoastDate />)
     await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+
+    await fireEvent.press(screen.getByTestId(dateDoneTestId('Roast Date')))
 
     expect(shownDate('Roast Date')).toBe(
       formatCalendarDate(calendarDateFromLocalDate(new Date())),
     )
+    expect(screen.queryByTestId(datePickerTestId('Roast Date'))).toBeNull()
   })
 
-  it('ignores a date from the Android dialog once the field is locked', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android')
-    let pick: (event: DateTimePickerChangeEvent, date: Date) => void = () => {}
+  it('takes a date from the Android dialog, and ignores one once the field is locked', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const picks: Array<(event: DateTimePickerChangeEvent, date: Date) => void> =
+      []
     const open = jest
       .spyOn(DateTimePickerAndroid, 'open')
-      .mockImplementation((options) => {
-        pick = options.onValueChange ?? pick
+      .mockImplementation(({ onValueChange }) => {
+        if (onValueChange) picks.push(onValueChange)
       })
+    const event = { nativeEvent: { timestamp: 0, utcOffset: 0 } }
     try {
       const view = await render(<RoastDate />)
       await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
-      await view.rerender(<RoastDate disabled />)
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(picks).toHaveLength(1)
 
       await act(() => {
-        pick(
-          { nativeEvent: { timestamp: 0, utcOffset: 0 } },
-          new Date(2026, 4, 3),
-        )
+        for (const pick of picks) pick(event, new Date(2026, 4, 3))
+      })
+      expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-05-03'))
+
+      await view.rerender(<RoastDate disabled />)
+      await act(() => {
+        for (const pick of picks) pick(event, new Date(2026, 4, 9))
       })
 
-      expect(shownDate('Roast Date')).toBe('Select a date')
+      expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-05-03'))
     } finally {
       open.mockRestore()
+      platform.restore()
     }
   })
 
