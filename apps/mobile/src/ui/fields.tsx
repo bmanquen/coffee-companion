@@ -187,7 +187,8 @@ export function Field({
           disabled
             ? undefined
             : wraps
-              ? (text) => onChange(text.replace(/\r?\n/g, ' '))
+              ? (text) =>
+                  onChange(text.replace(/\r\n|[\r\n\u2028\u2029]/g, ' '))
               : onChange
         }
         keyboardType={shownKeyboard}

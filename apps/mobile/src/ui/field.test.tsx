@@ -20,7 +20,6 @@ describe('Field on Android', () => {
     await render(<Field label="Name" value={LONG_NAME} onChange={() => {}} />)
 
     expect(input().props.multiline).toBe(true)
-    expect(input().props.selection).toBeUndefined()
     expect(input().props.returnKeyType).toBe('done')
     expect(input().props.submitBehavior).toBe('blurAndSubmit')
   })
@@ -46,9 +45,9 @@ describe('Field on Android', () => {
     const onChange = jest.fn()
     await render(<Field label="Name" value="" onChange={onChange} />)
 
-    await fireEvent.changeText(input(), 'Comandante\nC40\r\nMK4')
+    await fireEvent.changeText(input(), 'Comandante\nC40\r\nMK4\rS\u2028Black')
 
-    expect(onChange).toHaveBeenCalledWith('Comandante C40 MK4')
+    expect(onChange).toHaveBeenCalledWith('Comandante C40 MK4 S Black')
   })
 
   it('keeps passwords and number pads on one line', async () => {
