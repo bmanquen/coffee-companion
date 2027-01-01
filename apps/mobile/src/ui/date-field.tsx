@@ -157,10 +157,7 @@ export function DateField({
             maximumDate={today}
             accentColor={colors.primary}
             themeVariant="light"
-            onValueChange={(_event, date) => {
-              if (locked.current) return
-              setDraft(date)
-            }}
+            onValueChange={(_event, date) => setDraft(date)}
           />
           <Pressable
             accessibilityRole="button"

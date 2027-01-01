@@ -1860,8 +1860,8 @@ describe('log espresso shot', () => {
 
   it('clears a roast date error when another coffee is chosen', async () => {
     const now = new Date()
-    const tomorrow = calendarDateFromLocalDate(
-      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12),
+    const afterToday = calendarDateFromLocalDate(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 12),
     )
     const { api, created } = fakeApi(
       catalog({
@@ -1869,14 +1869,14 @@ describe('log espresso shot', () => {
           { id: COFFEE, name: 'Ethiopia Guji' },
           { id: COFFEE_B, name: 'Colombia Huila' },
         ],
-        shots: [seedShot({ roastDate: tomorrow })],
+        shots: [seedShot({ roastDate: afterToday })],
       }),
     )
     await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     await waitFor(() =>
-      expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate(tomorrow)),
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate(afterToday)),
     )
     await enterRecipe()
     await press(LOG)

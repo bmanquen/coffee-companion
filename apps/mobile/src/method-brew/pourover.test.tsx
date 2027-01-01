@@ -343,8 +343,8 @@ describe('Pour Over on the Brews tab', () => {
 
   it('clears a roast date error when another coffee is chosen', async () => {
     const now = new Date()
-    const tomorrow = calendarDateFromLocalDate(
-      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12),
+    const afterToday = calendarDateFromLocalDate(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 12),
     )
     const api = fakeApi({
       latest: jest.fn((coffeeId: string) =>
@@ -354,7 +354,7 @@ describe('Pour Over on the Brews tab', () => {
                 methodId: 'method-hoffmann',
                 grinderId: 'grinder-ode',
                 brewingDeviceId: 'device-kalita',
-                roastDate: tomorrow,
+                roastDate: afterToday,
               }
             : null,
         ),
@@ -363,7 +363,7 @@ describe('Pour Over on the Brews tab', () => {
     await openForm(api)
     await pick(LABEL_COFFEE, 'coffee-guji')
     await waitFor(() =>
-      expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate(tomorrow)),
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate(afterToday)),
     )
     await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
     expect(screen.getByText(ROAST_DATE_AFTER_BREW)).toBeTruthy()
