@@ -139,6 +139,29 @@ test('a page leaves the signed-in layout when the browser finds the session gone
   await expect(page.locator('button[aria-label="Account menu"]')).toHaveCount(0)
 })
 
+test('the chrome shows changes the browser finds in the same account', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await page.route('**/api/auth/get-session**', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    body.user.name = 'Renamed Tester'
+    await route.fulfill({ response, json: body })
+  })
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await clickUntil(
+    page.getByRole('button', { name: 'Account menu' }),
+    page.getByText('Renamed Tester').filter({ visible: true }),
+  )
+  await expect(page).toHaveURL(/\/dashboard$/)
+})
+
 test('a failed session check keeps a signed-in page open', async ({ page }) => {
   await page.route('**/api/auth/get-session**', (route) => route.abort())
   const failed = page.waitForEvent('requestfailed', (request) =>
@@ -159,6 +182,9 @@ async function expectEmptyAccount(page: Page) {
   await expect(page).toHaveURL(/\/dashboard/)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await expect(page.getByText('Ethiopia Guji')).toHaveCount(0)
+  expect(
+    await page.evaluate(() => sessionStorage.getItem('rows-at-reload')),
+  ).toBe('false')
 }
 
 async function openSeededDashboard(page: Page) {
@@ -168,6 +194,14 @@ async function openSeededDashboard(page: Page) {
     page.getByText('Ethiopia Guji').filter({ visible: true }).first(),
   ).toBeVisible()
   await page.waitForLoadState('networkidle')
+  await page.evaluate(() => {
+    window.addEventListener('beforeunload', () => {
+      sessionStorage.setItem(
+        'rows-at-reload',
+        String(document.body.innerText.includes('Ethiopia Guji')),
+      )
+    })
+  })
 }
 
 test('switching accounts in another tab reloads the page for the new account', async ({
