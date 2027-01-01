@@ -157,6 +157,25 @@ describe('createLiveEspressoApi', () => {
     await expect(saved).rejects.toThrow()
   })
 
+  it('offers each Coffee with its roaster on a line of its own', async () => {
+    jest.useRealTimers()
+    serve({
+      'coffee.getAll': [
+        { id: 'c-sey', name: 'Guji', roaster: { name: 'Sey' } },
+        { id: 'c-none', name: 'Huila', roaster: null },
+      ],
+      'grinder.list': [],
+      'brewingDevice.list': [],
+    })
+
+    const { coffees } = await createLiveEspressoApi().load()
+
+    expect(coffees).toStrictEqual([
+      { id: 'c-sey', name: 'Guji', label: 'Guji · Sey', detail: 'Sey' },
+      { id: 'c-none', name: 'Huila', label: 'Huila', detail: undefined },
+    ])
+  })
+
   it('reads the coffee name and its roaster apart', async () => {
     jest.useRealTimers()
     const shot = (id: string, roaster: { name: string } | null) => ({
@@ -338,7 +357,10 @@ describe('createLivePourOverApi', () => {
 
   it('offers only Pour Over devices, since the server refuses others', async () => {
     serve({
-      'coffee.getAll': [],
+      'coffee.getAll': [
+        { id: 'c-sey', name: 'Guji', roaster: { name: 'Sey' } },
+        { id: 'c-none', name: 'Huila', roaster: null },
+      ],
       'pouroverMethod.list': [{ id: 'm-1', name: 'Standard' }],
       'grinder.list': [{ id: 'g-1', name: 'Comandante' }],
       'brewingDevice.list': [
@@ -351,6 +373,10 @@ describe('createLivePourOverApi', () => {
 
     expect(catalog.devices).toEqual([{ id: 'd-v60', name: 'V60' }])
     expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Standard' }])
+    expect(catalog.coffees).toStrictEqual([
+      { id: 'c-sey', name: 'Guji', label: 'Guji · Sey', detail: 'Sey' },
+      { id: 'c-none', name: 'Huila', label: 'Huila', detail: undefined },
+    ])
   })
 
   it("prefills from the Coffee's newest brew that is not Sealed", async () => {
