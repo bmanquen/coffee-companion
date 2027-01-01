@@ -911,11 +911,13 @@ describe('log espresso shot', () => {
             id: sey,
             name: 'Ethiopia Guji',
             label: 'Ethiopia Guji · Sey',
+            detail: 'Sey',
           },
           {
             id: heart,
             name: 'Ethiopia Guji',
             label: 'Ethiopia Guji · Heart',
+            detail: 'Heart',
           },
         ],
         shots: [],
@@ -928,10 +930,14 @@ describe('log espresso shot', () => {
 
     expect(screen.getByLabelText('Ethiopia Guji · Sey')).toBeTruthy()
     expect(screen.getByLabelText('Ethiopia Guji · Heart')).toBeTruthy()
-    expect(screen.getByText('Ethiopia Guji · Sey')).toBeTruthy()
-    expect(screen.getByText('Ethiopia Guji · Heart')).toBeTruthy()
-    expect(screen.getByTestId(selectOptionTestId(sey))).toBeTruthy()
-    expect(screen.getByTestId(selectOptionTestId(heart))).toBeTruthy()
+    for (const [id, roaster] of [
+      [sey, 'Sey'],
+      [heart, 'Heart'],
+    ]) {
+      const option = within(screen.getByTestId(selectOptionTestId(id)))
+      expect(option.getByText('Ethiopia Guji')).toBeTruthy()
+      expect(option.getByText(roaster)).toBeTruthy()
+    }
     expect(screen.queryByTestId(selectOptionTestId('Ethiopia Guji'))).toBeNull()
 
     await fireEvent.changeText(
