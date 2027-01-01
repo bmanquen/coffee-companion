@@ -10,7 +10,7 @@ import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native'
 import { fieldSlug, selectTriggerA11yLabel } from './fields'
 import { Text } from './text'
 import { theme } from './theme'
-import type { DateTimePickerEvent } from '@react-native-community/datetimepicker'
+import type { DateTimePickerChangeEvent } from '@react-native-community/datetimepicker'
 
 const { colors, fontSize, radius, space } = theme
 
@@ -53,8 +53,7 @@ export function DateField({
   const today = new Date()
   const picked = value ? localDateFromCalendarDate(value) : today
   const shown = value ? formatCalendarDate(value) : placeholder
-  const pick = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type !== 'set' || !date) return
+  const pick = (_event: DateTimePickerChangeEvent, date: Date) => {
     setOpen(false)
     onChange(calendarDateFromLocalDate(date))
   }
@@ -77,7 +76,7 @@ export function DateField({
                 value: picked,
                 mode: 'date',
                 maximumDate: today,
-                onChange: pick,
+                onValueChange: pick,
               })
               return
             }
@@ -115,7 +114,7 @@ export function DateField({
           </Pressable>
         ) : null}
       </View>
-      {open ? (
+      {open && !disabled ? (
         <DateTimePicker
           testID={datePickerTestId(label)}
           value={picked}
@@ -124,7 +123,7 @@ export function DateField({
           maximumDate={today}
           accentColor={colors.primary}
           themeVariant="light"
-          onChange={pick}
+          onValueChange={pick}
         />
       ) : null}
       {error ? <Text variant="error">{error}</Text> : null}

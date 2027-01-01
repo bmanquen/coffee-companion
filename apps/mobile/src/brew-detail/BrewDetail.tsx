@@ -1,7 +1,4 @@
-import {
-  daysOffRoast,
-  localDateFromCalendarDate,
-} from '@coffee-companion/api/lib/calendar-date'
+import { daysOffRoast } from '@coffee-companion/api/lib/calendar-date'
 import {
   coffeeOptionLabel,
   formatBrewRatio,
@@ -27,6 +24,7 @@ import { ESPRESSO_SHOTS_QUERY_KEY } from '../espresso/use-espresso-catalog'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
+import { formatCalendarDate } from '../ui/date-field'
 import { Text } from '../ui/text'
 import { ACCESSIBILITY_FONT_SCALE, theme } from '../ui/theme'
 import {
@@ -117,12 +115,7 @@ function detailRows(brew: Brew): Array<Row> {
     { label: LABEL_BREW_ENVIRONMENT, value: brew.brewEnvironment },
     {
       label: LABEL_ROAST_DATE,
-      value: brew.roastDate
-        ? localDateFromCalendarDate(brew.roastDate).toLocaleDateString(
-            undefined,
-            MEDIUM_DATE,
-          )
-        : null,
+      value: brew.roastDate ? formatCalendarDate(brew.roastDate) : null,
     },
     {
       label: LABEL_DAYS_OFF_ROAST,
