@@ -38,8 +38,8 @@ export function updatePicker(key: number, session: PickerSession) {
   if (current?.key === key) publish({ key, session })
 }
 
-export function pickerIsOpen(key: number) {
-  return current?.key === key
+export function pickerIsOpen(key?: number) {
+  return key === undefined ? current !== null : current?.key === key
 }
 
 export function closePicker(key: number) {

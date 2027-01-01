@@ -261,11 +261,7 @@ export function SelectField({
         disabled={disabled}
         android_ripple={{ color: colors.accent }}
         onPress={() => {
-          if (
-            disabled ||
-            (openKey.current !== null && pickerIsOpen(openKey.current))
-          )
-            return
+          if (disabled || pickerIsOpen()) return
           Keyboard.dismiss()
           openKey.current = openPicker(session)
           router.push('/picker')

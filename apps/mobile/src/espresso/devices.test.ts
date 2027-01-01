@@ -59,4 +59,17 @@ describe('espressoDevicesFrom', () => {
       },
     ])
   })
+
+  it('leaves out a brand the name carries next to punctuation', () => {
+    expect(
+      espressoDevicesFrom([
+        {
+          id: 'b',
+          name: 'Barista-Pro (Breville)',
+          brand: 'Breville',
+          type: { name: 'Espresso' },
+        },
+      ]),
+    ).toStrictEqual([{ id: 'b', name: 'Barista-Pro (Breville)' }])
+  })
 })

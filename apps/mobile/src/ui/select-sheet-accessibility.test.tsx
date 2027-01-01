@@ -222,6 +222,33 @@ describe('select sheet', () => {
     expect(screen).toHavePathname('/')
   })
 
+  it('opens one sheet when two fields are tapped before the first opens', async () => {
+    await renderWithPicker(
+      <>
+        <RoastLevel />
+        <SelectField
+          label="Process"
+          value=""
+          options={[{ id: 'washed', name: 'Washed' }]}
+          placeholder="Select"
+          onChange={() => {}}
+        />
+      </>,
+    )
+    const roastLevel = screen.getByTestId(selectTriggerTestId('Roast level'))
+    const process = screen.getByTestId(selectTriggerTestId('Process'))
+
+    await act(async () => {
+      await fireEvent.press(roastLevel)
+      await fireEvent.press(process)
+    })
+
+    expect(screen.getByTestId(selectSheetTestId('Roast level'))).toBeTruthy()
+    expect(screen.queryByTestId(selectSheetTestId('Process'))).toBeNull()
+    await dismissPicker()
+    expect(screen).toHavePathname('/')
+  })
+
   it('goes back once when the field leaves the form while its sheet is open', async () => {
     const view = await renderWithPicker(<RoastLevel />)
     await fireEvent.press(

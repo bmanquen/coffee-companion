@@ -3,10 +3,17 @@ import type { NamedOption } from './types'
 
 type Gear = { id: string; name: string; brand: string }
 
+function words(text: string) {
+  return text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .join(' ')
+}
+
 export function gearOption({ id, name, brand }: Gear): NamedOption {
   const detail = brand.trim()
-  return detail &&
-    !` ${name.toLowerCase()} `.includes(` ${detail.toLowerCase()} `)
+  return detail && !` ${words(name)} `.includes(` ${words(detail)} `)
     ? { id, name, label: `${name} · ${detail}`, detail }
     : { id, name }
 }

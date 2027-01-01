@@ -1189,7 +1189,15 @@ describe('log espresso shot', () => {
 
   it('holds Log and hardware back until the parent renders busy', async () => {
     // busy stays false here, as it does between a press and the parent's render.
-    const addListener = jest.spyOn(BackHandler, 'addEventListener')
+    const live: Array<() => boolean | null | undefined> = []
+    const addListener = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_, handler) => {
+        const listener = () =>
+          handler({ type: 'hardwareBackPress', timeStamp: 0 })
+        live.push(listener)
+        return { remove: () => void live.splice(live.indexOf(listener), 1) }
+      })
     try {
       const onSubmit = jest.fn()
       const onBack = jest.fn()
@@ -1213,11 +1221,7 @@ describe('log espresso shot', () => {
       await enterRecipe()
       await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
       await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
-      const handled = addListener.mock.calls
-        .toReversed()
-        .some(([, listener]) =>
-          listener({ type: 'hardwareBackPress', timeStamp: 0 }),
-        )
+      const handled = live.toReversed().some((listener) => listener())
 
       expect(onSubmit).toHaveBeenCalledTimes(1)
       expect(handled).toBe(true)
