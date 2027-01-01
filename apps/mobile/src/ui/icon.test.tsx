@@ -20,11 +20,11 @@ async function renderAtScale(os: typeof Platform.OS, fontScale: number) {
 }
 
 describe('Icon', () => {
-  it('lets Android scale the glyph once and grows its box to match, so large text cannot clip it', async () => {
+  it('passes Android the unscaled size, since its glyph follows the text size, and a box scaled by the font scale', async () => {
     expect(await renderAtScale('android', 2)).toEqual({ size: 16, width: 32 })
   })
 
-  it('scales the symbol itself on iOS, which ignores the text size', async () => {
+  it('passes iOS the scaled size and box, since its symbol ignores the text size', async () => {
     expect(await renderAtScale('ios', 2)).toEqual({ size: 32, width: 32 })
   })
 })

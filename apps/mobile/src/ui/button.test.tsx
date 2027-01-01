@@ -68,7 +68,7 @@ describe('Button', () => {
     expect(button.paddingVertical).toBe(theme.space(2))
   })
 
-  it("keeps its icon inside the icon box at Android's largest text size", async () => {
+  it('passes its icon the unscaled size on Android at the largest text size', async () => {
     const platform = jest.replaceProperty(Platform, 'OS', 'android')
     const window = Dimensions.get('window')
     try {
