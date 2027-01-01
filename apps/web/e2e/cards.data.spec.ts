@@ -165,6 +165,23 @@ test.describe('phone layout at large text', () => {
           for (const tab of ['Grinders', 'Brewing Devices']) {
             await expect(page.getByRole('tab', { name: tab })).toBeVisible()
           }
+          const selectedTab = await page
+            .locator('[role="tab"][aria-selected="true"]')
+            .evaluate((tab) => {
+              const panel = document.querySelector('main [data-slot="card"]')
+              const style = getComputedStyle(tab)
+              return {
+                frameless: panel
+                  ? getComputedStyle(panel).borderLeftWidth === '0px'
+                  : false,
+                width: parseFloat(style.borderBottomWidth),
+                color: style.borderBottomColor,
+              }
+            })
+          if (selectedTab.frameless) {
+            expect(selectedTab.width).toBeGreaterThan(0)
+            expect(selectedTab.color).not.toMatch(/transparent|, 0\)$/)
+          }
         }
 
         const overflow = await page.evaluate(
@@ -303,18 +320,34 @@ test.describe('phone layout at large text', () => {
     }
   }
 
-  for (const { path, trigger } of [
+  const dashboardPicker = (page: Page) =>
+    page.getByRole('button', { name: /Brewing method/ })
+  for (const { path, trigger, width } of [
     {
       path: '/dashboard?method=aeropress',
-      trigger: (page: Page) =>
-        page.getByRole('button', { name: /Brewing method/ }),
+      trigger: dashboardPicker,
+      width: 320,
     },
-    { path: '/brews?method=frenchpress', trigger: brewsMethodSelect },
+    {
+      path: '/brews?method=frenchpress',
+      trigger: brewsMethodSelect,
+      width: 320,
+    },
+    {
+      path: '/dashboard?method=frenchpress',
+      trigger: dashboardPicker,
+      width: 560,
+    },
+    {
+      path: '/brews?method=frenchpress',
+      trigger: brewsMethodSelect,
+      width: 560,
+    },
   ]) {
-    test(`${path} grows its method picker around a wrapped method name at 320px and 200% text`, async ({
+    test(`${path} grows its method picker around a wrapped method name at ${width}px and 200% text`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width: 320, height: 844 })
+      await page.setViewportSize({ width, height: 844 })
       await page.goto(path)
       const picker = trigger(page)
       await expect(picker).toBeVisible()
@@ -521,9 +554,22 @@ test.describe('phone layout at large text', () => {
           .locator('button[aria-label^="Dialed in"]')
           .getByText('Dialed-in', { exact: true })
         await expect(label).toBeVisible()
-        const size = await label.boundingBox()
-        expect(size?.width ?? 0).toBeGreaterThan(0)
-        expect(size?.height ?? 0).toBeGreaterThan(0)
+        const inside = await label.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          const toggle = el.closest('button')?.getBoundingClientRect()
+          return Boolean(
+            toggle &&
+              box.width > 1 &&
+              box.height > 1 &&
+              box.left >= toggle.left - 1 &&
+              box.right <= toggle.right + 1 &&
+              box.top >= toggle.top - 1 &&
+              box.bottom <= toggle.bottom + 1,
+          )
+        })
+        expect(inside, 'Dialed-in label hidden or outside its toggle').toBe(
+          true,
+        )
       }
     })
   }

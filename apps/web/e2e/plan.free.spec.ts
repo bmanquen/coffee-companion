@@ -13,6 +13,7 @@ import { SEALED_SHOT } from '@coffee-companion/brew-display'
 import { expect, test } from '@playwright/test'
 import {
   clickUntil,
+  clippedByAncestors,
   clippedInside,
   expandRow,
   pickOption,
@@ -539,7 +540,11 @@ for (const width of [640, 800]) {
       (messageBox?.y ?? Infinity) + (messageBox?.height ?? 0),
     )
     await expect(offShelf.getByRole('link', { name: 'See Pro' })).toBeVisible()
-    expect(await clippedInside(logBrew.locator('xpath=../..'))).toEqual([])
+    const banner = logBrew.locator('xpath=../..')
+    expect(await clippedInside(banner)).toEqual([])
+    await expect(async () => {
+      expect(await clippedByAncestors(banner)).toEqual([])
+    }).toPass({ timeout: 5_000 })
   })
 }
 
@@ -635,22 +640,24 @@ for (const path of ['/brews', '/coffees']) {
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%'
       })
-      for (const control of required) {
-        await expect(control).toBeVisible()
-        const clipped = await control.evaluate((el) =>
-          Math.max(
-            ...[el, el.parentElement].map((box) =>
-              box
-                ? Math.max(
-                    box.scrollWidth - box.clientWidth,
-                    box.scrollHeight - box.clientHeight,
-                  )
-                : Infinity,
+      await expect(async () => {
+        for (const control of required) {
+          await expect(control).toBeVisible()
+          const clipped = await control.evaluate((el) =>
+            Math.max(
+              ...[el, el.parentElement].map((box) =>
+                box
+                  ? Math.max(
+                      box.scrollWidth - box.clientWidth,
+                      box.scrollHeight - box.clientHeight,
+                    )
+                  : Infinity,
+              ),
             ),
-          ),
-        )
-        expect(clipped, 'message or action cut off').toBeLessThanOrEqual(1)
-      }
+          )
+          expect(clipped, 'message or action cut off').toBeLessThanOrEqual(1)
+        }
+      }).toPass({ timeout: 5_000 })
 
       const overflow = await page.evaluate(
         () =>
@@ -686,28 +693,7 @@ for (const path of ['/brews', '/coffees']) {
       await expect(async () => {
         for (const notice of notices) {
           expect(await clippedInside(notice)).toEqual([])
-          const hiddenBy = await notice.evaluate((el) => {
-            const box = el.getBoundingClientRect()
-            const clippers = []
-            for (
-              let parent = el.parentElement;
-              parent && parent.tagName !== 'MAIN';
-              parent = parent.parentElement
-            ) {
-              const style = getComputedStyle(parent)
-              const edge = parent.getBoundingClientRect()
-              if (
-                /hidden|clip/.test(`${style.overflowX} ${style.overflowY}`) &&
-                (box.left < edge.left - 1 ||
-                  box.right > edge.right + 1 ||
-                  box.top < edge.top - 1 ||
-                  box.bottom > edge.bottom + 1)
-              ) {
-                clippers.push(parent.className)
-              }
-            }
-            return clippers
-          })
+          const hiddenBy = await clippedByAncestors(notice)
           expect(hiddenBy, 'notice clipped by its card').toEqual([])
         }
       }).toPass({ timeout: 5_000 })
@@ -718,10 +704,14 @@ for (const path of ['/brews', '/coffees']) {
             .evaluate((link) => {
               const style = getComputedStyle(link)
               return {
-                padding: Math.min(
-                  parseFloat(style.paddingTop),
-                  parseFloat(style.paddingBottom),
-                ),
+                padding:
+                  Math.min(
+                    parseFloat(style.paddingTop),
+                    parseFloat(style.paddingBottom),
+                  ) /
+                  parseFloat(
+                    getComputedStyle(document.documentElement).fontSize,
+                  ),
                 rems:
                   link.getBoundingClientRect().height /
                   parseFloat(
@@ -733,7 +723,7 @@ for (const path of ['/brews', '/coffees']) {
           expect(
             button.padding,
             `${name} label touches its edge`,
-          ).toBeGreaterThanOrEqual(4)
+          ).toBeGreaterThanOrEqual(0.375)
           expect(button.rems).toBeGreaterThanOrEqual(2)
           expect(button.align).toBe('center')
         }
