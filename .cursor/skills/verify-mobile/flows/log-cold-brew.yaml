@@ -126,6 +126,6 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: select-value-brewing-device
     timeout: 15000
-- assertVisible: "Toddy"
-- assertVisible: "Niche Zero"
+- assertVisible: "Toddy.*"
+- assertVisible: "Niche Zero.*"
 - takeScreenshot: cold-brew-05-prefilled

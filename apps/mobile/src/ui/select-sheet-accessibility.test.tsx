@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
-import { Dimensions, Keyboard, StyleSheet } from 'react-native'
+import { Dimensions, Keyboard, StyleSheet, Text } from 'react-native'
 
+import { gearOption } from '../espresso/devices'
 import { dismissPicker, renderWithPicker } from '../test/render-picker'
 import {
   SelectField,
@@ -14,6 +15,7 @@ import {
   selectTriggerTestId,
   selectValueTestId,
 } from './fields'
+import { closePicker, openPicker } from './picker-session'
 import { theme } from './theme'
 
 function renderSelect(disabled = false) {
@@ -105,6 +107,101 @@ describe('select sheet', () => {
     expect(
       screen.getByTestId(selectSearchTestId('Roast level')).props.value,
     ).toBe('')
+  })
+
+  it('drops an Add that finishes while the sheet is dragged closed, and offers Add again if the drag is cancelled', async () => {
+    let finish: (id: string) => void = () => {}
+    const onChange = jest.fn()
+    await renderWithPicker(
+      <SelectField
+        label="Roaster"
+        value=""
+        options={[]}
+        placeholder="Select"
+        onChange={onChange}
+        onAdd={() =>
+          new Promise<string>((resolve) => {
+            finish = resolve
+          })
+        }
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Roaster')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roaster')),
+      'Sey',
+    )
+    await fireEvent.press(screen.getByTestId(selectAddTestId('Roaster')))
+    const sheet = screen.getByTestId(selectSheetTestId('Roaster'))
+
+    await fireEvent(sheet, 'willDisappear')
+    await act(async () => {
+      finish('sey')
+    })
+
+    expect(onChange).not.toHaveBeenCalled()
+    await fireEvent(sheet, 'willAppear')
+    expect(screen.getByTestId(selectSheetTestId('Roaster'))).toBeTruthy()
+    expect(
+      screen.getByTestId(selectAddTestId('Roaster')).props.accessibilityState,
+    ).toMatchObject({ busy: false })
+  })
+
+  it('goes back once when the field leaves the form while its sheet is open', async () => {
+    const view = await renderWithPicker(<RoastLevel />)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+
+    await view.rerender(<Text testID="replacement">Gone</Text>)
+
+    expect(screen.queryByTestId(selectSheetTestId('Roast level'))).toBeNull()
+    expect(screen.getByTestId('replacement')).toBeTruthy()
+    expect(screen).toHavePathname('/')
+  })
+
+  it('keeps a closing sheet from taking over the next picker opened', async () => {
+    await renderWithPicker(<RoastLevel />)
+    await fireEvent.press(
+      screen.getByTestId(selectTriggerTestId('Roast level')),
+    )
+
+    let key = 0
+    await act(() => {
+      key = openPicker({
+        label: 'Process',
+        value: '',
+        options: [{ id: 'washed', name: 'Washed' }],
+        onChange: () => {},
+      })
+    })
+
+    expect(screen.queryByTestId(selectSheetTestId('Process'))).toBeNull()
+    expect(screen.queryByTestId(selectOptionTestId('washed'))).toBeNull()
+    closePicker(key)
+  })
+
+  it('reads the brand on gear that shares a name', async () => {
+    await renderWithPicker(
+      <SelectField
+        label="Grinder"
+        value=""
+        options={[
+          gearOption({ id: 'a', name: 'Model X', brand: 'Niche' }),
+          gearOption({ id: 'b', name: 'Model X', brand: 'Comandante' }),
+        ]}
+        placeholder="Select"
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Grinder')))
+
+    expect(
+      screen.getByRole('button', { name: 'Model X · Niche' }).props.testID,
+    ).toBe(selectOptionTestId('a'))
+    expect(
+      screen.getByRole('button', { name: 'Model X · Comandante' }).props.testID,
+    ).toBe(selectOptionTestId('b'))
   })
 
   it('shows the accent color on the field, options and Add row while pressed', async () => {

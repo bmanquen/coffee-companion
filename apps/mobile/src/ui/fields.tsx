@@ -1,5 +1,5 @@
 import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
-import { router } from 'expo-router'
+import { router, useNavigation } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
@@ -22,6 +22,8 @@ import {
 import { Text } from './text'
 import { ACCESSIBILITY_FONT_SCALE, theme } from './theme'
 import type { ComponentRef, Ref } from 'react'
+import type { NativeStackNavigationProp } from 'expo-router/native-stack'
+import type { ParamListBase } from 'expo-router/react-navigation'
 import type { PickerSession } from './picker-session'
 import type {
   KeyboardAvoidingViewProps,
@@ -292,19 +294,33 @@ export function PickerSheet() {
   const addRequest = useRef(0)
   const addInFlight = useRef(false)
   const closing = useRef(false)
-  const key = open?.key
+  const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>()
+  const [key] = useState(() => open?.key)
+  const session = open && open.key === key ? open.session : undefined
+  const gone = session === undefined
   useEffect(() => {
-    if (key === undefined) {
-      if (!closing.current && router.canGoBack()) router.back()
-      closing.current = true
-      return
-    }
-    return () => {
+    if (!gone) return
+    if (!closing.current && router.canGoBack()) router.back()
+    closing.current = true
+  }, [gone])
+  useEffect(
+    () => () => {
       addRequest.current += 1
-      closePicker(key)
-    }
-  }, [key])
-  const session = open?.session
+      if (key !== undefined) closePicker(key)
+    },
+    [key],
+  )
+  useEffect(
+    () =>
+      navigation.addListener('transitionStart', ({ data }) => {
+        addRequest.current += 1
+        closing.current = data.closing
+        if (data.closing) return
+        addInFlight.current = false
+        setAdding(false)
+      }),
+    [navigation],
+  )
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return (session?.options ?? []).filter(

@@ -123,7 +123,7 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: select-value-brewing-device
     timeout: 15000
-- assertVisible: "V60"
+- assertVisible: "V60.*"
 - assertVisible: "Standard"
-- assertVisible: "Niche Zero"
+- assertVisible: "Niche Zero.*"
 - takeScreenshot: pour-over-05-prefilled

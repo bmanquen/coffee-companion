@@ -119,7 +119,7 @@ appId: dev.offbyonelabs.coffeecompanion
     visible:
       id: select-value-brewing-device
     timeout: 15000
-- assertVisible: "AeroPress Go"
+- assertVisible: "AeroPress Go.*"
 - assertVisible: "Standard"
-- assertVisible: "Niche Zero"
+- assertVisible: "Niche Zero.*"
 - takeScreenshot: aeropress-05-prefilled

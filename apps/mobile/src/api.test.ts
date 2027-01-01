@@ -377,10 +377,20 @@ describe('createLivePourOverApi', () => {
     const catalog = await createLivePourOverApi().catalog()
 
     expect(catalog.devices).toStrictEqual([
-      { id: 'd-v60', name: 'V60', detail: 'Hario' },
+      {
+        id: 'd-v60',
+        name: 'V60',
+        label: 'V60 · Hario',
+        detail: 'Hario',
+      },
     ])
     expect(catalog.grinders).toStrictEqual([
-      { id: 'g-1', name: 'C40', detail: 'Comandante' },
+      {
+        id: 'g-1',
+        name: 'C40',
+        label: 'C40 · Comandante',
+        detail: 'Comandante',
+      },
     ])
     expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Standard' }])
     expect(catalog.coffees).toStrictEqual([
@@ -589,7 +599,12 @@ describe('createLiveAeroPressApi', () => {
 
     const catalog = await api.catalog()
     expect(catalog.devices).toStrictEqual([
-      { id: 'd-go', name: 'Go', detail: 'AeroPress' },
+      {
+        id: 'd-go',
+        name: 'Go',
+        label: 'Go · AeroPress',
+        detail: 'AeroPress',
+      },
     ])
     expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Inverted' }])
     expect((await api.list(0)).items[0]).toMatchObject({
@@ -739,7 +754,12 @@ describe('createLiveColdBrewApi', () => {
 
     const catalog = await api.catalog()
     expect(catalog.devices).toStrictEqual([
-      { id: 'd-toddy', name: 'Cold Brew System', detail: 'Toddy' },
+      {
+        id: 'd-toddy',
+        name: 'Cold Brew System',
+        label: 'Cold Brew System · Toddy',
+        detail: 'Toddy',
+      },
     ])
     expect(catalog.methods).toEqual([])
     expect((await api.list(0)).items[0]).toMatchObject({

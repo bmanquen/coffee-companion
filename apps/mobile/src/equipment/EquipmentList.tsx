@@ -102,12 +102,16 @@ export function EquipmentList({
                     pressed && styles.segmentPressed,
                   ]}
                 >
-                  <Text
-                    variant="label"
-                    style={selected ? undefined : styles.segmentIdle}
-                  >
-                    {GEAR[option].heading}
-                  </Text>
+                  {({ pressed }) => (
+                    <Text
+                      variant="label"
+                      style={
+                        selected || pressed ? undefined : styles.segmentIdle
+                      }
+                    >
+                      {GEAR[option].heading}
+                    </Text>
+                  )}
                 </Pressable>
               )
             })}

@@ -1,4 +1,11 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import {
   NAME_MAX_LENGTH,
   NAME_TOO_LONG,
@@ -8,6 +15,7 @@ import { ACCOUNT_EQUIPMENT_TEST_ID } from '../account/copy'
 import { TRY_AGAIN } from '../espresso/copy'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import { theme } from '../ui/theme'
 import {
   fieldTestId,
   selectAddTestId,
@@ -136,6 +144,34 @@ describe('Equipment', () => {
     expect(screen.queryByText(/holds/)).toBeNull()
     expect(screen.getByTestId(GEAR.device.addTestId)).toBeTruthy()
     writeHostTreeArtifacts(view)
+  })
+
+  it('keeps a pressed idle tab label readable on the pressed background', async () => {
+    await openEquipment(fakeApi())
+    const tab = screen.getByTestId(GEAR.device.tabTestId)
+
+    await fireEvent(tab, 'responderGrant', {
+      persist: () => {},
+      currentTarget: { measure: () => {} },
+      nativeEvent: {
+        touches: [],
+        changedTouches: [],
+        identifier: 1,
+        locationX: 0,
+        locationY: 0,
+        pageX: 0,
+        pageY: 0,
+        timestamp: Date.now(),
+      },
+    })
+
+    expect(StyleSheet.flatten(tab.props.style).backgroundColor).toBe(
+      theme.colors.accent,
+    )
+    expect(
+      StyleSheet.flatten(within(tab).getByText(GEAR.device.heading).props.style)
+        .color,
+    ).toBe(theme.colors.foreground)
   })
 
   it('offers no Add while equipment is still loading', async () => {

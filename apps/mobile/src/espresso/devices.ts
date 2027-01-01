@@ -5,7 +5,9 @@ type Gear = { id: string; name: string; brand: string }
 
 export function gearOption({ id, name, brand }: Gear): NamedOption {
   const detail = brand.trim()
-  return detail ? { id, name, detail } : { id, name }
+  return detail
+    ? { id, name, label: `${name} · ${detail}`, detail }
+    : { id, name }
 }
 
 export function espressoDevicesFrom(

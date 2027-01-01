@@ -17,6 +17,13 @@ describe('espressoDevicesFrom', () => {
           type: { name: 'AeroPress' },
         },
       ]),
-    ).toStrictEqual([{ id: 'esp', name: 'Linea Mini', detail: 'La Marzocco' }])
+    ).toStrictEqual([
+      {
+        id: 'esp',
+        name: 'Linea Mini',
+        label: 'Linea Mini · La Marzocco',
+        detail: 'La Marzocco',
+      },
+    ])
   })
 })
