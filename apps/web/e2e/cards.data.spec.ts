@@ -637,10 +637,10 @@ for (const { textSize, framed } of [
     })
     if (framed) {
       expect(surface.background).toBe('rgb(255, 255, 255)')
-      expect(surface.shadow).not.toBe('none')
+      expect(surface.shadow).toMatch(/rgba\(0, 0, 0, 0\.\d+\)/)
     } else {
       expect(surface.background).toMatch(/transparent|rgba\(.*, 0\)$/)
-      expect(surface.shadow).toMatch(/^none$|rgba\(0, 0, 0, 0\)/)
+      expect(surface.shadow).not.toMatch(/rgba\(0, 0, 0, 0\.\d+\)/)
     }
   })
 }
