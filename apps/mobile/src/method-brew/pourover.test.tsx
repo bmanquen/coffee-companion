@@ -16,6 +16,7 @@ import {
 } from '@coffee-companion/api/lib/text-limits'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
+import { renderWithPicker } from '../test/render-picker'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
 import { markLabel } from '../dialed-in/copy'
 import {
@@ -824,7 +825,7 @@ describe('Pour Over list paging and refresh', () => {
       ),
     })
     try {
-      await render(
+      await renderWithPicker(
         <QueryClientProvider client={client}>
           <MethodBrewForm
             dialedIn={idleDialedInApi}

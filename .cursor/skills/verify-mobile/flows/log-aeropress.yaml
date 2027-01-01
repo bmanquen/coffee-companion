@@ -56,7 +56,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: select-trigger-brewing-device
 # Only AeroPress devices are offered: the seeded espresso machine is not.
-- assertNotVisible: "Linea Mini"
+- assertNotVisible: "Linea Mini · La Marzocco"
 - tapOn: "AeroPress Go"
 - scrollUntilVisible:
     element:

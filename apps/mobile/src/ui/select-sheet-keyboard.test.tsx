@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Keyboard, Platform, StyleSheet } from 'react-native'
 
+import { renderWithPicker } from '../test/render-picker'
 import {
   SelectField,
   selectKeyboardTestId,
@@ -36,7 +37,7 @@ describe('select sheet on Android', () => {
     expect(Platform.OS).toBe('android')
     const keyboardListeners = jest.spyOn(Keyboard, 'addListener')
     try {
-      await render(
+      await renderWithPicker(
         <SelectField
           label="Roaster"
           value=""
