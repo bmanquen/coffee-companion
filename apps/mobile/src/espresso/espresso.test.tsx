@@ -25,6 +25,8 @@ import { App } from '../App'
 import { QueryProvider } from '../query'
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import { clearDate, pickDate, shownDate } from '../test/pick-date'
+import { formatCalendarDate } from '../ui/date-field'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import {
   fieldTestId,
@@ -71,6 +73,7 @@ import {
   SELECT_DEVICE_ERROR,
   SELECT_GRINDER,
   SELECT_GRINDER_ERROR,
+  SELECT_ROAST_DATE,
   SHOT_FORM_KEYBOARD_TEST_ID,
   SHOT_FORM_PREFILL_ERROR_TEST_ID,
   SHOT_FORM_TEST_ID,
@@ -78,7 +81,6 @@ import {
   SHOT_ROW_TEST_ID_PREFIX,
   TRYING_AGAIN,
   TRY_AGAIN,
-  USE_CALENDAR_DATE,
 } from './copy'
 import type { EspressoShotCursor } from '@coffee-companion/api/lib/espresso'
 import type { EspressoApi, EspressoCatalog, ShotCreate, ShotRow } from './types'
@@ -323,7 +325,9 @@ async function showAllRows() {
 
 async function pickCoffee() {
   await pickSelect(LABEL_COFFEE, COFFEE)
-  expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
+  await waitFor(() =>
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-05-01')),
+  )
 }
 
 async function enterRecipe(grind = GRIND_MARKER) {
@@ -445,10 +449,7 @@ describe('log espresso shot', () => {
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
-    await fireEvent.changeText(
-      screen.getByLabelText(LABEL_ROAST_DATE),
-      '2026-05-01',
-    )
+    await pickDate(LABEL_ROAST_DATE, '2026-05-01')
     await enterRecipe()
     await press(LOG)
 
@@ -509,10 +510,7 @@ describe('log espresso shot', () => {
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
-    await fireEvent.changeText(
-      screen.getByLabelText(LABEL_ROAST_DATE),
-      '2026-05-01',
-    )
+    await pickDate(LABEL_ROAST_DATE, '2026-05-01')
     await enterRecipe()
     await press(LOG)
 
@@ -673,23 +671,6 @@ describe('log espresso shot', () => {
     expect(screen.getByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
   })
 
-  it('names an impossible roast date without calling create', async () => {
-    const { api, created } = fakeApi(catalog())
-    await renderApp(<App auth={signedIn} espresso={api} />)
-    await openForm()
-    await pickCoffee()
-    await fireEvent.changeText(
-      screen.getByLabelText(LABEL_ROAST_DATE),
-      '2026-02-30',
-    )
-    await enterRecipe()
-    await press(LOG)
-
-    expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
-    expect(created).toHaveLength(0)
-    expect(screen.getByTestId(SHOT_FORM_TEST_ID)).toBeTruthy()
-  })
-
   it('caps the grind setting and notes at their saved lengths', async () => {
     const { api } = fakeApi(catalog())
     await renderApp(<App auth={signedIn} espresso={api} />)
@@ -701,31 +682,6 @@ describe('log espresso shot', () => {
     expect(screen.getByLabelText(LABEL_NOTES).props.maxLength).toBe(
       NOTES_MAX_LENGTH,
     )
-  })
-
-  it('clears the roast date error when another coffee resets the date', async () => {
-    const { api } = fakeApi(
-      catalog({
-        coffees: [
-          { id: COFFEE, name: 'Ethiopia Guji' },
-          { id: COFFEE_B, name: 'Colombia Huila' },
-        ],
-      }),
-    )
-    await renderApp(<App auth={signedIn} espresso={api} />)
-    await openForm()
-    await pickCoffee()
-    await fireEvent.changeText(
-      screen.getByLabelText(LABEL_ROAST_DATE),
-      '2026-02-30',
-    )
-    await enterRecipe()
-    await press(LOG)
-    expect(screen.getByText(USE_CALENDAR_DATE)).toBeTruthy()
-
-    await pickSelect(LABEL_COFFEE, COFFEE_B)
-    expect(screen.getByLabelText(LABEL_ROAST_DATE).props.value).toBe('')
-    expect(screen.queryByText(USE_CALENDAR_DATE)).toBeNull()
   })
 
   it('logs one shot when Log is pressed twice', async () => {
@@ -1642,8 +1598,6 @@ describe('log espresso shot', () => {
     }
     const dose = (value: string) =>
       fireEvent.changeText(screen.getByLabelText(LABEL_DOSE), value)
-    const roastDate = (value: string) =>
-      fireEvent.changeText(screen.getByLabelText(LABEL_ROAST_DATE), value)
     await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
@@ -1653,14 +1607,14 @@ describe('log espresso shot', () => {
     // Lost saves: A at 18 g with no roast date, then B at 19 g on May 3.
     await press(LOG)
     await dose('19')
-    await roastDate('2026-05-03')
+    await pickDate(LABEL_ROAST_DATE, '2026-05-03')
     await press(LOG)
     // Back to A's draft; picking the coffee again fills B's roast date.
     await dose('18')
-    await roastDate('')
+    await clearDate(LABEL_ROAST_DATE)
     await pickSelect(LABEL_COFFEE, COFFEE)
     await act(async () => {})
-    expect(screen.getByDisplayValue('2026-05-03')).toBeTruthy()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-05-03'))
 
     // A draft no save sent replays neither key: under A's the API refuses it.
     await press(LOG)
@@ -1894,11 +1848,13 @@ describe('log espresso shot', () => {
     await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
-    expect(screen.getByDisplayValue('2026-05-01')).toBeTruthy()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-05-01'))
 
     await pickSelect(LABEL_COFFEE, COFFEE_B)
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
-    expect(screen.getByLabelText(LABEL_ROAST_DATE).props.value).toBe('')
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(SELECT_ROAST_DATE)
     expect(
       screen.queryByLabelText(
         selectTriggerA11yLabel(LABEL_GRINDER, 'Niche Zero'),
@@ -1921,7 +1877,11 @@ describe('log espresso shot', () => {
       )
       await pendingB
     })
-    expect(await screen.findByDisplayValue('2026-04-01')).toBeTruthy()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-04-01'),
+      ),
+    )
   })
 
   it('keeps a roast date typed while prefill is still loading', async () => {
@@ -1938,18 +1898,17 @@ describe('log espresso shot', () => {
     await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
-    await fireEvent.changeText(
-      screen.getByLabelText(LABEL_ROAST_DATE),
-      '2026-06-15',
-    )
-    expect(screen.getByDisplayValue('2026-06-15')).toBeTruthy()
+    await pickDate(LABEL_ROAST_DATE, '2026-06-15')
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-06-15'))
 
     await act(async () => {
       resolvePrefill(seedShot())
       await pending
     })
-    expect(screen.getByDisplayValue('2026-06-15')).toBeTruthy()
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-06-15'))
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
   })
 
   it('keeps a dose edit made in the same tick the prefill lands', async () => {
@@ -1974,7 +1933,7 @@ describe('log espresso shot', () => {
       await pending
     })
     expect(screen.getByDisplayValue('19')).toBeTruthy()
-    expect(screen.getByDisplayValue('2026-05-01')).toBeTruthy()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-05-01'))
   })
 
   it('keeps a chosen grinder and still prefills roast date and device', async () => {
@@ -2006,7 +1965,11 @@ describe('log espresso shot', () => {
       resolvePrefill(seedShot())
       await pending
     })
-    expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-05-01'),
+      ),
+    )
     expect(screen.getByLabelText('Grinder, P64')).toBeTruthy()
     expect(screen.queryByText('Niche Zero')).toBeNull()
     expect(screen.getByLabelText('Brewing Device, Linea Mini')).toBeTruthy()
@@ -2033,7 +1996,11 @@ describe('log espresso shot', () => {
     await renderApp(<App auth={signedIn} espresso={api} />)
     await openForm()
     await pickCoffee()
-    expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-05-01'),
+      ),
+    )
     expect(
       screen.getByLabelText(
         selectTriggerA11yLabel(LABEL_DEVICE, SELECT_DEVICE),
@@ -2116,14 +2083,18 @@ describe('log espresso shot', () => {
       resolvePrefill(seedShot())
       await pendingPrefill
     })
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
 
     await act(async () => {
       failFirst()
       await firstCreate.catch(() => {})
     })
     expect(screen.getByText(ERROR_SAVE_FAILED)).toBeTruthy()
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
 
     await press(LOG)
     expect(created).toHaveLength(2)
@@ -2154,7 +2125,7 @@ describe('log espresso shot', () => {
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     expect(prefills).toBe(2)
-    expect(screen.getByDisplayValue('2026-05-01')).toBeTruthy()
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-05-01'))
   })
 
   it('does not show a prefill failure from a lookup begun before the save', async () => {
@@ -2216,7 +2187,11 @@ describe('log espresso shot', () => {
     await openForm()
     await pickSelect(LABEL_COFFEE, COFFEE)
     expect(prefills).toBe(2)
-    expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-05-01'),
+      ),
+    )
   })
 
   it('shows a retry when the last shot cannot be loaded and still lets you log one', async () => {
@@ -2365,7 +2340,11 @@ describe('log espresso shot', () => {
     )
     const view = await render(form(null), { wrapper: QueryProvider })
     await pickSelect(LABEL_COFFEE, COFFEE)
-    expect(await screen.findByDisplayValue('2026-05-01')).toBeTruthy()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-05-01'),
+      ),
+    )
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
     await enterRecipe()
@@ -2374,12 +2353,22 @@ describe('log espresso shot', () => {
 
     await pickSelect(LABEL_COFFEE, COFFEE_B)
     expect(loadIds).toHaveLength(loadsDuringSave)
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
-    expect(screen.queryByDisplayValue('2026-04-01')).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-04-01'),
+    )
 
     await view.rerender(form(ERROR_SAVE_FAILED))
-    expect(await screen.findByDisplayValue('2026-04-01')).toBeTruthy()
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-04-01'),
+      ),
+    )
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
     expect(loadIds.at(-1)).toBe(COFFEE_B)
   })
 
@@ -2419,7 +2408,9 @@ describe('log espresso shot', () => {
     // A changed roast date under that key would be refused as a conflict.
     await press(TRY_AGAIN)
     await act(async () => {})
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
 
     await press(LOG)
     expect(created).toHaveLength(2)
@@ -2471,7 +2462,11 @@ describe('log espresso shot', () => {
     expect(screen.getByText(ERROR_SAVE_FAILED)).toBeTruthy()
 
     await pickSelect(LABEL_COFFEE, COFFEE_B)
-    expect(await screen.findByDisplayValue('2026-04-01')).toBeTruthy()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-04-01'),
+      ),
+    )
   })
 
   it('does not apply a pre-save prefill after a later coffee is chosen', async () => {
@@ -2525,14 +2520,20 @@ describe('log espresso shot', () => {
     expect(screen.getByText(ERROR_SAVE_FAILED)).toBeTruthy()
 
     await pickSelect(LABEL_COFFEE, COFFEE_B)
-    expect(await screen.findByDisplayValue('2026-04-01')).toBeTruthy()
+    await waitFor(() =>
+      expect(shownDate(LABEL_ROAST_DATE)).toBe(
+        formatCalendarDate('2026-04-01'),
+      ),
+    )
 
     await act(async () => {
       resolvePrefill(seedShot())
       await pendingPrefill
     })
-    expect(screen.queryByDisplayValue('2026-05-01')).toBeNull()
-    expect(screen.getByDisplayValue('2026-04-01')).toBeTruthy()
+    expect(shownDate(LABEL_ROAST_DATE)).not.toBe(
+      formatCalendarDate('2026-05-01'),
+    )
+    expect(shownDate(LABEL_ROAST_DATE)).toBe(formatCalendarDate('2026-04-01'))
   })
 
   it('does not report the stored shot after a failed save is edited and retried', async () => {

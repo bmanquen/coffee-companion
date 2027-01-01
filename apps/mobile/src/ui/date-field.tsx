@@ -1,0 +1,159 @@
+import {
+  calendarDateFromLocalDate,
+  localDateFromCalendarDate,
+} from '@coffee-companion/api/lib/calendar-date'
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from '@react-native-community/datetimepicker'
+import { useState } from 'react'
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native'
+import { fieldSlug, selectTriggerA11yLabel } from './fields'
+import { Text } from './text'
+import { theme } from './theme'
+import type { DateTimePickerEvent } from '@react-native-community/datetimepicker'
+
+const { colors, fontSize, radius, space } = theme
+
+const CLEAR = 'Clear'
+
+export function dateTriggerTestId(label: string) {
+  return `date-trigger-${fieldSlug(label)}`
+}
+
+export function dateClearTestId(label: string) {
+  return `date-clear-${fieldSlug(label)}`
+}
+
+export function datePickerTestId(label: string) {
+  return `date-picker-${fieldSlug(label)}`
+}
+
+export function formatCalendarDate(value: string) {
+  return localDateFromCalendarDate(value).toLocaleDateString(undefined, {
+    dateStyle: 'medium',
+  })
+}
+
+export function DateField({
+  label,
+  value,
+  placeholder,
+  onChange,
+  error,
+  disabled = false,
+}: {
+  label: string
+  value: string
+  placeholder: string
+  onChange: (value: string) => void
+  error?: string
+  disabled?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const today = new Date()
+  const picked = value ? localDateFromCalendarDate(value) : today
+  const shown = value ? formatCalendarDate(value) : placeholder
+  const pick = (event: DateTimePickerEvent, date?: Date) => {
+    if (event.type !== 'set' || !date) return
+    setOpen(false)
+    onChange(calendarDateFromLocalDate(date))
+  }
+
+  return (
+    <View style={styles.field}>
+      <Text variant="label">{label}</Text>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={selectTriggerA11yLabel(label, shown)}
+          accessibilityHint={error}
+          accessibilityState={{ disabled, expanded: open }}
+          testID={dateTriggerTestId(label)}
+          disabled={disabled}
+          onPress={() => {
+            Keyboard.dismiss()
+            if (Platform.OS === 'android') {
+              DateTimePickerAndroid.open({
+                value: picked,
+                mode: 'date',
+                maximumDate: today,
+                onChange: pick,
+              })
+              return
+            }
+            setOpen((current) => !current)
+          }}
+          style={({ pressed }) => [
+            styles.input,
+            pressed ? styles.pressed : null,
+            disabled ? styles.disabled : null,
+          ]}
+        >
+          {({ pressed }) => (
+            <Text style={value || pressed ? styles.value : styles.placeholder}>
+              {shown}
+            </Text>
+          )}
+        </Pressable>
+        {value ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${CLEAR} ${label}`}
+            testID={dateClearTestId(label)}
+            disabled={disabled}
+            hitSlop={space(2)}
+            onPress={() => {
+              setOpen(false)
+              onChange('')
+            }}
+            style={({ pressed }) => [
+              styles.clear,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <Text style={styles.value}>{CLEAR}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {open ? (
+        <DateTimePicker
+          testID={datePickerTestId(label)}
+          value={picked}
+          mode="date"
+          display="inline"
+          maximumDate={today}
+          accentColor={colors.primary}
+          themeVariant="light"
+          onChange={pick}
+        />
+      ) : null}
+      {error ? <Text variant="error">{error}</Text> : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  field: { width: '100%', gap: space(1.5) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.input,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    paddingHorizontal: space(3),
+    paddingVertical: space(2),
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  clear: {
+    minHeight: 44,
+    paddingHorizontal: space(3),
+    justifyContent: 'center',
+    borderRadius: radius.md,
+  },
+  pressed: { backgroundColor: colors.accent },
+  disabled: { opacity: 0.5 },
+  value: { ...fontSize.base, color: colors.foreground },
+  placeholder: { ...fontSize.base, color: colors.mutedForeground },
+})
