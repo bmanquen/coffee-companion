@@ -71,7 +71,7 @@ export function OffShelfBanner() {
         <Button
           asChild
           size="sm"
-          className="@max-3xs:h-auto @max-3xs:shrink @max-3xs:text-center @max-3xs:whitespace-normal"
+          className="@max-3xs:h-auto @max-3xs:min-h-8 @max-3xs:shrink @max-3xs:py-1.5 @max-3xs:text-center @max-3xs:whitespace-normal"
         >
           <Link to="/brews">Log a brew</Link>
         </Button>
@@ -79,7 +79,7 @@ export function OffShelfBanner() {
           asChild
           size="sm"
           variant="outline"
-          className="@max-3xs:h-auto @max-3xs:shrink @max-3xs:text-center @max-3xs:whitespace-normal"
+          className="@max-3xs:h-auto @max-3xs:min-h-8 @max-3xs:shrink @max-3xs:py-1.5 @max-3xs:text-center @max-3xs:whitespace-normal"
         >
           <Link to="/pricing">See Pro</Link>
         </Button>

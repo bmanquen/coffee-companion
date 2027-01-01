@@ -688,6 +688,33 @@ for (const path of ['/brews', '/coffees']) {
           expect(await clippedInside(notice)).toEqual([])
         }
       }).toPass({ timeout: 5_000 })
+      if (path === '/coffees') {
+        for (const name of ['Log a brew', 'See Pro']) {
+          const button = await offShelf
+            .getByRole('link', { name })
+            .evaluate((link) => {
+              const style = getComputedStyle(link)
+              return {
+                padding: Math.min(
+                  parseFloat(style.paddingTop),
+                  parseFloat(style.paddingBottom),
+                ),
+                rems:
+                  link.getBoundingClientRect().height /
+                  parseFloat(
+                    getComputedStyle(document.documentElement).fontSize,
+                  ),
+                align: style.textAlign,
+              }
+            })
+          expect(
+            button.padding,
+            `${name} label touches its edge`,
+          ).toBeGreaterThanOrEqual(4)
+          expect(button.rems).toBeGreaterThanOrEqual(2)
+          expect(button.align).toBe('center')
+        }
+      }
     })
   }
 }
