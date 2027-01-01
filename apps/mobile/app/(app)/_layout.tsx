@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '../../src/App'
 import { RestoreAccount } from '../../src/account/RestoreAccount'
 import { pendingDeletionSince } from '../../src/account/types'
@@ -11,6 +12,7 @@ export const unstable_settings = { anchor: '(tabs)' }
 
 export default function SignedInLayout() {
   const { auth, apis } = useApp()
+  const { top } = useSafeAreaInsets()
   const user = auth.session?.user
   if (!user) return null
   const signOut = () => {
@@ -21,7 +23,7 @@ export default function SignedInLayout() {
   if (deletedAt) {
     return (
       <QueryProvider key={user.id}>
-        <View style={styles.screen}>
+        <View style={[styles.screen, { paddingTop: top }]}>
           <RestoreAccount
             api={apis.account}
             deletedAt={deletedAt}
@@ -44,7 +46,10 @@ export default function SignedInLayout() {
         apis={apis}
       >
         <Stack
-          screenOptions={{ headerShown: false, contentStyle: styles.screen }}
+          screenOptions={{
+            headerShown: false,
+            contentStyle: [styles.screen, { paddingTop: top }],
+          }}
         >
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="log-shot" />
@@ -63,5 +68,5 @@ export default function SignedInLayout() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingTop: 48, backgroundColor: theme.colors.background },
+  screen: { flex: 1, backgroundColor: theme.colors.background },
 })

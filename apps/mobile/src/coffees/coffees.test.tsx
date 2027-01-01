@@ -27,6 +27,7 @@ import {
   COFFEE_ROW_TEST_ID_PREFIX,
   COFFEE_SEARCH_TEST_ID,
   DIALED_IN,
+  EDIT_COFFEE_TEST_ID,
   EMPTY_COFFEES,
   ERROR_LOAD_BREWS,
   ERROR_LOAD_COFFEES,
@@ -316,6 +317,17 @@ describe('Coffees', () => {
         .props.accessibilityState,
     ).toMatchObject({ selected: true })
     writeHostTreeArtifacts(view)
+    expect(
+      within(screen.getByTestId(COFFEE_DETAIL_TEST_ID)).queryByTestId(
+        COFFEE_DETAIL_BACK_TEST_ID,
+      ),
+    ).toBeNull()
+    expect(screen.getByTestId(EDIT_COFFEE_TEST_ID)).toBeTruthy()
+    expect(
+      within(screen.getByTestId(COFFEE_DETAIL_TEST_ID)).queryByTestId(
+        EDIT_COFFEE_TEST_ID,
+      ),
+    ).toBeNull()
 
     await fireEvent.press(screen.getByTestId(COFFEE_DETAIL_BACK_TEST_ID))
     expect(await screen.findByTestId(COFFEE_LIST_TEST_ID)).toBeTruthy()

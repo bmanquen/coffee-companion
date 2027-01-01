@@ -153,103 +153,108 @@ export function CoffeeDetail({
     .join('\n')
 
   return (
-    <FlatList
-      testID={COFFEE_DETAIL_TEST_ID}
-      accessibilityLabel={coffee.name}
-      style={styles.list}
-      contentContainerStyle={styles.content}
-      data={brews.data ?? []}
-      keyExtractor={(brew) => `${brew.method}:${brew.id}`}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          <View style={styles.actions}>
-            <BackButton
-              testID={COFFEE_DETAIL_BACK_TEST_ID}
-              title={BACK_TO_COFFEES}
-              onPress={onBack}
-            />
-            <Button
-              testID={EDIT_COFFEE_TEST_ID}
-              title={EDIT_COFFEE}
-              variant="outline"
-              size="sm"
-              onPress={onEdit}
-            />
-          </View>
-          <Card>
-            <Text accessibilityRole="header" variant="title">
-              {coffee.name}
-            </Text>
-            <Field label={LABEL_ROASTER} value={coffee.roaster?.name ?? null} />
-            <Field
-              label={LABEL_ROAST_LEVEL}
-              value={coffee.roastLevel?.name ?? null}
-            />
-            <Field label={LABEL_ORIGINS} value={origins} />
-            <Field
-              label={LABEL_VARIETIES}
-              value={coffee.varieties
-                .flatMap((v) => (v ? [v.name] : []))
-                .join(', ')}
-            />
-            <Notes notes={coffee.notes} />
-            {coffee.isDialedIn ? (
-              <Text style={styles.dialedIn}>{DIALED_IN}</Text>
-            ) : null}
-          </Card>
-          <Text
-            accessibilityRole="header"
-            variant="heading"
-            style={styles.subtitle}
-          >
-            {BREWS_HEADING}
-          </Text>
-          {/* In the header, so a failed refresh shows beside Brews already read. */}
-          {brews.isError ? (
-            <View style={styles.error}>
-              <Text accessibilityRole="alert" variant="error">
-                {apiErrorMessage(brews.error, ERROR_LOAD_BREWS)}
+    <View style={styles.list}>
+      <View style={styles.actions}>
+        <BackButton
+          testID={COFFEE_DETAIL_BACK_TEST_ID}
+          title={BACK_TO_COFFEES}
+          onPress={onBack}
+        />
+        <Button
+          testID={EDIT_COFFEE_TEST_ID}
+          title={EDIT_COFFEE}
+          variant="outline"
+          size="sm"
+          onPress={onEdit}
+        />
+      </View>
+      <FlatList
+        testID={COFFEE_DETAIL_TEST_ID}
+        accessibilityLabel={coffee.name}
+        style={styles.list}
+        contentContainerStyle={styles.content}
+        data={brews.data ?? []}
+        keyExtractor={(brew) => `${brew.method}:${brew.id}`}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Card>
+              <Text accessibilityRole="header" variant="title">
+                {coffee.name}
               </Text>
-              <Button
-                title={retrying ? TRYING_AGAIN : TRY_AGAIN}
-                variant="outline"
-                accessibilityState={{ disabled: retrying, busy: retrying }}
-                disabled={retrying}
-                onPress={() => void brews.refetch()}
+              <Field
+                label={LABEL_ROASTER}
+                value={coffee.roaster?.name ?? null}
               />
-            </View>
-          ) : null}
-        </View>
-      }
-      ListEmptyComponent={
-        brews.isPending ? (
-          <View accessibilityLabel={LOADING_BREWS}>
-            <ActivityIndicator color={theme.colors.primary} />
-          </View>
-        ) : brews.isError ? undefined : (
-          <Text variant="muted">{EMPTY_BREWS}</Text>
-        )
-      }
-      renderItem={({ item }) => (
-        <Card
-          testID={`${BREW_ROW_TEST_ID_PREFIX}${item.id}`}
-          style={item.sealed && styles.sealed}
-        >
-          <OpenBrew id={item.id} onOpen={() => onOpenBrew(item)}>
-            <Text variant="muted">
-              {item.method} · {item.createdAt.toLocaleDateString()}
+              <Field
+                label={LABEL_ROAST_LEVEL}
+                value={coffee.roastLevel?.name ?? null}
+              />
+              <Field label={LABEL_ORIGINS} value={origins} />
+              <Field
+                label={LABEL_VARIETIES}
+                value={coffee.varieties
+                  .flatMap((v) => (v ? [v.name] : []))
+                  .join(', ')}
+              />
+              <Notes notes={coffee.notes} />
+              {coffee.isDialedIn ? (
+                <Text style={styles.dialedIn}>{DIALED_IN}</Text>
+              ) : null}
+            </Card>
+            <Text
+              accessibilityRole="header"
+              variant="heading"
+              style={styles.subtitle}
+            >
+              {BREWS_HEADING}
             </Text>
-            <Text testID={BREW_SUMMARY_TEST_ID}>{brewSummary(item)}</Text>
-          </OpenBrew>
-          <DialedInToggle
-            api={dialedIn}
-            userId={userId}
-            brew={item}
-            coffeeName={coffee.name}
-          />
-        </Card>
-      )}
-    />
+            {/* In the header, so a failed refresh shows beside Brews already read. */}
+            {brews.isError ? (
+              <View style={styles.error}>
+                <Text accessibilityRole="alert" variant="error">
+                  {apiErrorMessage(brews.error, ERROR_LOAD_BREWS)}
+                </Text>
+                <Button
+                  title={retrying ? TRYING_AGAIN : TRY_AGAIN}
+                  variant="outline"
+                  accessibilityState={{ disabled: retrying, busy: retrying }}
+                  disabled={retrying}
+                  onPress={() => void brews.refetch()}
+                />
+              </View>
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={
+          brews.isPending ? (
+            <View accessibilityLabel={LOADING_BREWS}>
+              <ActivityIndicator color={theme.colors.primary} />
+            </View>
+          ) : brews.isError ? undefined : (
+            <Text variant="muted">{EMPTY_BREWS}</Text>
+          )
+        }
+        renderItem={({ item }) => (
+          <Card
+            testID={`${BREW_ROW_TEST_ID_PREFIX}${item.id}`}
+            style={item.sealed && styles.sealed}
+          >
+            <OpenBrew id={item.id} onOpen={() => onOpenBrew(item)}>
+              <Text variant="muted">
+                {item.method} · {item.createdAt.toLocaleDateString()}
+              </Text>
+              <Text testID={BREW_SUMMARY_TEST_ID}>{brewSummary(item)}</Text>
+            </OpenBrew>
+            <DialedInToggle
+              api={dialedIn}
+              userId={userId}
+              brew={item}
+              coffeeName={coffee.name}
+            />
+          </Card>
+        )}
+      />
+    </View>
   )
 }
 
@@ -265,6 +270,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: theme.space(4),
+    paddingBottom: theme.space(3),
   },
   subtitle: { marginTop: theme.space(2) },
   field: { gap: theme.space(0.5) },
