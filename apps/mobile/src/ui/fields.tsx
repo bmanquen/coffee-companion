@@ -166,6 +166,8 @@ export function Field({
     Platform.OS === 'ios' && NUMBER_PADS.has(keyboardType)
       ? 'numbers-and-punctuation'
       : keyboardType
+  const [focused, setFocused] = useState(false)
+  const pinStart = Platform.OS === 'android' && !multiline && !focused
   return (
     <View style={styles.field}>
       <Text variant="label">{label}</Text>
@@ -177,6 +179,9 @@ export function Field({
         testID={fieldTestId(label)}
         ref={ref}
         value={value}
+        selection={pinStart ? { start: 0, end: 0 } : undefined}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         editable={!disabled}
         onChangeText={disabled ? undefined : onChange}
         keyboardType={shownKeyboard}
