@@ -167,7 +167,11 @@ export function DateField({
             testID={dateDoneTestId(label)}
             onPress={() => {
               setOpen(false)
-              onChange(calendarDateFromLocalDate(picked))
+              onChange(
+                calendarDateFromLocalDate(
+                  draft ?? pickerStart(value, new Date()),
+                ),
+              )
             }}
             style={({ pressed }) => [
               styles.done,

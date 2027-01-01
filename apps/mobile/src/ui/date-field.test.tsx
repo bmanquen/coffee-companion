@@ -97,6 +97,21 @@ describe('DateField', () => {
     expect(onChange).toHaveBeenCalledWith('2026-03-03')
   })
 
+  it('records the new day when Done is tapped on a calendar left open past midnight', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 4, 3, 23, 59) })
+    try {
+      await render(<RoastDate />)
+      await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
+
+      jest.setSystemTime(new Date(2026, 4, 4, 0, 1))
+      await fireEvent.press(screen.getByTestId(dateDoneTestId('Roast Date')))
+
+      expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-05-04'))
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('shows a saved date and clears it', async () => {
     await render(<RoastDate initial="2026-12-20" />)
     expect(shownDate('Roast Date')).toBe(formatCalendarDate('2026-12-20'))
