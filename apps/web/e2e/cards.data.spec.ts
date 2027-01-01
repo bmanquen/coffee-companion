@@ -4,6 +4,7 @@ import {
   brewsMethodSelect,
   clickUntil,
   clippedInside,
+  setTextSize,
   waitForHydration,
 } from './helpers'
 import type { Locator, Page } from '@playwright/test'
@@ -112,9 +113,7 @@ test.describe('dashboard brew cards', () => {
     }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/brews?method=aeropress')
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = '200%'
-      })
+      await setTextSize(page, '200%')
       const card = page.locator(mobileCards).filter({ hasText: 'Bloom 30s' })
       await expect(card).toBeVisible()
       await waitForHydration(card)
@@ -423,9 +422,7 @@ test.describe('phone layout at large text', () => {
             ? page.getByRole('region', { name: BREW_SETUP_HEADING })
             : page.locator(mobileCards).first(),
         ).toBeVisible()
-        await page.evaluate((size) => {
-          document.documentElement.style.fontSize = size
-        }, textSize)
+        await setTextSize(page, textSize)
         for (const panel of await page
           .locator('main [data-slot="card"]')
           .filter({ visible: true })
@@ -628,9 +625,7 @@ test.describe('phone layout at large text', () => {
       await page.goto(path)
       const picker = trigger(page)
       await expect(picker).toBeVisible()
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = '200%'
-      })
+      await setTextSize(page, '200%')
       const lines = await picker.evaluate((el) => {
         const label = el.querySelector('span')
         if (!label) return 0
@@ -707,9 +702,7 @@ test.describe('phone layout at large text', () => {
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
       await expect(titles.first()).toBeVisible()
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size
-      }, textSize)
+      await setTextSize(page, textSize)
 
       const widths = await titles.evaluateAll((elements) =>
         elements.map((el) => {
@@ -749,9 +742,7 @@ test.describe('phone layout at large text', () => {
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
       await expect(titles.first()).toBeVisible()
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size
-      }, textSize)
+      await setTextSize(page, textSize)
 
       if (textSize === '100%') {
         const besideTitle = await cards.evaluateAll((elements) =>
@@ -864,6 +855,155 @@ test.describe('phone layout at large text', () => {
   }
 })
 
+for (const width of [320, 390]) {
+  test(`coffees page ${width}px: a collapsed card clamps a long name to two lines and its subtitle to one until expanded`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/coffees')
+    const card = page.locator(mobileCards).filter({ hasText: 'Ethiopia Guji' })
+    await expect(card).toBeVisible()
+    await waitForHydration(card)
+    const title = await card.locator('.font-medium').first().elementHandle()
+    const subtitle = await card
+      .getByText('Ethiopia, Guji', { exact: true })
+      .elementHandle()
+    const longText = ' Washed Natural Anaerobic Honey Lot 42 Superlongunbrokenvarietalname'.repeat(3)
+    for (const element of [title, subtitle]) {
+      await element.evaluate((el, text) => {
+        el.append(text)
+      }, longText)
+    }
+    const lines = (element: typeof title) =>
+      element.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return {
+          lines: el.getBoundingClientRect().height / parseFloat(style.lineHeight),
+          overflow: el.scrollWidth - el.clientWidth,
+          hidden: el.scrollHeight - el.clientHeight,
+        }
+      })
+
+    const collapsedTitle = await lines(title)
+    const collapsedSubtitle = await lines(subtitle)
+    expect(Math.round(collapsedTitle.lines)).toBe(2)
+    expect(Math.round(collapsedSubtitle.lines)).toBe(1)
+
+    await card.click()
+    await expect.poll(() => regionHeight(card)).toBeGreaterThan(20)
+    const expandedTitle = await lines(title)
+    const expandedSubtitle = await lines(subtitle)
+    expect(expandedTitle.lines).toBeGreaterThan(2.5)
+    expect(expandedSubtitle.lines).toBeGreaterThan(1.5)
+    expect(expandedTitle.overflow).toBeLessThanOrEqual(0)
+    expect(expandedSubtitle.overflow).toBeLessThanOrEqual(0)
+    expect(expandedTitle.hidden).toBeLessThanOrEqual(1)
+    expect(expandedSubtitle.hidden).toBeLessThanOrEqual(1)
+  })
+}
+
+for (const path of ['/brews', '/dashboard?method=espresso']) {
+  test(`${path}: the roaster moves from the title to the subtitle on phones`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(mobile)
+    await page.goto(path)
+    await waitForHydration(page.locator(mobileCards).first())
+    await page.getByRole('button', { name: 'All coffees' }).click()
+    await page.getByRole('option', { name: /^Guatemala Huehuetenango/ }).click()
+    const card = page
+      .locator(mobileCards)
+      .filter({ hasText: 'Guatemala Huehuetenango' })
+      .first()
+    await expect(card).toBeVisible()
+    const title = card.locator('.font-medium').first()
+    const roaster = card.getByText('Sey', { exact: true })
+    const colorOf = (el: Element) => getComputedStyle(el).color
+    const muted = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.className = 'text-muted-foreground'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    for (const size of [{ width: 834, height: 900 }, mobile]) {
+      await page.setViewportSize(size)
+      await expect(card).toBeVisible()
+      expect(await title.innerText(), `${size.width}px title`).toBe(
+        'Guatemala Huehuetenango',
+      )
+      await expect(roaster).toBeVisible()
+      const titleBox = await title.boundingBox()
+      const roasterBox = await roaster.boundingBox()
+      expect(roasterBox?.y ?? 0).toBeGreaterThanOrEqual(
+        (titleBox?.y ?? Infinity) + (titleBox?.height ?? 0) - 1,
+      )
+      const roasterColor = await roaster.evaluate(colorOf)
+      expect(roasterColor).not.toBe(await title.evaluate(colorOf))
+      expect(roasterColor).toBe(muted)
+    }
+
+    await waitForHydration(card)
+    await card.click()
+    await expect(card.getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(await title.innerText()).toBe('Guatemala Huehuetenango')
+    await expect(card.getByText('Sey', { exact: true })).toBeVisible()
+    const expanded = await card.evaluate((el, longText) => {
+      const name = el.querySelector('.font-medium')
+      const roasterLine = [...el.querySelectorAll('p')].find(
+        (p) => p.textContent === 'Sey',
+      )
+      if (!name || !roasterLine) return null
+      const lengthen = (root: Element, text: string) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent?.includes(text)) {
+            node.textContent += longText
+            return true
+          }
+        }
+        return false
+      }
+      if (
+        !lengthen(name, 'Guatemala Huehuetenango') ||
+        !lengthen(roasterLine, 'Sey')
+      )
+        return null
+      const measure = (root: Element) => ({
+        lines:
+          root.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(root).lineHeight),
+        clipped: [root, ...root.querySelectorAll('*')].filter(
+          (node) =>
+            node.getClientRects().length > 0 &&
+            (getComputedStyle(node).webkitLineClamp !== 'none' ||
+              node.scrollHeight - node.clientHeight > 1),
+        ).length,
+      })
+      return { name: measure(name), roaster: measure(roasterLine) }
+    }, ' Washed Natural Anaerobic Honey Lot 42'.repeat(4))
+    expect(expanded).not.toBeNull()
+    if (!expanded) return
+    expect(expanded.name.lines).toBeGreaterThan(2.5)
+    expect(expanded.roaster.lines).toBeGreaterThan(1.5)
+    expect(expanded.name.clipped, 'expanded name clamped').toBe(0)
+    expect(expanded.roaster.clipped, 'expanded roaster clamped').toBe(0)
+
+    await page.setViewportSize({ width: 1024, height: 900 })
+    const cell = page
+      .getByRole('row')
+      .filter({ hasText: 'Guatemala Huehuetenango' })
+      .first()
+      .getByRole('cell')
+      .filter({ hasText: 'Guatemala Huehuetenango' })
+    expect(await cell.innerText()).toBe('Guatemala Huehuetenango · Sey')
+  })
+}
+
 test('coffees page: cards live in a panel and expand', async ({ page }) => {
   await page.setViewportSize(mobile)
   await page.goto('/coffees')
@@ -891,9 +1031,7 @@ for (const { textSize, framed } of [
     await page.goto('/coffees')
     const cards = page.locator(mobileCards)
     await expect(cards.first()).toBeVisible()
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size
-    }, textSize)
+    await setTextSize(page, textSize)
     const panel = page
       .locator('[data-slot="card"]')
       .filter({ has: cards.first() })
@@ -955,9 +1093,7 @@ for (const { width, textSize } of [
     await page.goto('/brews?method=aeropress')
     const card = page.locator(mobileCards).first()
     await expect(card).toBeVisible()
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size
-    }, textSize)
+    await setTextSize(page, textSize)
     const layout = await card.evaluate((el) => {
       const title = el.querySelector('.font-medium')
       if (!title) return null
@@ -971,7 +1107,9 @@ for (const { width, textSize } of [
         card: el.scrollWidth - el.clientWidth,
         title: Math.max(
           title.scrollWidth - title.clientWidth,
-          title.scrollHeight - title.clientHeight,
+          getComputedStyle(title).webkitLineClamp === 'none'
+            ? title.scrollHeight - title.clientHeight
+            : 0,
         ),
         right: titleBox.right - cardBox.right,
         lines: titleBox.height / parseFloat(getComputedStyle(title).lineHeight),
@@ -983,7 +1121,7 @@ for (const { width, textSize } of [
     expect(layout.card, 'card scrolls sideways').toBeLessThanOrEqual(0)
     expect(layout.title, 'title clipped').toBeLessThanOrEqual(1)
     expect(layout.right, 'title past the card edge').toBeLessThanOrEqual(0)
-    expect(layout.lines).toBeGreaterThan(1.5)
+    expect(Math.round(layout.lines)).toBe(2)
   })
 }
 
@@ -1002,9 +1140,7 @@ for (const { width, textSize } of [
     const openFilter = async () => {
       await page.goto('/brews?method=espresso')
       await expect(trigger).toBeVisible()
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size
-      }, textSize)
+      await setTextSize(page, textSize)
       await clickUntil(trigger, option)
     }
     const measure = (el: Element, word: string | null) => {
@@ -1064,7 +1200,7 @@ for (const { width, textSize } of [
     await openFilter()
     await option.click()
     const selected = page.getByRole('button', {
-      name: 'Guatemala Huehuetenango',
+      name: 'Guatemala Huehuetenango · Sey',
       exact: true,
     })
     await expect(selected).toBeVisible()
@@ -1107,7 +1243,7 @@ test('at normal text on a 1440px screen, the coffee filter matches the search bo
   await clickUntil(trigger, option)
   await option.click()
   const selected = page.getByRole('button', {
-    name: 'Guatemala Huehuetenango',
+    name: 'Guatemala Huehuetenango · Sey',
     exact: true,
   })
   await expect(selected).toBeVisible()

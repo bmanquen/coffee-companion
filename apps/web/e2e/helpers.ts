@@ -185,10 +185,18 @@ export function clippedInside(root: Locator) {
       if (element instanceof HTMLElement) {
         const style = getComputedStyle(element)
         const hides = (value: string) => /hidden|clip/.test(value)
+        const clamped =
+          style.webkitLineClamp !== 'none' &&
+          Boolean(
+            element.parentElement?.parentElement?.querySelector(
+              'button[aria-label="Details"][aria-expanded="false"]',
+            ),
+          )
         if (
           (hides(style.overflowX) &&
             element.scrollWidth - element.clientWidth > 1) ||
-          (hides(style.overflowY) &&
+          (!clamped &&
+            hides(style.overflowY) &&
             element.scrollHeight - element.clientHeight > 1)
         ) {
           found.push(`${name} clipped`)
@@ -229,4 +237,13 @@ export function clippedByAncestors(element: Locator) {
     }
     return clippers
   })
+}
+
+export async function setTextSize(page: Page, size: string) {
+  await expect(
+    page.locator('button[aria-label="Account menu"]').first(),
+  ).toBeAttached()
+  await page.evaluate((fontSize) => {
+    document.documentElement.style.fontSize = fontSize
+  }, size)
 }

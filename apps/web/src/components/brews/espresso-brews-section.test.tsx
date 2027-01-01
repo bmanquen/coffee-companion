@@ -940,7 +940,7 @@ describe('EspressoBrewsSection', () => {
     }
   })
 
-  it('names same-name coffees with their roaster', () => {
+  it('names same-name coffees with their roaster, sealed or not', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
     seedLog(queryClient, trpc, [
       makeRecentShot({
@@ -961,6 +961,8 @@ describe('EspressoBrewsSection', () => {
       makeRecentShot({
         id: 's2',
         coffeeId: 'c2',
+        sealed: true,
+        sealedAt: new Date('2026-07-01T00:00:00.000Z'),
         coffee: {
           ...makeRecentCoffee({ id: 'c2', name: 'Ethiopia Guji' }),
           roaster: {
@@ -977,8 +979,48 @@ describe('EspressoBrewsSection', () => {
 
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
     const table = within(screen.getByRole('table'))
-    expect(table.getByText('Ethiopia Guji · Sey')).toBeTruthy()
-    expect(table.getByText('Ethiopia Guji · Onyx')).toBeTruthy()
+    expect(table.getByTitle('Ethiopia Guji · Sey').textContent).toBe(
+      'Ethiopia Guji · Sey',
+    )
+    expect(table.getByTitle('Ethiopia Guji · Onyx').textContent).toBe(
+      'Ethiopia Guji · Onyx',
+    )
+    expect(screen.getByText('Sey', { selector: 'p' })).toBeTruthy()
+    expect(
+      screen.getByText('Onyx', { selector: 'p' }).className,
+    ).not.toContain('line-clamp')
+  })
+
+  it('renders a long coffee name and roaster in full in the table and on the card', () => {
+    const longName = `Ethiopia Guji${' Washed Natural Anaerobic Honey Lot 42'.repeat(3)}`
+    const longRoaster = `Sey${' Coffee Roasting Company of Brooklyn'.repeat(3)}`
+    const { queryClient, trpc, Wrapper } = createTestProviders()
+    seedLog(queryClient, trpc, [
+      makeRecentShot({
+        id: 's1',
+        coffeeId: 'c1',
+        coffee: {
+          ...makeRecentCoffee({ id: 'c1', name: longName }),
+          roaster: {
+            id: 'r1',
+            userId: 'u1',
+            name: longRoaster,
+            nameKey: 'sey',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        },
+      }),
+    ])
+
+    render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
+    expect(screen.getAllByText(longName)).toHaveLength(2)
+    expect(
+      within(screen.getByRole('table')).getByTitle(
+        `${longName} · ${longRoaster}`,
+      ).textContent,
+    ).toBe(`${longName} · ${longRoaster}`)
+    expect(screen.getByText(longRoaster, { selector: 'p' })).toBeTruthy()
   })
 
   it('re-enables Load more when the filter changes during a load-more', async () => {

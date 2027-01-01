@@ -18,6 +18,7 @@ import {
   expandRow,
   pickOption,
   rowFor,
+  setTextSize,
 } from './helpers'
 import type { Page } from '@playwright/test'
 
@@ -124,6 +125,32 @@ test('the coffee library says the Shelf is full and why an off-Shelf coffee read
     'href',
     '/brews',
   )
+})
+
+test('a phone card keeps the whole Off your Shelf badge inside its clamped title at 200% text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.goto('/coffees')
+  await setTextSize(page, '200%')
+  const badge = page
+    .locator('div.lg\\:hidden > div.rounded-lg.border')
+    .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
+    .getByText('Off your Shelf', { exact: true })
+  await expect(badge).toBeVisible()
+
+  const overflow = await badge.evaluate((el) => {
+    const title = el.parentElement?.getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    return {
+      clipped: el.scrollWidth - el.clientWidth,
+      right: box.right - (title?.right ?? 0),
+      bottom: box.bottom - (title?.bottom ?? 0),
+    }
+  })
+  expect(overflow.clipped).toBeLessThanOrEqual(0)
+  expect(overflow.right).toBeLessThanOrEqual(0)
+  expect(overflow.bottom).toBeLessThanOrEqual(0)
 })
 
 test('an off-Shelf coffee is still loggable, and the new brew reads straight away', async ({
@@ -247,9 +274,7 @@ async function expectLimitInsidePanel(
   const panel = page.locator('[data-slot="card"]').filter({ has: heading })
   const seePlans = panel.getByRole('button', { name: 'See plans' })
   await expect(seePlans).toBeVisible()
-  await page.evaluate((size) => {
-    document.documentElement.style.fontSize = size
-  }, textSize)
+  await setTextSize(page, textSize)
 
   const sentence = panel.getByText(gear.sentence)
   await expect(sentence).toBeVisible()
@@ -423,9 +448,7 @@ for (const { width, textSize } of [
   }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/dashboard')
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size
-    }, textSize)
+    await setTextSize(page, textSize)
     await clickUntil(
       page.getByRole('button', { name: /Brewing method/ }),
       page.getByRole('option', { name: /AeroPress/ }),
@@ -518,9 +541,7 @@ for (const width of [640, 800]) {
     await page.setViewportSize({ width, height: 1024 })
     await page.goto('/coffees')
     await expect(page.getByRole('group', { name: 'Your Shelf' })).toBeVisible()
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '200%'
-    })
+    await setTextSize(page, '200%')
     const offShelf = page
       .locator('div.lg\\:hidden > div.rounded-lg.border')
       .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
@@ -581,9 +602,7 @@ for (const { width, textSize } of [
     await page.setViewportSize({ width, height: 1024 })
     await page.goto('/coffees')
     await expect(page.getByRole('group', { name: 'Your Shelf' })).toBeVisible()
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size
-    }, textSize)
+    await setTextSize(page, textSize)
     const offShelf = page
       .locator('div.lg\\:hidden > div.rounded-lg.border')
       .filter({ hasText: OFF_SHELF_DIALED_IN_COFFEE.name })
@@ -664,9 +683,7 @@ for (const path of ['/brews', '/coffees']) {
         )
       }
       for (const control of required) await expect(control).toBeVisible()
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = '200%'
-      })
+      await setTextSize(page, '200%')
       await expect(async () => {
         for (const control of required) {
           await expect(control).toBeVisible()
@@ -724,6 +741,18 @@ for (const path of ['/brews', '/coffees']) {
           expect(hiddenBy, 'notice clipped by its card').toEqual([])
         }
       }).toPass({ timeout: 5_000 })
+      if (path === '/brews') {
+        const sealedTitle = cards
+          .filter({ hasText: SEALED_SHOT })
+          .first()
+          .locator('.font-medium')
+          .first()
+        expect(
+          await sealedTitle.evaluate(
+            (el) => getComputedStyle(el).webkitLineClamp,
+          ),
+        ).toBe('none')
+      }
       if (path === '/coffees') {
         const slots = await shelf
           .locator('[aria-hidden] > span')

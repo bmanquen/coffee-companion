@@ -52,7 +52,10 @@ export function ShelfCount({ shelf }: { shelf: ShelfState }) {
 // opening each one. Muted rather than alarming: the Coffee is fully usable.
 export function OffShelfBadge() {
   return (
-    <Badge variant="outline" className="font-normal text-muted-foreground">
+    <Badge
+      variant="outline"
+      className="max-w-full font-normal whitespace-normal text-muted-foreground"
+    >
       Off your Shelf
     </Badge>
   )

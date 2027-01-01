@@ -1,4 +1,7 @@
-import { coffeeOptionLabel } from '@coffee-companion/brew-display'
+import {
+  coffeeOptionLabel,
+  coffeeRoaster,
+} from '@coffee-companion/brew-display'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -10,6 +13,7 @@ import {
 import { Pencil, Plus } from 'lucide-react'
 import { createContext, useContext, useState } from 'react'
 import {
+  CoffeeName,
   brewLogRowClass,
   renderBrewDetails,
 } from '@/components/brews/brew-details'
@@ -137,6 +141,7 @@ const columns = columnHelper.columns([
   columnHelper.accessor((row) => coffeeOptionLabel(row.coffee), {
     id: 'coffee',
     header: 'Coffee',
+    cell: (info) => <CoffeeName coffee={info.row.original.coffee} />,
     meta: { cardTitle: true },
   }),
   columnHelper.accessor('grindSetting', {
@@ -291,6 +296,9 @@ export function EspressoBrewsSection({ picker }: { picker: ReactNode }) {
                     table={table}
                     renderSubComponent={(row) =>
                       renderBrewDetails(row.original)
+                    }
+                    renderCardSubtitle={(row) =>
+                      coffeeRoaster(row.original.coffee)
                     }
                     replaceRow={(row) =>
                       row.original.sealed ? <SealedRowNotice /> : null

@@ -8,7 +8,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Require `helpers/control doctor` to report `ok: true`, `baseUrl` `http://127.0.0.1:3000` (or the `VERIFY_PORT` you set), database `coffee_companion_test`, and app marker `Coffee Companion`.
 - Never drive an instance that was not started by this verification run. A server already on port 3000 is the development app.
 - Public routes use identity `public` (no `e2e_auth` cookie). Signed-in routes use `data`, `empty`, `free`, or `delete` as the feature file says.
-- Seeded `data` / `free` library (most recently brewed first): Kenya Nyeri, Guatemala Huehuetenango, Rwanda Kivu, Peru Cajamarca, Burundi Kayanza, Sumatra Lintong, Brazil Cerrado. Extra on `data` only: Ethiopia Guji (most recent Shot), roaster Sey, Niche Zero, Linea Mini, AeroPress Go / Standard dialed-in brew.
+- Seeded `data` / `free` library (most recently brewed first): Kenya Nyeri, Guatemala Huehuetenango, Rwanda Kivu, Peru Cajamarca, Burundi Kayanza, Sumatra Lintong, Brazil Cerrado. Extra on `data` only: Ethiopia Guji (most recent Shot), roaster Sey (on Guatemala Huehuetenango, so its Brews and dashboard cells read "Guatemala Huehuetenango · Sey"), Niche Zero, Linea Mini, AeroPress Go / Standard dialed-in brew.
 - Restore seeded data with `helpers/control seed` after a mutation. Do not remove proof artifacts during cleanup.
 
 ## Driving conventions

@@ -7,6 +7,9 @@ describe('coffeeOptionLabel', () => {
     expect(
       coffeeOptionLabel({ name: 'Ethiopia Guji', roaster: null }),
     ).toBe('Ethiopia Guji')
+    expect(
+      coffeeOptionLabel({ name: 'Ethiopia Guji', roaster: { name: '  ' } }),
+    ).toBe('Ethiopia Guji')
   })
 
   it('appends the roaster so same-named coffees stay distinct', () => {

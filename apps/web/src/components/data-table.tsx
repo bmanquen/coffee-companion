@@ -252,7 +252,7 @@ function DataCard<T extends RowData>({
   })
 
   const replacement = replaceRow?.(row) ?? null
-  const subtitle = replacement == null ? renderSubtitle?.(row) : null
+  const subtitle = renderSubtitle?.(row)
 
   const hasDetail =
     detailCells.length > 0 ||
@@ -293,7 +293,12 @@ function DataCard<T extends RowData>({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-[min(4em,100%)] flex-1 basis-[min-content] flex-col gap-1 @max-3xs:basis-auto">
           {titleCells.length > 0 && (
-            <div className="font-medium break-words">
+            <div
+              className={cn(
+                'font-medium break-words',
+                expandable && !isExpanded && 'line-clamp-2',
+              )}
+            >
               {titleCells.map((cell, index) => (
                 <Fragment key={cell.id}>
                   {index > 0 && ' '}
@@ -303,7 +308,12 @@ function DataCard<T extends RowData>({
             </div>
           )}
           {subtitle ? (
-            <p className="text-sm break-words text-muted-foreground">
+            <p
+              className={cn(
+                'text-sm break-words text-muted-foreground',
+                expandable && !isExpanded && 'line-clamp-1',
+              )}
+            >
               {subtitle}
             </p>
           ) : null}

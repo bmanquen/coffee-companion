@@ -212,7 +212,19 @@ async function seedGrantedUser() {
 
   await seedLibrary(E2E_USER_WITH_DATA, grinder.id, device.id)
 
-  await db.insert(roasters).values({ userId: E2E_USER_WITH_DATA, name: 'Sey' })
+  const [roaster] = await db
+    .insert(roasters)
+    .values({ userId: E2E_USER_WITH_DATA, name: 'Sey' })
+    .returning()
+  await db
+    .update(coffees)
+    .set({ roasterId: roaster.id })
+    .where(
+      and(
+        eq(coffees.userId, E2E_USER_WITH_DATA),
+        eq(coffees.name, 'Guatemala Huehuetenango'),
+      ),
+    )
   await roastLevelId('Medium')
   await db
     .insert(countries)
