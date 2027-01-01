@@ -500,5 +500,24 @@ describe('DataTable', () => {
       expect(onEdit).toHaveBeenCalledTimes(1)
       expect(detailRegion(card)?.className).toContain('grid-rows-[1fr]')
     })
+
+    it('stays open when its details are clicked, so their text can be selected', () => {
+      const { container } = render(
+        <ExpandableHarness
+          columns={brewColumns}
+          data={[{ name: 'Ethiopia Guji', grind: '12', grinder: 'Niche' }]}
+          renderSubComponent={() => <p>This Coffee is off your Shelf.</p>}
+        />,
+      )
+      const [card] = cards(container)
+      const details = within(card).getByRole('button', { name: 'Details' })
+      fireEvent.click(card)
+      expect(details.getAttribute('aria-expanded')).toBe('true')
+
+      fireEvent.click(within(card).getByText('Niche'))
+      expect(details.getAttribute('aria-expanded')).toBe('true')
+      fireEvent.click(within(card).getByText('This Coffee is off your Shelf.'))
+      expect(details.getAttribute('aria-expanded')).toBe('true')
+    })
   })
 })

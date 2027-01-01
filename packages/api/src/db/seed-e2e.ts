@@ -286,6 +286,14 @@ async function seedGrantedUser() {
       water: '220',
       steepTime: 90,
       grindSetting: '18',
+      roastDate: brewDayDaysAgo(9),
+      notes: [
+        'Bloom 30s',
+        'Stir three times',
+        'Steep to 1:30',
+        'Press slowly',
+        'Sweet, round finish',
+      ].join('\n'),
     })
     .returning()
   await db.insert(dialedInBrews).values({
