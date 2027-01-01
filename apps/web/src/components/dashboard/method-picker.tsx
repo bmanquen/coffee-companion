@@ -59,7 +59,7 @@ export function MethodPicker({
         aria-labelledby={`${labelId} ${valueId}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm font-medium text-foreground"
+        className="flex min-h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-1.5 text-sm font-medium text-foreground"
         onClick={() => setOpen(!open)}
       >
         <span id={valueId}>{selected?.label}</span>

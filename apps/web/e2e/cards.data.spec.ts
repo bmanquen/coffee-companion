@@ -1,6 +1,11 @@
 import { BREW_SETUP_HEADING } from '@coffee-companion/brew-display'
 import { expect, test } from '@playwright/test'
-import { brewsMethodSelect, clickUntil, waitForHydration } from './helpers'
+import {
+  brewsMethodSelect,
+  clickUntil,
+  clippedInside,
+  waitForHydration,
+} from './helpers'
 import type { Locator, Page } from '@playwright/test'
 
 // The expandable-card system at runtime (behaviours jsdom can't verify: CSS
@@ -149,6 +154,12 @@ test.describe('phone layout at large text', () => {
         await page.evaluate((size) => {
           document.documentElement.style.fontSize = size
         }, textSize)
+        for (const panel of await page
+          .locator('main [data-slot="card"]')
+          .filter({ visible: true })
+          .all()) {
+          expect(await clippedInside(panel)).toEqual([])
+        }
         await open?.(page)
 
         const overflow = await page.evaluate(
@@ -166,6 +177,17 @@ test.describe('phone layout at large text', () => {
               .map((option) => option.textContent),
           )
         expect(clippedOptions, 'menu options cut off').toEqual([])
+        expect(await clippedInside(page.locator('main'))).toEqual([])
+        for (const control of await page
+          .locator('main')
+          .locator('button, a, [role="tablist"]')
+          .filter({ visible: true })
+          .all()) {
+          expect(await clippedInside(control)).toEqual([])
+        }
+        for (const option of await page.getByRole('option').all()) {
+          expect(await clippedInside(option)).toEqual([])
+        }
 
         const button = page.getByRole('button', { name: action }).first()
         const box = await button.boundingBox()
@@ -182,17 +204,33 @@ test.describe('phone layout at large text', () => {
         expect(clippedLabel, 'button label cut off').toBeLessThanOrEqual(1)
 
         if (empty) return
-        const titleEms = await page
+        const title = await page
           .locator(mobileCards)
           .first()
           .locator('.font-medium')
           .first()
-          .evaluate(
-            (title) =>
-              title.getBoundingClientRect().width /
-              parseFloat(getComputedStyle(title).fontSize),
-          )
-        expect(titleEms, 'card name squeezed').toBeGreaterThanOrEqual(5)
+          .evaluate((el) => {
+            const brokenWords = []
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+                const range = document.createRange()
+                range.setStart(node, word.index)
+                range.setEnd(node, word.index + word[0].length)
+                if (range.getClientRects().length > 1) brokenWords.push(word[0])
+              }
+            }
+            return {
+              text: el.textContent,
+              brokenWords,
+              ems:
+                el.getBoundingClientRect().width /
+                parseFloat(getComputedStyle(el).fontSize),
+            }
+          })
+        expect(title.text).toMatch(/\S\s+\S/)
+        expect(title.brokenWords).toEqual([])
+        expect(title.ems, 'card name squeezed').toBeGreaterThanOrEqual(5)
       })
     }
   }
@@ -245,6 +283,39 @@ test.describe('phone layout at large text', () => {
         }).toPass({ timeout: 10_000 })
       })
     }
+  }
+
+  for (const { path, trigger } of [
+    {
+      path: '/dashboard?method=aeropress',
+      trigger: (page: Page) =>
+        page.getByRole('button', { name: /Brewing method/ }),
+    },
+    { path: '/brews?method=frenchpress', trigger: brewsMethodSelect },
+  ]) {
+    test(`${path} grows its method picker around a wrapped method name at 320px and 200% text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 844 })
+      await page.goto(path)
+      const picker = trigger(page)
+      await expect(picker).toBeVisible()
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%'
+      })
+      const lines = await picker.evaluate((el) => {
+        const label = el.querySelector('span')
+        if (!label) return 0
+        label.textContent = 'French Press Cold Brew Pour Over'
+        return (
+          label.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(label).lineHeight)
+        )
+      })
+      expect(lines).toBeGreaterThan(1.5)
+      expect(await clippedInside(picker)).toEqual([])
+      expect(await clippedInside(page.locator('main'))).toEqual([])
+    })
   }
 
   for (const width of [320, 390]) {

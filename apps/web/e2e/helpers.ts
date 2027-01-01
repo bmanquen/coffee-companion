@@ -140,3 +140,63 @@ export async function waitForHydration(node: Locator) {
     'React never committed the page outlet. If the page is interactive in a browser, the commit signal has changed.',
   )
 }
+
+export function clippedInside(root: Locator) {
+  return root.evaluate((rootElement) => {
+    const rootBox = rootElement.getBoundingClientRect()
+    const rootStyle = getComputedStyle(rootElement)
+    const content = {
+      left:
+        rootBox.left +
+        parseFloat(rootStyle.borderLeftWidth) +
+        parseFloat(rootStyle.paddingLeft),
+      right:
+        rootBox.right -
+        parseFloat(rootStyle.borderRightWidth) -
+        parseFloat(rootStyle.paddingRight),
+      top:
+        rootBox.top +
+        parseFloat(rootStyle.borderTopWidth) +
+        parseFloat(rootStyle.paddingTop),
+      bottom:
+        rootBox.bottom -
+        parseFloat(rootStyle.borderBottomWidth) -
+        parseFloat(rootStyle.paddingBottom),
+    }
+    const found: Array<string> = []
+    const visit = (element: Element) => {
+      if (
+        element.hasAttribute('inert') ||
+        element.getClientRects().length === 0
+      )
+        return
+      const box = element.getBoundingClientRect()
+      if (box.width <= 1 && box.height <= 1) return
+      const name = `${element.tagName.toLowerCase()}.${element.className.toString().slice(0, 60)} "${element.textContent.trim().slice(0, 40)}"`
+      if (
+        element !== rootElement &&
+        (box.left < content.left - 1 ||
+          box.right > content.right + 1 ||
+          box.top < content.top - 1 ||
+          box.bottom > content.bottom + 1)
+      ) {
+        found.push(`${name} outside`)
+      }
+      if (element instanceof HTMLElement) {
+        const style = getComputedStyle(element)
+        const overflow = `${style.overflowX} ${style.overflowY}`
+        if (/auto|scroll/.test(overflow)) return
+        if (
+          /hidden|clip/.test(overflow) &&
+          (element.scrollWidth - element.clientWidth > 1 ||
+            element.scrollHeight - element.clientHeight > 1)
+        ) {
+          found.push(`${name} clipped`)
+        }
+      }
+      for (const child of element.children) visit(child)
+    }
+    visit(rootElement)
+    return found
+  })
+}
