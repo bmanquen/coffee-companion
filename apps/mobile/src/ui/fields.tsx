@@ -166,9 +166,11 @@ export function Field({
     Platform.OS === 'ios' && NUMBER_PADS.has(keyboardType)
       ? 'numbers-and-punctuation'
       : keyboardType
-  const [cursor, setCursor] = useState<'start' | 'end' | 'free'>('start')
-  const tapped = useRef(false)
-  const pinned = Platform.OS === 'android' && !multiline
+  const wraps =
+    Platform.OS === 'android' &&
+    !multiline &&
+    !secureTextEntry &&
+    keyboardType === 'default'
   return (
     <View style={styles.field}>
       <Text variant="label">{label}</Text>
@@ -180,42 +182,13 @@ export function Field({
         testID={fieldTestId(label)}
         ref={ref}
         value={value}
-        selection={
-          !pinned || cursor === 'free'
-            ? undefined
-            : cursor === 'start'
-              ? { start: 0, end: 0 }
-              : { start: value.length, end: value.length }
-        }
-        onPressIn={
-          disabled
-            ? undefined
-            : () => {
-                tapped.current = true
-              }
-        }
-        onTouchCancel={() => {
-          tapped.current = false
-        }}
-        onFocus={() => {
-          setCursor(tapped.current ? 'free' : 'end')
-          tapped.current = false
-        }}
-        onBlur={() => {
-          tapped.current = false
-          setCursor('start')
-        }}
-        onSelectionChange={() => {
-          if (cursor === 'end') setCursor('free')
-        }}
         editable={!disabled}
         onChangeText={
           disabled
             ? undefined
-            : (text) => {
-                setCursor((current) => (current === 'end' ? 'free' : current))
-                onChange(text)
-              }
+            : wraps
+              ? (text) => onChange(text.replace(/\r?\n/g, ' '))
+              : onChange
         }
         keyboardType={shownKeyboard}
         returnKeyType={multiline ? undefined : onNext ? 'next' : 'done'}
@@ -223,7 +196,7 @@ export function Field({
           multiline ? undefined : onNext ? 'submit' : 'blurAndSubmit'
         }
         onSubmitEditing={multiline ? undefined : onNext}
-        multiline={multiline}
+        multiline={multiline || wraps}
         secureTextEntry={secureTextEntry}
         autoComplete={autoComplete}
         autoCapitalize={autoCapitalize}
@@ -237,6 +210,7 @@ export function Field({
           styles.input,
           styles.text,
           multiline ? styles.multiline : null,
+          wraps ? styles.wrapped : null,
           disabled ? styles.disabled : null,
         ]}
       />
@@ -611,6 +585,9 @@ const styles = StyleSheet.create({
   multiline: {
     minHeight: 88,
     textAlignVertical: 'top',
+  },
+  wrapped: {
+    textAlignVertical: 'center',
   },
   disabled: {
     opacity: 0.5,

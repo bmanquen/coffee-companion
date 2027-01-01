@@ -5,16 +5,7 @@ import { Field, fieldTestId } from './fields'
 const LONG_NAME =
   'EK43 S with SSP Ultra Low Fines Unimodal Burrs, Aligned and Calibrated'
 
-function renderName(multiline = false) {
-  return render(
-    <Field
-      label="Name"
-      value={LONG_NAME}
-      multiline={multiline}
-      onChange={() => {}}
-    />,
-  )
-}
+const input = () => screen.getByTestId(fieldTestId('Name'))
 
 describe('Field on Android', () => {
   let platform: jest.ReplaceProperty<typeof Platform.OS>
@@ -25,84 +16,75 @@ describe('Field on Android', () => {
     platform.restore()
   })
 
-  it('shows a long saved value from its start until the field is focused, then lets the tap place the cursor', async () => {
-    await renderName()
-    const input = () => screen.getByTestId(fieldTestId('Name'))
-    expect(input().props.selection).toEqual({ start: 0, end: 0 })
+  it('wraps a text field so a long saved value shows in full, and its return key still finishes the field', async () => {
+    await render(<Field label="Name" value={LONG_NAME} onChange={() => {}} />)
 
-    await fireEvent(input(), 'pressIn')
-    await fireEvent(input(), 'focus')
+    expect(input().props.multiline).toBe(true)
     expect(input().props.selection).toBeUndefined()
-
-    await fireEvent(input(), 'blur')
-    expect(input().props.selection).toEqual({ start: 0, end: 0 })
+    expect(input().props.returnKeyType).toBe('done')
+    expect(input().props.submitBehavior).toBe('blurAndSubmit')
   })
 
-  it('puts the cursor at the end when Next focuses the field without a tap, then lets go once Android reports it', async () => {
-    await renderName()
-    const input = () => screen.getByTestId(fieldTestId('Name'))
-
-    await fireEvent(input(), 'focus')
-    expect(input().props.selection).toEqual({
-      start: LONG_NAME.length,
-      end: LONG_NAME.length,
-    })
-
-    await fireEvent(input(), 'selectionChange', {
-      nativeEvent: {
-        selection: { start: LONG_NAME.length, end: LONG_NAME.length },
-      },
-    })
-    expect(input().props.selection).toBeUndefined()
-  })
-
-  it('treats a touch that turned into a scroll as no tap, so a later Next still puts the cursor at the end', async () => {
-    await renderName()
-    const input = () => screen.getByTestId(fieldTestId('Name'))
-
-    await fireEvent(input(), 'pressIn')
-    await fireEvent(input(), 'touchCancel')
-    await fireEvent(input(), 'focus')
-
-    expect(input().props.selection).toEqual({
-      start: LONG_NAME.length,
-      end: LONG_NAME.length,
-    })
-  })
-
-  it('keeps showing the start when autofill changes the text of an unfocused field', async () => {
-    const view = await render(
-      <Field label="Name" value="" onChange={() => {}} />,
-    )
-    await fireEvent.changeText(
-      screen.getByTestId(fieldTestId('Name')),
-      LONG_NAME,
-    )
-    await view.rerender(
-      <Field label="Name" value={LONG_NAME} onChange={() => {}} />,
+  it('keeps Next moving to the following field when wrapped', async () => {
+    const onNext = jest.fn()
+    await render(
+      <Field
+        label="Name"
+        value={LONG_NAME}
+        onChange={() => {}}
+        onNext={onNext}
+      />,
     )
 
-    expect(screen.getByTestId(fieldTestId('Name')).props.selection).toEqual({
-      start: 0,
-      end: 0,
-    })
+    expect(input().props.returnKeyType).toBe('next')
+    expect(input().props.submitBehavior).toBe('submit')
+    await fireEvent(input(), 'submitEditing')
+    expect(onNext).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves a multiline field alone', async () => {
-    await renderName(true)
-    expect(
-      screen.getByTestId(fieldTestId('Name')).props.selection,
-    ).toBeUndefined()
+  it('turns pasted line breaks into spaces, so a wrapped name stays one line of text', async () => {
+    const onChange = jest.fn()
+    await render(<Field label="Name" value="" onChange={onChange} />)
+
+    await fireEvent.changeText(input(), 'Comandante\nC40\r\nMK4')
+
+    expect(onChange).toHaveBeenCalledWith('Comandante C40 MK4')
+  })
+
+  it('keeps passwords and number pads on one line', async () => {
+    await render(
+      <>
+        <Field
+          label="Password"
+          value="hunter2"
+          secureTextEntry
+          onChange={() => {}}
+        />
+        <Field
+          label="Dose"
+          value="18"
+          keyboardType="decimal-pad"
+          onChange={() => {}}
+        />
+      </>,
+    )
+
+    expect(screen.getByTestId(fieldTestId('Password')).props.multiline).toBe(
+      false,
+    )
+    expect(screen.getByTestId(fieldTestId('Dose')).props.multiline).toBe(false)
   })
 })
 
-it('leaves the field alone on iOS', async () => {
+it('keeps a text field on one line on iOS', async () => {
   const platform = jest.replaceProperty(Platform, 'OS', 'ios')
   try {
-    await renderName()
-    expect(
-      screen.getByTestId(fieldTestId('Name')).props.selection,
-    ).toBeUndefined()
+    const onChange = jest.fn()
+    await render(<Field label="Name" value={LONG_NAME} onChange={onChange} />)
+
+    expect(input().props.multiline).toBe(false)
+    await fireEvent.changeText(input(), 'a\nb')
+    expect(onChange).toHaveBeenCalledWith('a\nb')
   } finally {
     platform.restore()
   }
