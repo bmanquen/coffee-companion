@@ -1,5 +1,8 @@
 import { ESPRESSO_SHOT_Q_MAX } from '@coffee-companion/api/lib/espresso'
-import { coffeeOptionLabel } from '@coffee-companion/brew-display'
+import {
+  coffeeOptionLabel,
+  coffeeRoaster,
+} from '@coffee-companion/brew-display'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -61,6 +64,7 @@ export function BrewFilterBar({
         id: coffee.id,
         name: coffee.name,
         label: coffeeOptionLabel(coffee),
+        detail: coffeeRoaster(coffee),
       }))
       .sort((a, b) => a.label.localeCompare(b.label))
     return [{ id: ALL_COFFEES_OPTION_ID, name: ALL_COFFEES }, ...brewedCoffees]

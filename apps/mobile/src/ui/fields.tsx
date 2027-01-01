@@ -211,7 +211,7 @@ export function SelectField({
 }: {
   label: string
   value: string
-  options: Array<{ id: string; name: string; label?: string }>
+  options: Array<{ id: string; name: string; label?: string; detail?: string }>
   placeholder: string
   onChange: (id: string) => void
   error?: string
@@ -419,10 +419,19 @@ export function SelectField({
                     >
                       <Text
                         maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                        numberOfLines={2}
+                        numberOfLines={item.detail ? 1 : 2}
                       >
-                        {text}
+                        {item.detail ? item.name : text}
                       </Text>
+                      {item.detail ? (
+                        <Text
+                          variant="muted"
+                          maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                          numberOfLines={1}
+                        >
+                          {item.detail}
+                        </Text>
+                      ) : null}
                     </Pressable>
                   )
                 }}

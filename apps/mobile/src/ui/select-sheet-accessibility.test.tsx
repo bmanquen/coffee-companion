@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native'
 import { Dimensions, Keyboard, StyleSheet } from 'react-native'
 
 import {
@@ -38,6 +44,33 @@ describe('select sheet', () => {
 
     expect(screen.getByText(name).props.numberOfLines).toBe(2)
     expect(screen.getByRole('button', { name })).toBeTruthy()
+  })
+
+  it('keeps the roaster in view when two long options share a name', async () => {
+    const name = 'Ethiopia Guji Hambela Washed Heirloom '.repeat(3).trim()
+    await render(
+      <SelectField
+        label="Coffee"
+        value=""
+        options={['Sey', 'Heart'].map((roaster) => ({
+          id: roaster,
+          name,
+          label: `${name} · ${roaster}`,
+          detail: roaster,
+        }))}
+        placeholder="Select"
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Coffee')))
+
+    for (const roaster of ['Sey', 'Heart']) {
+      const option = screen.getByRole('button', {
+        name: `${name} · ${roaster}`,
+      })
+      expect(within(option).getByText(name).props.numberOfLines).toBe(1)
+      expect(within(option).getByText(roaster).props.numberOfLines).toBe(1)
+    }
   })
 
   it('marks the dimmed sheet as modal so VoiceOver reads the sheet, not the screen behind it', async () => {

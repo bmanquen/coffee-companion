@@ -5,6 +5,7 @@ export type NamedOption = {
   id: string
   name: string
   label?: string
+  detail?: string
 }
 
 export type ShotRow = {
