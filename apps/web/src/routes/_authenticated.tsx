@@ -3,6 +3,7 @@ import {
   createFileRoute,
   redirect,
   useLocation,
+  useRouter,
 } from '@tanstack/react-router'
 import { shelfSizes } from '@coffee-companion/api/lib/plan'
 import { useQuery } from '@tanstack/react-query'
@@ -65,6 +66,17 @@ export function AuthenticatedLayout() {
   // Keyed on the id, not the session object, which beforeLoad rebuilds on
   // every navigation.
   const { id: userId } = identityFrom(session)
+  const router = useRouter()
+  const {
+    data: browserSession,
+    isPending: browserSessionPending,
+    error: browserSessionError,
+  } = authClient.useSession()
+
+  useEffect(() => {
+    if (browserSessionPending || browserSessionError) return
+    if (browserSession?.user.id !== userId) void router.invalidate()
+  }, [browserSession, browserSessionPending, browserSessionError, userId])
 
   // Memory persistence starts anonymous on every load. Identify the account
   // as soon as we have it; attach the plan when the query resolves.

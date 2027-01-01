@@ -92,6 +92,52 @@ test('the signed-in chrome is there before the browser loads the session', async
   }
 })
 
+test('the server sends the signed-in chrome in the page itself', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    storageState: test.info().project.use.storageState,
+    javaScriptEnabled: false,
+  })
+  try {
+    const page = await context.newPage()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${baseURL}/dashboard`)
+    await expect(
+      page.getByRole('button', { name: 'Account menu' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Sign in', exact: true }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole('navigation', { name: 'Primary' }),
+    ).toBeVisible()
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await expect(
+      page.getByRole('complementary').getByRole('button', { name: 'Sign Out' }),
+    ).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
+test('a page leaves the signed-in layout when the browser finds the session gone', async ({
+  page,
+}) => {
+  await page.goto('/dashboard')
+  await expect(page.locator('button[aria-label="Account menu"]')).toBeAttached()
+  await page.waitForLoadState('networkidle')
+  await page.route('**/api/auth/get-session**', (route) =>
+    route.fulfill({ contentType: 'application/json', body: 'null' }),
+  )
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('button[aria-label="Account menu"]')).toHaveCount(0)
+})
+
 test('the picker lists every method alphabetically and switches feeds', async ({
   page,
 }) => {
