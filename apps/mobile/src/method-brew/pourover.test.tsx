@@ -17,6 +17,7 @@ import {
 import { SignedInHome, backSwipeEnabled, renderApp } from '../test/render-app'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import { COFFEE_FORM_TEST_ID } from '../coffees/copy'
+import { markLabel } from '../dialed-in/copy'
 import {
   BACK,
   ENTER_A_GRIND_SETTING,
@@ -105,7 +106,7 @@ const BREW: PourOverRow = {
   time: 165,
   sealed: false,
   isDialedIn: false,
-  brewingDeviceId: null,
+  brewingDeviceId: 'device-v60',
 }
 
 function fakeApi(overrides: Partial<PourOverApi> = {}) {
@@ -181,6 +182,9 @@ describe('Pour Over on the Brews tab', () => {
     ).toBeTruthy()
     expect(screen.getByText('Guji').props.numberOfLines).toBe(2)
     expect(screen.getByText('Sey').props.numberOfLines).toBe(1)
+    expect(
+      screen.getByRole('button', { name: markLabel('Guji · Sey') }),
+    ).toBeTruthy()
     expect(api.list).toHaveBeenCalledWith(0, expect.anything(), NO_BREW_FILTERS)
   })
 
