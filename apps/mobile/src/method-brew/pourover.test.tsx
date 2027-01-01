@@ -197,7 +197,7 @@ describe('Pour Over on the Brews tab', () => {
     expect(api.list).toHaveBeenCalledWith(0, expect.anything(), NO_BREW_FILTERS)
   })
 
-  it('keeps the two Brew Time inputs level at every text size, with their error under both', async () => {
+  it('keeps the two Brew Time inputs level at every text size, with their error under both and read on each', async () => {
     const window = Dimensions.get('window')
     const timeRow = () => {
       let node = screen.getByTestId(fieldTestId(LABEL_BREW_MINUTES)).parent
@@ -221,11 +221,16 @@ describe('Pour Over on the Brews tab', () => {
       await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
       expect(screen.getByText(MUST_BE_A_WHOLE_NUMBER)).toBeTruthy()
       expect(within(timeRow()).queryByText(MUST_BE_A_WHOLE_NUMBER)).toBeNull()
+      for (const label of [LABEL_BREW_MINUTES, LABEL_BREW_SECONDS]) {
+        expect(
+          screen.getByTestId(fieldTestId(label)).props.accessibilityHint,
+        ).toBe(MUST_BE_A_WHOLE_NUMBER)
+      }
       await screen.unmount()
 
       await act(() => Dimensions.set({ window: { ...window, fontScale: 2 } }))
       await openForm(fakeApi())
-      expect(layout()[0]).toBe('column')
+      expect(layout()).toEqual(['row', 'flex-end'])
     } finally {
       await act(() => Dimensions.set({ window }))
     }

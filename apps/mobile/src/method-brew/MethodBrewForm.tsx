@@ -15,7 +15,6 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  useWindowDimensions,
 } from 'react-native'
 import { apiErrorMessage, mayHaveCommitted } from '../api-error'
 import { BREW_COFFEE_IDS_QUERY_KEY } from '../brew-filters/copy'
@@ -53,7 +52,7 @@ import {
 import { DateField } from '../ui/date-field'
 import { openAddCoffee } from '../home/brew-setup'
 import { Text } from '../ui/text'
-import { ACCESSIBILITY_FONT_SCALE, theme } from '../ui/theme'
+import { theme } from '../ui/theme'
 import {
   BREW_ENVIRONMENTS,
   ERROR_LOAD_BREW_FORM,
@@ -102,7 +101,6 @@ export function MethodBrewForm({
   onSavingChange?: (saving: boolean) => void
 }) {
   const queryClient = useQueryClient()
-  const { fontScale } = useWindowDimensions()
   const catalogKey = [kind.catalogKey, userId]
   const catalog = useQuery({
     queryKey: catalogKey,
@@ -379,17 +377,12 @@ export function MethodBrewForm({
             {...fieldProps('water')}
           />
           <View style={styles.time}>
-            <View
-              style={[
-                styles.row,
-                styles.level,
-                fontScale >= ACCESSIBILITY_FONT_SCALE && styles.stacked,
-              ]}
-            >
+            <View style={styles.level}>
               <View style={styles.fill}>
                 <Field
                   label={kind.labelTimeMajor}
                   keyboardType="number-pad"
+                  hint={errors.time}
                   {...fieldProps('timeMajor')}
                 />
               </View>
@@ -397,6 +390,7 @@ export function MethodBrewForm({
                 <Field
                   label={kind.labelTimeMinor}
                   keyboardType="number-pad"
+                  hint={errors.time}
                   {...fieldProps('timeMinor')}
                 />
               </View>
@@ -477,8 +471,10 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start' },
   card: { gap: theme.space(3) },
   retry: { gap: theme.space(2) },
-  row: { flexDirection: 'row', gap: theme.space(3) },
-  stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  level: { alignItems: 'flex-end' },
+  level: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: theme.space(3),
+  },
   time: { gap: theme.space(1.5) },
 })

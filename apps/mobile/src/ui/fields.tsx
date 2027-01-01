@@ -137,6 +137,7 @@ export function Field({
   value,
   onChange,
   error,
+  hint,
   keyboardType = 'default',
   multiline = false,
   disabled = false,
@@ -151,6 +152,7 @@ export function Field({
   value: string
   onChange: (value: string) => void
   error?: string
+  hint?: string
   keyboardType?:
     'default' | 'decimal-pad' | 'number-pad' | 'numeric' | 'email-address'
   multiline?: boolean
@@ -177,7 +179,7 @@ export function Field({
       <TextInput
         accessibilityLabel={label}
         // Read after the label, so the error is heard on the control itself.
-        accessibilityHint={error}
+        accessibilityHint={error ?? hint}
         accessibilityState={disabled ? { disabled: true } : undefined}
         testID={fieldTestId(label)}
         ref={ref}
