@@ -178,6 +178,14 @@ test.describe('phone layout at large text', () => {
           )
         expect(clippedOptions, 'menu options cut off').toEqual([])
         expect(await clippedInside(page.locator('main'))).toEqual([])
+        if ((await page.getByRole('option').count()) === 0) {
+          for (const panel of await page
+            .locator('main [data-slot="card"]')
+            .filter({ visible: true })
+            .all()) {
+            expect(await clippedInside(panel)).toEqual([])
+          }
+        }
         for (const control of await page
           .locator('main')
           .locator('button, a, [role="tablist"]')
@@ -318,15 +326,18 @@ test.describe('phone layout at large text', () => {
     })
   }
 
-  for (const width of [320, 390]) {
-    test(`brewing devices header keeps Add beside its heading at ${width}px and normal text`, async ({
+  for (const { width, gear, add: addName } of [320, 390].flatMap((size) => [
+    { width: size, gear: 'Brewing Devices', add: /Add Brewing Device/ },
+    { width: size, gear: 'Grinders', add: /Add Grinder/ },
+  ])) {
+    test(`${gear} header keeps Add beside its heading at ${width}px and normal text`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/equipment')
-      const heading = page.getByRole('heading', { name: 'Brewing Devices' })
-      await clickUntil(page.getByRole('tab', { name: 'Brewing Devices' }), heading)
-      const add = page.getByRole('button', { name: /Add Brewing Device/ })
+      const heading = page.getByRole('heading', { name: gear })
+      await clickUntil(page.getByRole('tab', { name: gear }), heading)
+      const add = page.getByRole('button', { name: addName })
 
       const grindersTab = await page
         .getByRole('tab', { name: 'Grinders' })
@@ -494,6 +505,9 @@ test.describe('phone layout at large text', () => {
       )
       expect(placements.length).toBeGreaterThan(0)
       for (const inside of placements) expect(inside).toEqual([true, true])
+      for (const card of await cards.all()) {
+        expect(await clippedInside(card)).toEqual([])
+      }
     })
   }
 })
@@ -534,19 +548,14 @@ for (const { textSize, framed } of [
     await expect(panel).toHaveCount(1)
     const frame = await panel.evaluate((el) => {
       const style = getComputedStyle(el)
-      return {
-        border:
-          parseFloat(style.borderLeftWidth) +
-          parseFloat(style.borderRightWidth),
-        padding: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
-      }
+      return ['Top', 'Right', 'Bottom', 'Left'].map((side) => [
+        parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)),
+        parseFloat(style.getPropertyValue(`padding-${side.toLowerCase()}`)),
+      ])
     })
-    if (framed) {
-      expect(frame.border).toBeGreaterThan(0)
-      expect(frame.padding).toBeGreaterThan(0)
-    } else {
-      expect(frame).toEqual({ border: 0, padding: 0 })
-    }
+    expect(frame).toEqual(
+      Array.from({ length: 4 }, () => (framed ? [1, 24] : [0, 0])),
+    )
   })
 }
 
@@ -675,6 +684,7 @@ for (const { width, textSize } of [
     const longWord = 'Wolfeschlegelsteinhausenbergerdorff'
 
     await openFilter()
+    expect(await clippedInside(option)).toEqual([])
     const optionName = await option.evaluate(measure, null)
     expect(optionName.brokenWords).toEqual([])
     expect(optionName.clipped, 'option name cut off').toBeLessThanOrEqual(1)
@@ -699,6 +709,8 @@ for (const { width, textSize } of [
     expect(name.brokenWords).toEqual([])
     expect(name.clipped, 'name cut off').toBeLessThanOrEqual(1)
     expect(name.right).toBeLessThanOrEqual(0)
+    expect(name.page, 'page scrolls sideways').toBeLessThanOrEqual(0)
+    expect(await clippedInside(selected)).toEqual([])
 
     const longName = await selected.evaluate(measure, longWord)
     expect(longName.text).toBe(longWord)
@@ -739,7 +751,8 @@ test('at normal text on a 1440px screen, the coffee filter matches the search bo
   const wrapped = await selected.evaluate((el) => {
     const label = el.querySelector('span')
     if (!label) return null
-    label.textContent = 'Guatemala Huehuetenango · Counter Culture Coffee'
+    label.textContent =
+      'Guatemala Huehuetenango · Counter Culture Coffee · Finca El Injerto Pacamara Natural'
     return {
       lines:
         label.getBoundingClientRect().height /
@@ -750,7 +763,12 @@ test('at normal text on a 1440px screen, the coffee filter matches the search bo
   })
   expect(wrapped).not.toBeNull()
   if (!wrapped) return
-  expect(wrapped.lines).toBeGreaterThan(1.5)
+  expect(wrapped.lines).toBeGreaterThan(2.5)
   expect(wrapped.align).toBe('center')
   expect(wrapped.clipped, 'wrapped name cut off').toBeLessThanOrEqual(1)
+  expect(
+    await clippedInside(
+      page.getByRole('button', { name: /^Guatemala Huehuetenango · / }),
+    ),
+  ).toEqual([])
 })
