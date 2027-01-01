@@ -50,6 +50,15 @@ describe('Field on Android', () => {
     expect(onChange).toHaveBeenCalledWith('Comandante C40 MK4 S Black')
   })
 
+  it('keeps line breaks in a notes field', async () => {
+    const onChange = jest.fn()
+    await render(<Field label="Name" value="" multiline onChange={onChange} />)
+
+    await fireEvent.changeText(input(), 'Bright\nJuicy')
+
+    expect(onChange).toHaveBeenCalledWith('Bright\nJuicy')
+  })
+
   it('keeps passwords and number pads on one line', async () => {
     await render(
       <>
