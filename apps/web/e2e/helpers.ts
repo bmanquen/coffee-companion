@@ -238,3 +238,12 @@ export function clippedByAncestors(element: Locator) {
     return clippers
   })
 }
+
+export async function setTextSize(page: Page, size: string) {
+  await expect(
+    page.locator('button[aria-label="Account menu"]').first(),
+  ).toBeAttached()
+  await page.evaluate((fontSize) => {
+    document.documentElement.style.fontSize = fontSize
+  }, size)
+}

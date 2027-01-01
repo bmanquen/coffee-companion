@@ -4,6 +4,7 @@ import {
   brewsMethodSelect,
   clickUntil,
   clippedInside,
+  setTextSize,
   waitForHydration,
 } from './helpers'
 import type { Locator, Page } from '@playwright/test'
@@ -112,9 +113,7 @@ test.describe('dashboard brew cards', () => {
     }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/brews?method=aeropress')
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = '200%'
-      })
+      await setTextSize(page, '200%')
       const card = page.locator(mobileCards).filter({ hasText: 'Bloom 30s' })
       await expect(card).toBeVisible()
       await waitForHydration(card)
@@ -423,9 +422,7 @@ test.describe('phone layout at large text', () => {
             ? page.getByRole('region', { name: BREW_SETUP_HEADING })
             : page.locator(mobileCards).first(),
         ).toBeVisible()
-        await page.evaluate((size) => {
-          document.documentElement.style.fontSize = size
-        }, textSize)
+        await setTextSize(page, textSize)
         for (const panel of await page
           .locator('main [data-slot="card"]')
           .filter({ visible: true })
@@ -628,9 +625,7 @@ test.describe('phone layout at large text', () => {
       await page.goto(path)
       const picker = trigger(page)
       await expect(picker).toBeVisible()
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = '200%'
-      })
+      await setTextSize(page, '200%')
       const lines = await picker.evaluate((el) => {
         const label = el.querySelector('span')
         if (!label) return 0
@@ -707,9 +702,7 @@ test.describe('phone layout at large text', () => {
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
       await expect(titles.first()).toBeVisible()
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size
-      }, textSize)
+      await setTextSize(page, textSize)
 
       const widths = await titles.evaluateAll((elements) =>
         elements.map((el) => {
@@ -749,9 +742,7 @@ test.describe('phone layout at large text', () => {
         .locator('.font-medium')
         .filter({ hasText: /^Ethiopia Guji$/ })
       await expect(titles.first()).toBeVisible()
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size
-      }, textSize)
+      await setTextSize(page, textSize)
 
       if (textSize === '100%') {
         const besideTitle = await cards.evaluateAll((elements) =>
@@ -1002,7 +993,7 @@ for (const path of ['/brews', '/dashboard?method=espresso']) {
     expect(expanded.name.clipped, 'expanded name clamped').toBe(0)
     expect(expanded.roaster.clipped, 'expanded roaster clamped').toBe(0)
 
-    await page.setViewportSize(desktop)
+    await page.setViewportSize({ width: 1024, height: 900 })
     const cell = page
       .getByRole('row')
       .filter({ hasText: 'Guatemala Huehuetenango' })
@@ -1040,9 +1031,7 @@ for (const { textSize, framed } of [
     await page.goto('/coffees')
     const cards = page.locator(mobileCards)
     await expect(cards.first()).toBeVisible()
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size
-    }, textSize)
+    await setTextSize(page, textSize)
     const panel = page
       .locator('[data-slot="card"]')
       .filter({ has: cards.first() })
@@ -1104,10 +1093,7 @@ for (const { width, textSize } of [
     await page.goto('/brews?method=aeropress')
     const card = page.locator(mobileCards).first()
     await expect(card).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size
-    }, textSize)
+    await setTextSize(page, textSize)
     const layout = await card.evaluate((el) => {
       const title = el.querySelector('.font-medium')
       if (!title) return null
@@ -1154,9 +1140,7 @@ for (const { width, textSize } of [
     const openFilter = async () => {
       await page.goto('/brews?method=espresso')
       await expect(trigger).toBeVisible()
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size
-      }, textSize)
+      await setTextSize(page, textSize)
       await clickUntil(trigger, option)
     }
     const measure = (el: Element, word: string | null) => {
