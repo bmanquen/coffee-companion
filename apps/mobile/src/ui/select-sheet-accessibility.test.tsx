@@ -171,6 +171,36 @@ describe('select sheet', () => {
     expect(onChange).toHaveBeenCalledWith('sey')
   })
 
+  it('ignores an Add pressed after the sheet starts closing', async () => {
+    const onAdd = jest.fn(() => Promise.resolve('se'))
+    const onChange = jest.fn()
+    await renderWithPicker(
+      <SelectField
+        label="Roaster"
+        value=""
+        options={[{ id: 'sey', name: 'Sey' }]}
+        placeholder="Select"
+        onChange={onChange}
+        onAdd={onAdd}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Roaster')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roaster')),
+      'Se',
+    )
+    const add = screen.getByTestId(selectAddTestId('Roaster'))
+
+    await fireEvent(
+      screen.getByTestId(selectSheetTestId('Roaster')),
+      'willDisappear',
+    )
+    await fireEvent.press(add)
+
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('keeps one Add running through a cancelled drag and selects what it adds', async () => {
     let finish: (id: string) => void = () => {}
     const onAdd = jest.fn(

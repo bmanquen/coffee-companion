@@ -1,12 +1,8 @@
 import type { EspressoShotCursor } from '@coffee-companion/api/lib/espresso'
 import type { BrewFilters } from '../brew-filters/types'
+import type { PickerOption } from '../ui/picker-session'
 
-export type NamedOption = {
-  id: string
-  name: string
-  label?: string
-  detail?: string
-}
+export type NamedOption = PickerOption
 
 export type ShotRow = {
   id: string

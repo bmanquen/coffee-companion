@@ -423,7 +423,10 @@ export function PickerSheet() {
             testID={selectAddTestId(label)}
             disabled={adding}
             android_ripple={{ color: colors.accent }}
-            onPress={() => void add()}
+            onPress={() => {
+              if (closing.current) return
+              void add()
+            }}
             style={({ pressed }) => [
               styles.option,
               pressed ? styles.pressed : null,
