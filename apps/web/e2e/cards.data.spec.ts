@@ -1070,7 +1070,7 @@ for (const { width, textSize } of [
     expect(layout.card, 'card scrolls sideways').toBeLessThanOrEqual(0)
     expect(layout.title, 'title clipped').toBeLessThanOrEqual(1)
     expect(layout.right, 'title past the card edge').toBeLessThanOrEqual(0)
-    expect(layout.lines).toBeGreaterThan(1.5)
+    expect(Math.round(layout.lines)).toBe(2)
   })
 }
 

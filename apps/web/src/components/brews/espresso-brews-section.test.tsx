@@ -986,7 +986,9 @@ describe('EspressoBrewsSection', () => {
       'Ethiopia Guji · Onyx',
     )
     expect(screen.getByText('Sey', { selector: 'p' })).toBeTruthy()
-    expect(screen.getByText('Onyx', { selector: 'p' })).toBeTruthy()
+    expect(
+      screen.getByText('Onyx', { selector: 'p' }).className,
+    ).not.toContain('line-clamp')
   })
 
   it('re-enables Load more when the filter changes during a load-more', async () => {
