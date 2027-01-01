@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { useFieldRequired } from './use-field-required'
 import { useFieldError } from './use-field-error'
 import { FormLabel } from './form-label'
+import type { ReactNode } from 'react'
 
 const ADD_FAILED = 'Something went wrong. Try again.'
 
@@ -50,6 +51,7 @@ export function SearchSelect({
   onValueChange,
   disabled = false,
   triggerClassName,
+  emptyAction,
 }: {
   label: string
   showLabel?: boolean
@@ -62,6 +64,7 @@ export function SearchSelect({
   onValueChange?: (value: string) => void
   disabled?: boolean
   triggerClassName?: string
+  emptyAction?: ReactNode
 }) {
   const field = useFieldContext<string>()
   const required = useFieldRequired()
@@ -194,6 +197,8 @@ export function SearchSelect({
                       <PlusIcon className="size-4" />
                       Add &ldquo;{search.trim()}&rdquo;
                     </button>
+                  ) : emptyAction && options.length === 0 ? (
+                    emptyAction
                   ) : (
                     'No results found.'
                   )}

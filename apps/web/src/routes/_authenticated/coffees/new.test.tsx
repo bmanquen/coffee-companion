@@ -8,13 +8,25 @@ import { Route } from './new'
 const ROASTER = '00000000-0000-4000-8000-000000000001'
 const ROAST_LEVEL = '00000000-0000-4000-8000-000000000002'
 
-const mocks = vi.hoisted(() => ({ navigate: vi.fn(), track: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  back: vi.fn(),
+  canGoBack: true,
+  search: {},
+  track: vi.fn(),
+}))
 
 vi.mock('@/lib/analytics', () => ({ track: mocks.track }))
 
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (options: unknown) => ({ options }),
+  createFileRoute: () => (options: unknown) => ({
+    options,
+    useSearch: () => mocks.search,
+  }),
   useNavigate: () => mocks.navigate,
+  useRouter: () => ({
+    history: { back: mocks.back, canGoBack: () => mocks.canGoBack },
+  }),
 }))
 
 vi.mock('@/components/form/search-select', () => ({
@@ -102,6 +114,104 @@ describe('NewCoffee', () => {
       )
       expect(mocks.navigate).toHaveBeenCalledWith({ to: '/coffees' })
     } finally {
+      fetchSpy.mockRestore()
+    }
+  })
+
+  it.each([
+    { canGoBack: true, returns: 'goes back', expectBack: 1, expectTo: null },
+    {
+      canGoBack: false,
+      returns: 'opens Coffees, with no page behind it,',
+      expectBack: 0,
+      expectTo: '/coffees',
+    },
+  ])(
+    'after a save opened from the first-brew checklist, $returns',
+    async ({ canGoBack, expectBack, expectTo }) => {
+      mocks.search = { from: 'setup' }
+      mocks.canGoBack = canGoBack
+      mocks.navigate.mockClear()
+      mocks.back.mockClear()
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(() => Promise.resolve(trpcSuccess([])))
+      try {
+        const { Wrapper } = seeded()
+        render(<NewCoffee />, { wrapper: Wrapper })
+        fireEvent.change(screen.getByLabelText(/^Name/), {
+          target: { value: 'Ethiopia Guji' },
+        })
+        fireEvent.change(screen.getByRole('combobox', { name: 'Roaster' }), {
+          target: { value: ROASTER },
+        })
+        fireEvent.change(
+          screen.getByRole('combobox', { name: 'Roast Level' }),
+          { target: { value: ROAST_LEVEL } },
+        )
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+        await waitFor(() =>
+          expect(
+            mocks.back.mock.calls.length + mocks.navigate.mock.calls.length,
+          ).toBe(1),
+        )
+        expect(mocks.back).toHaveBeenCalledTimes(expectBack)
+        if (expectTo) {
+          expect(mocks.navigate).toHaveBeenCalledWith({ to: expectTo })
+        }
+      } finally {
+        mocks.search = {}
+        mocks.canGoBack = true
+        fetchSpy.mockRestore()
+      }
+    },
+  )
+
+  it('stays put when a save from the checklist settles after the form closed', async () => {
+    mocks.search = { from: 'setup' }
+    mocks.navigate.mockClear()
+    mocks.back.mockClear()
+    let finishCreate: (value: Response) => void = () => {}
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) => {
+        if (String(input).includes('coffee.create')) {
+          return new Promise((resolve) => {
+            finishCreate = resolve
+          })
+        }
+        return Promise.resolve(trpcSuccess([]))
+      })
+    try {
+      const { Wrapper, queryClient } = seeded()
+      const view = render(<NewCoffee />, { wrapper: Wrapper })
+      fireEvent.change(screen.getByLabelText(/^Name/), {
+        target: { value: 'Ethiopia Guji' },
+      })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Roaster' }), {
+        target: { value: ROASTER },
+      })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Roast Level' }), {
+        target: { value: ROAST_LEVEL },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      await waitFor(() =>
+        expect(
+          fetchSpy.mock.calls.some(([url]) =>
+            String(url).includes('coffee.create'),
+          ),
+        ).toBe(true),
+      )
+
+      view.unmount()
+      finishCreate(trpcSuccess({}))
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0))
+      expect(mocks.track).toHaveBeenCalledWith('coffee_created')
+      expect(mocks.back).not.toHaveBeenCalled()
+      expect(mocks.navigate).not.toHaveBeenCalled()
+    } finally {
+      mocks.search = {}
       fetchSpy.mockRestore()
     }
   })

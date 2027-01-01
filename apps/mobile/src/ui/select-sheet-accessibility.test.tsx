@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Keyboard } from 'react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Dimensions, Keyboard, StyleSheet } from 'react-native'
 
 import {
   SelectField,
   selectKeyboardTestId,
+  selectSearchTestId,
+  selectSheetTestId,
   selectTriggerTestId,
 } from './fields'
 
@@ -31,6 +33,86 @@ describe('select sheet', () => {
       screen.getByTestId(selectKeyboardTestId('Roast level')).props
         .accessibilityViewIsModal,
     ).toBe(true)
+  })
+
+  it('gives the options more of the screen at accessibility text sizes', async () => {
+    const window = Dimensions.get('window')
+    const sheetHeight = () =>
+      StyleSheet.flatten(
+        screen.getByTestId(selectSheetTestId('Roast level')).props.style,
+      ).maxHeight
+    try {
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }))
+      const shown = await renderSelect()
+      await fireEvent.press(
+        screen.getByTestId(selectTriggerTestId('Roast level')),
+      )
+      expect(sheetHeight()).toBe('70%')
+      await shown.unmount()
+
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2.5 } }))
+      await renderSelect()
+      await fireEvent.press(
+        screen.getByTestId(selectTriggerTestId('Roast level')),
+      )
+      expect(sheetHeight()).toBe('90%')
+      expect(screen.getByText('Medium').props.maxFontSizeMultiplier).toBe(2.4)
+      expect(
+        screen.getByRole('header', { name: 'Roast level' }).props
+          .maxFontSizeMultiplier,
+      ).toBe(1.6)
+      expect(
+        screen.getByTestId(selectSearchTestId('Roast level')).props
+          .maxFontSizeMultiplier,
+      ).toBe(2.4)
+      await fireEvent.changeText(
+        screen.getByTestId(selectSearchTestId('Roast level')),
+        'Nordic',
+      )
+      expect(
+        screen.getByText('No results found.').props.maxFontSizeMultiplier,
+      ).toBe(2.4)
+    } finally {
+      await act(() => Dimensions.set({ window }))
+    }
+  })
+
+  it('caps the empty picker action like the options', async () => {
+    await render(
+      <SelectField
+        label="Coffee"
+        value=""
+        options={[]}
+        placeholder="Select"
+        emptyAction={{ label: 'Add a coffee', onPress: () => {} }}
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Coffee')))
+
+    expect(screen.getByText('Add a coffee').props.maxFontSizeMultiplier).toBe(
+      2.4,
+    )
+  })
+
+  it('caps the Add row for typed text like the options', async () => {
+    await render(
+      <SelectField
+        label="Roaster"
+        value=""
+        options={[]}
+        placeholder="Select"
+        onAdd={() => Promise.resolve('new-sey')}
+        onChange={() => {}}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Roaster')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roaster')),
+      'Sey',
+    )
+
+    expect(screen.getByText('Add "Sey"').props.maxFontSizeMultiplier).toBe(2.4)
   })
 
   it('dismisses the keyboard when it opens, so iOS does not restore it over the form afterwards', async () => {

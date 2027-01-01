@@ -60,12 +60,14 @@ export function CoffeeFilter({
       <button
         type="button"
         className={cn(
-          'flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm',
+          'flex min-h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-1.5 text-sm',
           selected ? 'text-foreground' : 'text-muted-foreground',
         )}
         onClick={() => setOpen(!open)}
       >
-        {selected ? selected.label : 'All coffees'}
+        <span className="min-w-0 wrap-anywhere">
+          {selected ? selected.label : 'All coffees'}
+        </span>
         <ChevronDownIcon className="size-4 opacity-50" />
       </button>
       {open && (
@@ -74,8 +76,9 @@ export function CoffeeFilter({
             <CommandInput placeholder="Search coffees..." autoFocus />
             <CommandList>
               <CommandEmpty>No coffees found.</CommandEmpty>
-              <CommandGroup>
+              <CommandGroup className="@max-3xs:px-0.5">
                 <CommandItem
+                  className="@max-3xs:gap-1 @max-3xs:px-1"
                   value="All coffees"
                   onSelect={() => handleSelect('')}
                 >
@@ -89,6 +92,7 @@ export function CoffeeFilter({
                 </CommandItem>
                 {options.map((option) => (
                   <CommandItem
+                    className="@max-3xs:gap-1 @max-3xs:px-1"
                     // cmdk reads keywords only when an item mounts, so a
                     // renamed coffee remounts to be found by its new label.
                     key={`${option.value}:${option.label}`}
@@ -104,7 +108,9 @@ export function CoffeeFilter({
                         value === option.value ? 'opacity-100' : 'opacity-0',
                       )}
                     />
-                    {option.label}
+                    <span className="min-w-0 wrap-anywhere">
+                      {option.label}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

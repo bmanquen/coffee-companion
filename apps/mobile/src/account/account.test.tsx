@@ -6,8 +6,13 @@ import {
   waitFor,
 } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import { Dimensions } from 'react-native'
 import { SIGN_OUT } from '../auth/copy'
-import { BACK, EQUIPMENT_LIST_TEST_ID } from '../equipment/copy'
+import {
+  BACK,
+  EQUIPMENT_LIST_TEST_ID,
+  EQUIPMENT_TITLE,
+} from '../equipment/copy'
 import { idleEquipmentApi } from '../equipment/types'
 import { SHOT_LIST_TEST_ID, TRY_AGAIN } from '../espresso/copy'
 import { writeHostTreeArtifacts } from '../test/host-tree'
@@ -188,6 +193,35 @@ describe('Account tab', () => {
       await screen.findByText("You don't have a subscription."),
     ).toBeTruthy()
     expect(screen.queryByText(ERROR_LOAD_ACCOUNT)).toBeNull()
+  })
+
+  it('keeps titles, the email and the chevrons readable at the largest text size', async () => {
+    const window = Dimensions.get('window')
+    const chevronSize = (root = screen.container) =>
+      root.queryAll((node) => node.props.name === 'chevron.right')[0]?.props
+        .size
+    try {
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2.5 } }))
+      await openAccount(fakeAccount())
+
+      expect(
+        screen.getByRole('header', { name: 'Account' }).props
+          .maxFontSizeMultiplier,
+      ).toBe(1.6)
+      const email = screen.getByText('user-ada@example.com')
+      expect(email.props.numberOfLines).toBeUndefined()
+      expect(email.props.selectable).toBe(true)
+      expect(chevronSize()).toBe(40)
+      expect(
+        screen.getByText(EQUIPMENT_TITLE).props.maxFontSizeMultiplier,
+      ).toBe(1.6)
+
+      await fireEvent.press(screen.getByTestId(ACCOUNT_EQUIPMENT_TEST_ID))
+      await screen.findByText('Ode')
+      expect(chevronSize(screen.getByTestId(EQUIPMENT_LIST_TEST_ID))).toBe(40)
+    } finally {
+      await act(() => Dimensions.set({ window }))
+    }
   })
 
   it('opens Equipment over the tabs, with Back to Account', async () => {

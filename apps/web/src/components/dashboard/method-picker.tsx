@@ -44,7 +44,7 @@ export function MethodPicker({
   return (
     <div
       ref={containerRef}
-      className="relative w-full sm:w-72"
+      className="relative grow basis-28 sm:w-72 sm:flex-initial"
       onBlur={(e) => {
         if (!containerRef.current?.contains(e.relatedTarget)) {
           setOpen(false)
@@ -59,14 +59,14 @@ export function MethodPicker({
         aria-labelledby={`${labelId} ${valueId}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm font-medium text-foreground"
+        className="flex min-h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-1.5 text-sm font-medium text-foreground"
         onClick={() => setOpen(!open)}
       >
         <span id={valueId}>{selected?.label}</span>
         <ChevronDownIcon className="size-4 opacity-50" />
       </button>
       {open && (
-        <div className="absolute z-50 mt-1 w-full min-w-64 rounded-md border bg-popover shadow-md">
+        <div className="absolute z-50 mt-1 w-full min-w-[min(16rem,calc(100cqw-1.5rem-2px))] rounded-md border bg-popover shadow-md">
           <Command>
             {/* The autofocused input moves focus into the Command on open, so
                 cmdk's arrow-key/Enter/Escape handling (bound to the Command
@@ -90,16 +90,22 @@ export function MethodPicker({
                           isActive ? 'opacity-100' : 'opacity-0',
                         )}
                       />
-                      <span className="flex-1">{item.label}</span>
-                      <span
-                        className={cn(
-                          'text-xs',
-                          item.lastBrewedAt === null
-                            ? 'text-muted-foreground/60'
-                            : 'text-muted-foreground',
-                        )}
-                      >
-                        {formatLastBrewed(item.lastBrewedAt, now, item.status)}
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
+                        <span>{item.label}</span>
+                        <span
+                          className={cn(
+                            'text-xs',
+                            item.lastBrewedAt === null
+                              ? 'text-muted-foreground/60'
+                              : 'text-muted-foreground',
+                          )}
+                        >
+                          {formatLastBrewed(
+                            item.lastBrewedAt,
+                            now,
+                            item.status,
+                          )}
+                        </span>
                       </span>
                     </CommandItem>
                   )

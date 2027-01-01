@@ -12,6 +12,7 @@ import { DataTable, withRowModels } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { useAccordionExpansion } from '@/hooks/use-accordion-expansion'
 import type { CoffeeFilterOption } from '@/components/coffee-filter'
+import type { BrewSetupMethod } from '@coffee-companion/brew-display'
 import type { ReactNode } from 'react'
 import type { ColumnDef, PaginationState, Row } from '@tanstack/react-table'
 import type { LinkProps } from '@tanstack/react-router'
@@ -42,6 +43,7 @@ export function BrewFeed<T extends BrewRow>({
   brews,
   columns,
   renderDetails,
+  method,
   newTo,
   emptyMessage,
   emptyLinkLabel,
@@ -63,6 +65,7 @@ export function BrewFeed<T extends BrewRow>({
   // TanStack itself types its columns option with `any` for the cell value.
   columns: Array<ColumnDef<AppFeatures, T, any>>
   renderDetails: (row: Row<AppFeatures, T>) => ReactNode
+  method: BrewSetupMethod
   newTo: LinkProps['to']
   emptyMessage: string
   emptyLinkLabel: string
@@ -235,6 +238,7 @@ export function BrewFeed<T extends BrewRow>({
         <>
           {banner}
           <BrewsEmptyState
+            method={method}
             message={emptyMessage}
             to={newTo}
             linkLabel={emptyLinkLabel}

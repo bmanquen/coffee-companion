@@ -29,6 +29,7 @@ import {
   makeRecentCoffee,
   makeRecentShot,
 } from '@/test/factories'
+import { seedBrewSetup } from '@/test/brew-setup'
 import { createTestProviders } from '@/test/providers'
 import { trpcBatchSuccess, trpcSuccess } from '@/test/trpc-response'
 import { EspressoBrewsSection } from './espresso-brews-section'
@@ -147,6 +148,7 @@ describe('EspressoBrewsSection', () => {
   it('shows the empty state when there are no shots', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
     seedLog(queryClient, trpc, [])
+    seedBrewSetup(queryClient, trpc)
 
     render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 
@@ -265,6 +267,7 @@ describe('EspressoBrewsSection', () => {
     try {
       const { queryClient, trpc, Wrapper } = createTestProviders()
       seedCoffees(queryClient, trpc, [])
+      seedBrewSetup(queryClient, trpc)
 
       render(<EspressoBrewsSection picker={null} />, { wrapper: Wrapper })
 

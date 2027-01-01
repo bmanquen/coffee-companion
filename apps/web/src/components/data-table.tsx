@@ -281,10 +281,17 @@ function DataCard<T extends RowData>({
         expandable && 'cursor-pointer',
         className,
       )}
-      onClick={expandable ? row.getToggleExpandedHandler() : undefined}
+      onClick={
+        expandable
+          ? () => {
+              if (window.getSelection()?.isCollapsed === false) return
+              row.toggleExpanded()
+            }
+          : undefined
+      }
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-[min(4em,100%)] flex-1 basis-[min-content] flex-col gap-1 @max-3xs:basis-auto">
           {titleCells.length > 0 && (
             <div
               className={cn(
@@ -312,7 +319,7 @@ function DataCard<T extends RowData>({
           ) : null}
           {replacement}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
           {replacement == null && headerControls.length > 0 && (
             <div
               className="flex items-center gap-1"
@@ -330,6 +337,10 @@ function DataCard<T extends RowData>({
               type="button"
               aria-label="Details"
               aria-expanded={isExpanded}
+              onClick={(e) => {
+                e.stopPropagation()
+                row.toggleExpanded()
+              }}
               className="flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <ChevronDown
@@ -374,7 +385,10 @@ function DataCard<T extends RowData>({
           inert={!isExpanded}
         >
           <div className="-m-1 min-h-0 overflow-hidden p-1">
-            <div className="mt-3 border-t pt-3">
+            <div
+              className="mt-3 cursor-text border-t pt-3"
+              onClick={(e) => e.stopPropagation()}
+            >
               {detailCells.length > 0 && <CardRows cells={detailCells} />}
               {fullWidthCells.length > 0 && (
                 <dl className={cn(detailCells.length > 0 && 'mt-2')}>
@@ -404,10 +418,7 @@ function DataCard<T extends RowData>({
                 </div>
               )}
               {footerActions.length > 0 && (
-                <div
-                  className="mt-3 flex justify-end gap-1 border-t pt-3"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="mt-3 flex justify-end gap-1 border-t pt-3">
                   {footerActions.map((cell) => (
                     <Fragment key={cell.id}>
                       {flexRender(

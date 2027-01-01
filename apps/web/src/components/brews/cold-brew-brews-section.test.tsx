@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { seedBrewSetup } from '@/test/brew-setup'
 import { createTestProviders } from '@/test/providers'
 import { trpcSuccess } from '@/test/trpc-response'
 import { makeColdBrewBrew, makeRecentCoffee } from '@/test/factories'
@@ -51,6 +52,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 describe('ColdBrewBrewsSection', () => {
   it('shows the empty state when there are no brews', () => {
     const { queryClient, trpc, Wrapper } = createTestProviders()
+    seedBrewSetup(queryClient, trpc)
     queryClient.setQueryData(trpc.coldBrewBrew.getAll.queryKey(), [])
 
     render(<ColdBrewBrewsSection picker={null} />, { wrapper: Wrapper })

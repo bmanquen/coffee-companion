@@ -17,10 +17,17 @@ import {
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { ESPRESSO_EQUIPMENT_QUERY_KEY } from '../espresso/use-espresso-catalog'
+import { cancelSetupCatalogReads } from '../home/brew-setup'
 import { METHOD_BREW_KINDS } from '../method-brew/copy'
 import { BackButton, Button } from '../ui/button'
 import { Card } from '../ui/card'
-import { ErrorBanner, Field, SelectField } from '../ui/fields'
+import {
+  ErrorBanner,
+  Field,
+  SelectField,
+  formKeyboardAvoiding,
+  formScrollKeyboard,
+} from '../ui/fields'
 import { Text } from '../ui/text'
 import { theme } from '../ui/theme'
 import { COFFEES_QUERY_KEY } from './CoffeeList'
@@ -154,6 +161,7 @@ export function CoffeeForm({
   const save = useMutation({
     mutationFn: (input: CoffeeSave) => api.save(input),
     onSuccess: async () => {
+      await cancelSetupCatalogReads(queryClient, userId)
       // The list, and the Log Shot and Log Brew Coffee pickers, must show the change.
       await Promise.all([
         queryClient.invalidateQueries({
@@ -161,10 +169,12 @@ export function CoffeeForm({
         }),
         queryClient.invalidateQueries({
           queryKey: [ESPRESSO_EQUIPMENT_QUERY_KEY, userId],
+          refetchType: 'all',
         }),
         ...METHOD_BREW_KINDS.map((kind) =>
           queryClient.invalidateQueries({
             queryKey: [kind.catalogKey, userId],
+            refetchType: 'all',
           }),
         ),
       ])
@@ -217,11 +227,12 @@ export function CoffeeForm({
   const selectsDisabled = busy || !pickLists
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+    <KeyboardAvoidingView behavior={formKeyboardAvoiding()} style={styles.fill}>
       <ScrollView
         accessibilityLabel={coffee ? EDIT_COFFEE : ADD_COFFEE}
         testID={COFFEE_FORM_TEST_ID}
         keyboardShouldPersistTaps="handled"
+        {...formScrollKeyboard()}
         contentContainerStyle={styles.form}
         style={styles.fill}
       >

@@ -140,3 +140,93 @@ export async function waitForHydration(node: Locator) {
     'React never committed the page outlet. If the page is interactive in a browser, the commit signal has changed.',
   )
 }
+
+export function clippedInside(root: Locator) {
+  return root.evaluate((rootElement) => {
+    const rootBox = rootElement.getBoundingClientRect()
+    const rootStyle = getComputedStyle(rootElement)
+    const content = {
+      left:
+        rootBox.left +
+        parseFloat(rootStyle.borderLeftWidth) +
+        parseFloat(rootStyle.paddingLeft),
+      right:
+        rootBox.right -
+        parseFloat(rootStyle.borderRightWidth) -
+        parseFloat(rootStyle.paddingRight),
+      top:
+        rootBox.top +
+        parseFloat(rootStyle.borderTopWidth) +
+        parseFloat(rootStyle.paddingTop),
+      bottom:
+        rootBox.bottom -
+        parseFloat(rootStyle.borderBottomWidth) -
+        parseFloat(rootStyle.paddingBottom),
+    }
+    const found: Array<string> = []
+    const visit = (element: Element) => {
+      if (
+        element.hasAttribute('inert') ||
+        element.getClientRects().length === 0
+      )
+        return
+      const box = element.getBoundingClientRect()
+      if (box.width <= 1 && box.height <= 1) return
+      const name = `${element.tagName.toLowerCase()}.${element.className.toString().slice(0, 60)} "${element.textContent.trim().slice(0, 40)}"`
+      if (
+        element !== rootElement &&
+        (box.left < content.left - 1 ||
+          box.right > content.right + 1 ||
+          box.top < content.top - 1 ||
+          box.bottom > content.bottom + 1)
+      ) {
+        found.push(`${name} outside`)
+      }
+      if (element instanceof HTMLElement) {
+        const style = getComputedStyle(element)
+        const hides = (value: string) => /hidden|clip/.test(value)
+        if (
+          (hides(style.overflowX) &&
+            element.scrollWidth - element.clientWidth > 1) ||
+          (hides(style.overflowY) &&
+            element.scrollHeight - element.clientHeight > 1)
+        ) {
+          found.push(`${name} clipped`)
+        }
+        if (
+          /auto|scroll/.test(`${style.overflowX} ${style.overflowY}`) &&
+          !hides(`${style.overflowX} ${style.overflowY}`)
+        )
+          return
+      }
+      for (const child of element.children) visit(child)
+    }
+    visit(rootElement)
+    return found
+  })
+}
+
+export function clippedByAncestors(element: Locator) {
+  return element.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const clippers = []
+    for (
+      let parent = el.parentElement;
+      parent && parent.tagName !== 'MAIN';
+      parent = parent.parentElement
+    ) {
+      const style = getComputedStyle(parent)
+      const edge = parent.getBoundingClientRect()
+      if (
+        /hidden|clip/.test(`${style.overflowX} ${style.overflowY}`) &&
+        (box.left < edge.left - 1 ||
+          box.right > edge.right + 1 ||
+          box.top < edge.top - 1 ||
+          box.bottom > edge.bottom + 1)
+      ) {
+        clippers.push(parent.className)
+      }
+    }
+    return clippers
+  })
+}

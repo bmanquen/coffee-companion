@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { TextInput } from 'react-native'
 import { SignedInHome, renderApp } from '../test/render-app'
 import {
   ENTER_A_NUMBER,
@@ -114,6 +115,18 @@ describe('Cold Brew on the Brews tab', () => {
     expect(screen.getByText('Log Cold Brew')).toBeTruthy()
     expect(screen.queryByTestId(selectTriggerTestId(LABEL_METHOD))).toBeNull()
     expect(screen.queryByTestId(fieldTestId(LABEL_WATER_TEMP))).toBeNull()
+    const focus = jest.spyOn(TextInput.prototype, 'focus')
+    try {
+      await fireEvent(
+        screen.getByTestId(fieldTestId(COLD_BREW.labelTimeMinor)),
+        'submitEditing',
+      )
+      expect(focus.mock.contexts.map((input) => input.props.testID)).toEqual([
+        fieldTestId(LABEL_GRIND),
+      ])
+    } finally {
+      focus.mockRestore()
+    }
     await fireEvent.press(screen.getByTestId(COLD_BREW.logTestId))
     expect(screen.getByText(SELECT_BREW_ENVIRONMENT_ERROR)).toBeTruthy()
     expect(screen.queryByText(SELECT_METHOD_ERROR)).toBeNull()

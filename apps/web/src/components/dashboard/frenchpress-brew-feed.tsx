@@ -67,6 +67,7 @@ export function FrenchpressBrewFeed() {
       renderDetails={(row) =>
         renderBrewDetails(row.original, waterTempExtra(row.original.waterTemp))
       }
+      method="frenchpress"
       newTo="/frenchpress/new"
       emptyMessage="No french press brews yet."
       emptyLinkLabel="Log your first french press brew"

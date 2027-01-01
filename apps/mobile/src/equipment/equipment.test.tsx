@@ -258,6 +258,15 @@ describe('Equipment', () => {
         NAME_MAX_LENGTH,
       )
     }
+    expect(
+      screen.getByTestId(fieldTestId(LABEL_NAME)).props.returnKeyType,
+    ).toBe('next')
+    expect(
+      screen.getByTestId(fieldTestId(LABEL_BRAND)).props.returnKeyType,
+    ).toBe('done')
+    expect(
+      screen.getByTestId(EQUIPMENT_FORM_TEST_ID).props.keyboardDismissMode,
+    ).toBe('interactive')
     expect(screen.queryByTestId(selectTriggerTestId(LABEL_TYPE))).toBeNull()
     await type(LABEL_NAME, 'Zero (Black)')
     await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))

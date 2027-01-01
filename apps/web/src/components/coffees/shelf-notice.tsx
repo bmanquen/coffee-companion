@@ -20,7 +20,7 @@ export function ShelfCount({ shelf }: { shelf: ShelfState }) {
       aria-label="Your Shelf"
       className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div aria-hidden className="flex gap-1">
           {Array.from({ length: shelf.size }, (_, slot) => (
             <span
@@ -32,7 +32,7 @@ export function ShelfCount({ shelf }: { shelf: ShelfState }) {
             />
           ))}
         </div>
-        <span className="text-muted-foreground">
+        <span className="grow basis-[min-content] text-muted-foreground">
           {used} of {shelf.size} on your Shelf
         </span>
       </div>
@@ -64,17 +64,26 @@ export function OffShelfBadge() {
 // An off-Shelf Coffee is still fully usable, so logging stays the main action.
 export function OffShelfBanner() {
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-3 text-sm whitespace-normal sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-3 text-sm whitespace-normal sm:@min-[26rem]:flex-row sm:@min-[26rem]:items-center sm:@min-[26rem]:justify-between">
       <p className="flex min-w-0 items-start gap-2 text-left">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         This Coffee is off your Shelf. New brews stay readable — earlier ones
         are Sealed until you upgrade.
       </p>
-      <div className="flex shrink-0 gap-2">
-        <Button asChild size="sm">
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Button
+          asChild
+          size="sm"
+          className="@max-3xs:h-auto @max-3xs:shrink @max-3xs:py-1.5 @max-3xs:text-center @max-3xs:whitespace-normal"
+        >
           <Link to="/brews">Log a brew</Link>
         </Button>
-        <Button asChild size="sm" variant="outline">
+        <Button
+          asChild
+          size="sm"
+          variant="outline"
+          className="@max-3xs:h-auto @max-3xs:shrink @max-3xs:py-1.5 @max-3xs:text-center @max-3xs:whitespace-normal"
+        >
           <Link to="/pricing">See Pro</Link>
         </Button>
       </div>
