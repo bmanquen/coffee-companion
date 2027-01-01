@@ -14,13 +14,9 @@ function renderHeader(ui: ReactNode) {
   )
 }
 
-const authState = vi.hoisted(
-  (): {
-    session: {
-      user: { name: string; email: string; image: string | null }
-    } | null
-  } => ({ session: null }),
-)
+const session = {
+  user: { name: 'Test User', email: 'test@example.com', image: null },
+}
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(async () => ({})),
   navigate: vi.fn(),
@@ -38,7 +34,6 @@ vi.mock('@/lib/sentry-client', () => ({
 
 vi.mock('@/lib/auth-client', () => ({
   authClient: {
-    useSession: () => ({ data: authState.session }),
     signOut: mocks.signOut,
   },
 }))
@@ -73,10 +68,7 @@ vi.mock('@/components/ui/avatar', () => ({
 
 describe('MobileHeader', () => {
   it('shows the title, account details, and signs out when signed in', async () => {
-    authState.session = {
-      user: { name: 'Test User', email: 'test@example.com', image: null },
-    }
-    renderHeader(<MobileHeader />)
+    renderHeader(<MobileHeader session={session} />)
 
     expect(screen.getByText('Coffee Companion')).toBeTruthy()
     expect(screen.getByText('Test User')).toBeTruthy()
@@ -103,12 +95,9 @@ describe('MobileHeader', () => {
   })
 
   it('shows an error when sign-out fails', async () => {
-    authState.session = {
-      user: { name: 'Test User', email: 'test@example.com', image: null },
-    }
     mocks.navigate.mockClear()
     mocks.signOut.mockResolvedValueOnce({ error: { message: 'nope' } })
-    renderHeader(<MobileHeader />)
+    renderHeader(<MobileHeader session={session} />)
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }))
@@ -119,9 +108,6 @@ describe('MobileHeader', () => {
   })
 
   it('allows one sign-out attempt at a time, and a retry after it fails', async () => {
-    authState.session = {
-      user: { name: 'Test User', email: 'test@example.com', image: null },
-    }
     mocks.signOut.mockClear()
     let fail: () => void = () => {}
     mocks.signOut.mockImplementationOnce(
@@ -130,7 +116,7 @@ describe('MobileHeader', () => {
           fail = () => resolve({ error: { message: 'nope' } })
         }),
     )
-    renderHeader(<MobileHeader />)
+    renderHeader(<MobileHeader session={session} />)
     const button = screen.getByRole('button', { name: 'Sign Out' })
 
     await act(async () => {
@@ -149,28 +135,14 @@ describe('MobileHeader', () => {
     expect(button).toHaveProperty('disabled', false)
   })
 
-  it('shows a sign-in button and no account details when signed out', async () => {
-    authState.session = null
-    renderHeader(<MobileHeader />)
-
-    expect(screen.getByText('Coffee Companion')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Sign Out' })).toBeNull()
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    })
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/sign-in' })
-  })
-
   it('shows the account picture when the session carries one', () => {
-    authState.session = {
-      user: {
-        name: 'Test User',
-        email: 'test@example.com',
-        image: 'https://example.com/avatar.png',
-      },
-    }
-    const { container } = renderHeader(<MobileHeader />)
+    const { container } = renderHeader(
+      <MobileHeader
+        session={{
+          user: { ...session.user, image: 'https://example.com/avatar.png' },
+        }}
+      />,
+    )
 
     // The avatar mock renders a decorative img (empty alt), so it has no
     // accessible role to query by.

@@ -58,6 +58,40 @@ test('signed-in pages carry the navigation chrome, with Home on the dashboard', 
   ).toHaveAttribute('href', '/dashboard')
 })
 
+test('the signed-in chrome is there before the browser loads the session', async ({
+  page,
+}) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/auth/get-session**', async (route) => {
+    await held
+    await route.continue()
+  })
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/dashboard')
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Account menu' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Sign in', exact: true }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole('navigation', { name: 'Primary' }),
+    ).toBeVisible()
+
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await expect(
+      page.getByRole('complementary').getByRole('button', { name: 'Sign Out' }),
+    ).toBeVisible()
+  } finally {
+    release()
+  }
+})
+
 test('the picker lists every method alphabetically and switches feeds', async ({
   page,
 }) => {

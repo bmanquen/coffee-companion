@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { Coffee, Home, Wrench } from 'lucide-react'
-import { authClient } from '@/lib/auth-client'
 import { CoffeeBean } from './coffee-bean-icon'
 
 const tabs = [
@@ -11,10 +10,6 @@ const tabs = [
 ] as const
 
 export default function BottomNav() {
-  const { data: session } = authClient.useSession()
-
-  if (!session) return null
-
   return (
     <nav
       aria-label="Primary"

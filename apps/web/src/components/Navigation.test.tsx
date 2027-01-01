@@ -14,11 +14,7 @@ function renderNav(ui: ReactNode) {
   )
 }
 
-const authState = vi.hoisted(
-  (): { session: { user: { name: string; image: string | null } } | null } => ({
-    session: null,
-  }),
-)
+const session = { user: { name: 'Test User', image: null } }
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(async () => ({})),
   navigate: vi.fn(),
@@ -36,7 +32,6 @@ vi.mock('@/lib/sentry-client', () => ({
 
 vi.mock('@/lib/auth-client', () => ({
   authClient: {
-    useSession: () => ({ data: authState.session }),
     signOut: mocks.signOut,
   },
 }))
@@ -60,8 +55,7 @@ vi.mock('@/components/ui/avatar', () => ({
 
 describe('Navigation', () => {
   it('shows authenticated links and the user, and signs out', async () => {
-    authState.session = { user: { name: 'Test User', image: null } }
-    renderNav(<Navigation />)
+    renderNav(<Navigation session={session} />)
 
     expect(screen.getByRole('link', { name: 'Coffee' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Brews' })).toBeTruthy()
@@ -87,10 +81,9 @@ describe('Navigation', () => {
   })
 
   it('shows an error when sign-out fails', async () => {
-    authState.session = { user: { name: 'Test User', image: null } }
     mocks.navigate.mockClear()
     mocks.signOut.mockResolvedValueOnce({ error: { message: 'nope' } })
-    renderNav(<Navigation />)
+    renderNav(<Navigation session={session} />)
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }))
@@ -101,7 +94,6 @@ describe('Navigation', () => {
   })
 
   it('allows one sign-out attempt at a time, and a retry after it fails', async () => {
-    authState.session = { user: { name: 'Test User', image: null } }
     mocks.signOut.mockClear()
     let fail: () => void = () => {}
     mocks.signOut.mockImplementationOnce(
@@ -110,7 +102,7 @@ describe('Navigation', () => {
           fail = () => resolve({ error: { message: 'nope' } })
         }),
     )
-    renderNav(<Navigation />)
+    renderNav(<Navigation session={session} />)
     const button = screen.getByRole('button', { name: 'Sign Out' })
 
     await act(async () => {
@@ -130,12 +122,10 @@ describe('Navigation', () => {
   })
 
   it('takes the user to their account from their avatar and name', () => {
-    authState.session = { user: { name: 'Test User', image: null } }
-    renderNav(<Navigation />)
+    renderNav(<Navigation session={session} />)
 
     const link = screen.getByRole('link', { name: /Test User/ })
     expect(link.getAttribute('href')).toBe('/account')
     expect(link.textContent).toContain('T')
   })
-
 })
