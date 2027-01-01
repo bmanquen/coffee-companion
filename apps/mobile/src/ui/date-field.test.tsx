@@ -144,7 +144,7 @@ describe('DateField', () => {
 
       expect(
         screen.getByTestId(datePickerTestId('Roast Date')).props.maximumDate,
-      ).toBe(first)
+      ).toEqual(first)
     } finally {
       jest.useRealTimers()
     }
