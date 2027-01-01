@@ -111,11 +111,14 @@ describe('DateField', () => {
       await fireEvent.press(screen.getByTestId(dateTriggerTestId('Roast Date')))
       expect(open).toHaveBeenCalledTimes(1)
       expect(picks).toHaveLength(1)
-      const [{ value: initial }] = open.mock.calls[0]
+      const [{ value: initial, maximumDate }] = open.mock.calls[0]
       expect(initial.getHours()).toBe(12)
       expect(calendarDateFromLocalDate(initial)).toBe(
         calendarDateFromLocalDate(new Date()),
       )
+      expect(
+        maximumDate ? calendarDateFromLocalDate(maximumDate) : undefined,
+      ).toBe(calendarDateFromLocalDate(new Date()))
 
       await act(() => {
         for (const pick of picks) pick(event, new Date(2026, 4, 3))
