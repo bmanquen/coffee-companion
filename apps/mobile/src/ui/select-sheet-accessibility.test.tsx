@@ -157,6 +157,57 @@ describe('select sheet', () => {
     expect(onChange).toHaveBeenCalledWith('sey')
   })
 
+  it('keeps one Add running through a cancelled drag and selects what it adds', async () => {
+    let finish: (id: string) => void = () => {}
+    const onAdd = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const onChange = jest.fn()
+    await renderWithPicker(
+      <SelectField
+        label="Roaster"
+        value=""
+        options={[]}
+        placeholder="Select"
+        onChange={onChange}
+        onAdd={onAdd}
+      />,
+    )
+    await fireEvent.press(screen.getByTestId(selectTriggerTestId('Roaster')))
+    await fireEvent.changeText(
+      screen.getByTestId(selectSearchTestId('Roaster')),
+      'Sey',
+    )
+    await fireEvent.press(screen.getByTestId(selectAddTestId('Roaster')))
+    const sheet = screen.getByTestId(selectSheetTestId('Roaster'))
+
+    await fireEvent(sheet, 'willDisappear')
+    await fireEvent(sheet, 'gestureCancel')
+    await fireEvent.press(screen.getByTestId(selectAddTestId('Roaster')))
+    await act(async () => {
+      finish('sey')
+    })
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith('sey')
+  })
+
+  it('opens one sheet when the field is tapped twice quickly', async () => {
+    await renderWithPicker(<RoastLevel />)
+    const trigger = screen.getByTestId(selectTriggerTestId('Roast level'))
+
+    await fireEvent.press(trigger)
+    await fireEvent.press(trigger)
+
+    expect(screen.getByTestId(selectSheetTestId('Roast level'))).toBeTruthy()
+    await dismissPicker()
+    expect(screen.queryByTestId(selectSheetTestId('Roast level'))).toBeNull()
+    expect(screen).toHavePathname('/')
+  })
+
   it('goes back once when the field leaves the form while its sheet is open', async () => {
     const view = await renderWithPicker(<RoastLevel />)
     await fireEvent.press(

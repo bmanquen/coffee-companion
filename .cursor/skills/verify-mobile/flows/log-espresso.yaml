@@ -81,14 +81,14 @@ appId: dev.offbyonelabs.coffeecompanion
     timeout: 15000
 - copyTextFrom:
     id: select-value-grinder
-- assertTrue: ${maestro.copiedText == "Niche Zero"}
+- assertTrue: ${maestro.copiedText == "Niche Zero · Niche"}
 - extendedWaitUntil:
     visible:
       id: select-value-brewing-device
     timeout: 15000
 - copyTextFrom:
     id: select-value-brewing-device
-- assertTrue: ${maestro.copiedText == "Linea Mini"}
+- assertTrue: ${maestro.copiedText == "Linea Mini · La Marzocco"}
 - scrollUntilVisible:
     element:
       id: field-dose-g

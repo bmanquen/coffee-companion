@@ -16,6 +16,7 @@ import { apiErrorMessage } from '../api-error'
 import {
   closePicker,
   openPicker,
+  pickerIsOpen,
   updatePicker,
   useOpenPicker,
 } from './picker-session'
@@ -260,7 +261,7 @@ export function SelectField({
         disabled={disabled}
         android_ripple={{ color: colors.accent }}
         onPress={() => {
-          if (disabled) return
+          if (disabled || pickerIsOpen()) return
           Keyboard.dismiss()
           openKey.current = openPicker(session)
           router.push('/picker')
@@ -317,19 +318,14 @@ export function PickerSheet() {
   useEffect(
     () =>
       navigation.addListener('transitionStart', ({ data }) => {
-        if (!data.closing) return
-        addRequest.current += 1
-        closing.current = true
+        if (data.closing) closing.current = true
       }),
     [navigation],
   )
   useEffect(
     () =>
       navigation.addListener('gestureCancel', () => {
-        addRequest.current += 1
         closing.current = false
-        addInFlight.current = false
-        setAdding(false)
       }),
     [navigation],
   )
@@ -361,7 +357,7 @@ export function PickerSheet() {
   }
 
   const add = async () => {
-    if (!onAdd || addInFlight.current || closing.current) return
+    if (!onAdd || addInFlight.current) return
     addInFlight.current = true
     const request = ++addRequest.current
     setAdding(true)
@@ -369,6 +365,11 @@ export function PickerSheet() {
     try {
       const id = await onAdd(typed)
       if (request !== addRequest.current) return
+      if (closing.current) {
+        addInFlight.current = false
+        setAdding(false)
+        return
+      }
       onChange(id)
       close()
     } catch (failure) {
