@@ -362,16 +362,36 @@ describe('createLivePourOverApi', () => {
         { id: 'c-none', name: 'Huila', roaster: null },
       ],
       'pouroverMethod.list': [{ id: 'm-1', name: 'Standard' }],
-      'grinder.list': [{ id: 'g-1', name: 'Comandante' }],
+      'grinder.list': [{ id: 'g-1', name: 'C40', brand: 'Comandante' }],
       'brewingDevice.list': [
-        { id: 'd-v60', name: 'V60', type: { name: 'Pour Over' } },
-        { id: 'd-linea', name: 'Linea', type: { name: 'Espresso Machine' } },
+        { id: 'd-v60', name: 'V60', brand: 'Hario', type: { name: 'Pour Over' } },
+        {
+          id: 'd-linea',
+          name: 'Linea',
+          brand: 'La Marzocco',
+          type: { name: 'Espresso Machine' },
+        },
       ],
     })
 
     const catalog = await createLivePourOverApi().catalog()
 
-    expect(catalog.devices).toEqual([{ id: 'd-v60', name: 'V60' }])
+    expect(catalog.devices).toStrictEqual([
+      {
+        id: 'd-v60',
+        name: 'V60',
+        label: 'V60 · Hario',
+        detail: 'Hario',
+      },
+    ])
+    expect(catalog.grinders).toStrictEqual([
+      {
+        id: 'g-1',
+        name: 'C40',
+        label: 'C40 · Comandante',
+        detail: 'Comandante',
+      },
+    ])
     expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Standard' }])
     expect(catalog.coffees).toStrictEqual([
       { id: 'c-sey', name: 'Guji', label: 'Guji · Sey', detail: 'Sey' },
@@ -420,8 +440,13 @@ describe('createLiveFrenchPressApi', () => {
       'frenchpressMethod.list': [{ id: 'm-1', name: 'Hoffmann' }],
       'grinder.list': [],
       'brewingDevice.list': [
-        { id: 'd-bodum', name: 'Chambord', type: { name: 'French Press' } },
-        { id: 'd-v60', name: 'V60', type: { name: 'Pour Over' } },
+        {
+          id: 'd-bodum',
+          name: 'Chambord',
+          brand: '  ',
+          type: { name: 'French Press' },
+        },
+        { id: 'd-v60', name: 'V60', brand: 'Hario', type: { name: 'Pour Over' } },
       ],
       'frenchpressBrew.getRecent': {
         total: 1,
@@ -441,7 +466,7 @@ describe('createLiveFrenchPressApi', () => {
     })
     const api = createLiveFrenchPressApi()
 
-    expect((await api.catalog()).devices).toEqual([
+    expect((await api.catalog()).devices).toStrictEqual([
       { id: 'd-bodum', name: 'Chambord' },
     ])
     expect((await api.catalog()).methods).toEqual([
@@ -546,8 +571,13 @@ describe('createLiveAeroPressApi', () => {
       'aeropressMethod.list': [{ id: 'm-1', name: 'Inverted' }],
       'grinder.list': [],
       'brewingDevice.list': [
-        { id: 'd-go', name: 'AeroPress Go', type: { name: 'AeroPress' } },
-        { id: 'd-bodum', name: 'Chambord', type: { name: 'French Press' } },
+        { id: 'd-go', name: 'Go', brand: 'AeroPress', type: { name: 'AeroPress' } },
+        {
+          id: 'd-bodum',
+          name: 'Chambord',
+          brand: 'Bodum',
+          type: { name: 'French Press' },
+        },
       ],
       'aeropressBrew.getRecent': {
         total: 1,
@@ -568,7 +598,14 @@ describe('createLiveAeroPressApi', () => {
     const api = createLiveAeroPressApi()
 
     const catalog = await api.catalog()
-    expect(catalog.devices).toEqual([{ id: 'd-go', name: 'AeroPress Go' }])
+    expect(catalog.devices).toStrictEqual([
+      {
+        id: 'd-go',
+        name: 'Go',
+        label: 'Go · AeroPress',
+        detail: 'AeroPress',
+      },
+    ])
     expect(catalog.methods).toEqual([{ id: 'm-1', name: 'Inverted' }])
     expect((await api.list(0)).items[0]).toMatchObject({
       id: 'aero-1',
@@ -689,8 +726,13 @@ describe('createLiveColdBrewApi', () => {
       'coffee.getAll': [],
       'grinder.list': [],
       'brewingDevice.list': [
-        { id: 'd-toddy', name: 'Toddy', type: { name: 'Cold Brew' } },
-        { id: 'd-go', name: 'AeroPress Go', type: { name: 'AeroPress' } },
+        {
+          id: 'd-toddy',
+          name: 'Cold Brew System',
+          brand: 'Toddy',
+          type: { name: 'Cold Brew' },
+        },
+        { id: 'd-go', name: 'Go', brand: 'AeroPress', type: { name: 'AeroPress' } },
       ],
       'coldBrewBrew.getRecent': {
         total: 1,
@@ -711,7 +753,14 @@ describe('createLiveColdBrewApi', () => {
     const api = createLiveColdBrewApi()
 
     const catalog = await api.catalog()
-    expect(catalog.devices).toEqual([{ id: 'd-toddy', name: 'Toddy' }])
+    expect(catalog.devices).toStrictEqual([
+      {
+        id: 'd-toddy',
+        name: 'Cold Brew System',
+        label: 'Cold Brew System · Toddy',
+        detail: 'Toddy',
+      },
+    ])
     expect(catalog.methods).toEqual([])
     expect((await api.list(0)).items[0]).toMatchObject({
       id: 'cold-1',

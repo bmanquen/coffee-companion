@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   NAME_MAX_LENGTH,
@@ -15,6 +9,7 @@ import {
 import { SignedInHome, openTab, renderApp } from '../test/render-app'
 import { idleEspressoApi } from '../espresso/types'
 import { writeHostTreeArtifacts } from '../test/host-tree'
+import { dismissPicker, renderWithPicker } from '../test/render-picker'
 import {
   fieldTestId,
   selectAddTestId,
@@ -419,9 +414,7 @@ describe('Add and edit a Coffee', () => {
     expect(
       screen.queryByTestId(selectAddTestId(originLabel(1, 'region'))),
     ).toBeNull()
-    await fireEvent.press(
-      screen.getByLabelText(`Dismiss ${originLabel(1, 'region')}`),
-    )
+    await dismissPicker()
 
     fail = false
     await fireEvent.press(screen.getByText('Try again'))
@@ -475,7 +468,7 @@ describe('Add and edit a Coffee', () => {
       ],
     }
     try {
-      await render(
+      await renderWithPicker(
         <QueryClientProvider client={client}>
           <CoffeeForm
             api={api}
@@ -524,7 +517,7 @@ describe('Add and edit a Coffee', () => {
       }),
     })
     try {
-      await render(
+      await renderWithPicker(
         <QueryClientProvider client={client}>
           <CoffeeForm
             api={api}
@@ -578,7 +571,7 @@ describe('Add and edit a Coffee', () => {
     })
     const api = fakeApi()
     try {
-      await render(
+      await renderWithPicker(
         <QueryClientProvider client={client}>
           <CoffeeForm
             api={api}
@@ -618,7 +611,7 @@ describe('Add and edit a Coffee', () => {
     })
     const onSaved = jest.fn()
     try {
-      await render(
+      await renderWithPicker(
         <QueryClientProvider client={client}>
           <CoffeeForm
             api={fakeApi()}

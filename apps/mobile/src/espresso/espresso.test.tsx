@@ -2,7 +2,6 @@ import { router } from 'expo-router'
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
@@ -33,6 +32,7 @@ import {
   dateTriggerTestId,
   formatCalendarDate,
 } from '../ui/date-field'
+import { renderWithPicker } from '../test/render-picker'
 import { SIGN_OUT_TEST_ID } from '../welcome'
 import {
   fieldTestId,
@@ -1151,11 +1151,19 @@ describe('log espresso shot', () => {
 
   it('holds Log and hardware back until the parent renders busy', async () => {
     // busy stays false here, as it does between a press and the parent's render.
-    const addListener = jest.spyOn(BackHandler, 'addEventListener')
+    const live: Array<() => boolean | null | undefined> = []
+    const addListener = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_, handler) => {
+        const listener = () =>
+          handler({ type: 'hardwareBackPress', timeStamp: 0 })
+        live.push(listener)
+        return { remove: () => void live.splice(live.indexOf(listener), 1) }
+      })
     try {
       const onSubmit = jest.fn()
       const onBack = jest.fn()
-      await render(
+      await renderWithPicker(
         <ShotForm
           dialedIn={idleDialedInApi}
           userId={ADA_ID}
@@ -1175,12 +1183,10 @@ describe('log espresso shot', () => {
       await enterRecipe()
       await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
       await fireEvent.press(screen.getByTestId(LOG_TEST_ID))
-      const backListener = addListener.mock.calls.at(-1)?.[1]
+      const handled = live.toReversed().some((listener) => listener())
 
       expect(onSubmit).toHaveBeenCalledTimes(1)
-      expect(backListener?.({ type: 'hardwareBackPress', timeStamp: 0 })).toBe(
-        true,
-      )
+      expect(handled).toBe(true)
       expect(onBack).not.toHaveBeenCalled()
     } finally {
       addListener.mockRestore()
@@ -2350,7 +2356,7 @@ describe('log espresso shot', () => {
         }
       />
     )
-    const view = await render(form(null), { wrapper: QueryProvider })
+    const view = await renderWithPicker(form(null), { wrapper: QueryProvider })
     await pickSelect(LABEL_COFFEE, COFFEE)
     await pickSelect(LABEL_GRINDER, GRINDER)
     await pickSelect(LABEL_DEVICE, ESP_DEVICE)
@@ -2408,7 +2414,7 @@ describe('log espresso shot', () => {
         }}
       />
     )
-    const view = await render(form(null), { wrapper: QueryProvider })
+    const view = await renderWithPicker(form(null), { wrapper: QueryProvider })
     await pickSelect(LABEL_COFFEE, COFFEE)
     await waitFor(() =>
       expect(shownDate(LABEL_ROAST_DATE)).toBe(

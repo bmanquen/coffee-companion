@@ -55,7 +55,7 @@ appId: dev.offbyonelabs.coffeecompanion
 - tapOn:
     id: select-trigger-brewing-device
 # Only Cold Brew devices are offered: the seeded espresso machine is not.
-- assertNotVisible: "Linea Mini"
+- assertNotVisible: "Linea Mini · La Marzocco"
 - tapOn: "Toddy"
 # Picked before typing, so no open keyboard sends later text to a field.
 - scrollUntilVisible:

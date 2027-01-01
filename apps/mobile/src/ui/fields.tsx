@@ -1,21 +1,31 @@
 import { NAME_MAX_LENGTH } from '@coffee-companion/api/lib/text-limits'
-import { useMemo, useRef, useState } from 'react'
+import { router, useFocusEffect, useNavigation } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiErrorMessage } from '../api-error'
+import {
+  closePicker,
+  openPicker,
+  pickerIsOpen,
+  updatePicker,
+  useOpenPicker,
+} from './picker-session'
 import { Text } from './text'
 import { ACCESSIBILITY_FONT_SCALE, theme } from './theme'
 import type { ComponentRef, Ref } from 'react'
+import type { NativeStackNavigationProp } from 'expo-router/native-stack'
+import type { ParamListBase } from 'expo-router/react-navigation'
+import type { PickerSession } from './picker-session'
 import type {
   KeyboardAvoidingViewProps,
   ScrollViewProps,
@@ -197,6 +207,10 @@ export function Field({
   )
 }
 
+export function pickerInitialDetent(fontScale: number) {
+  return fontScale >= ACCESSIBILITY_FONT_SCALE ? 1 : 0
+}
+
 export function SelectField({
   label,
   value,
@@ -208,77 +222,32 @@ export function SelectField({
   onAdd,
   hidden,
   emptyAction,
-}: {
-  label: string
-  value: string
-  options: Array<{ id: string; name: string; label?: string; detail?: string }>
+}: PickerSession & {
   placeholder: string
-  onChange: (id: string) => void
   error?: string
   disabled?: boolean
-  // Saves a typed name the list lacks and resolves to its new id.
-  onAdd?: (name: string) => Promise<string>
-  // Left off the list but still known, so their names are not added again.
-  hidden?: ReadonlySet<string>
-  emptyAction?: { label: string; onPress: () => void }
 }) {
-  const [open, setOpen] = useState(false)
-  const { fontScale } = useWindowDimensions()
-  const [query, setQuery] = useState('')
-  const [adding, setAdding] = useState(false)
-  const [addError, setAddError] = useState<string | null>(null)
-  // Bumped on close, so an add that answers after it changes nothing.
-  const addRequest = useRef(0)
-  // A second press in the same render still sees adding as false.
-  const addInFlight = useRef(false)
+  const openKey = useRef<number | null>(null)
+  const session: PickerSession = {
+    label,
+    value,
+    options,
+    onChange,
+    onAdd,
+    hidden,
+    emptyAction,
+  }
+  useEffect(() => {
+    if (openKey.current !== null) updatePicker(openKey.current, session)
+  })
+  useEffect(
+    () => () => {
+      if (openKey.current !== null) closePicker(openKey.current)
+    },
+    [],
+  )
   const selected = options.find((option) => option.id === value)
   const selectedText = selected ? optionText(selected) : placeholder
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    return options.filter(
-      (option) =>
-        !hidden?.has(option.id) &&
-        optionText(option).toLowerCase().includes(needle),
-    )
-  }, [options, hidden, query])
-
-  const typed = query.trim()
-  // Names are unique per user regardless of case, so a match in any case is
-  // picked rather than added again.
-  const canAdd =
-    onAdd != null &&
-    typed !== '' &&
-    !options.some(
-      (option) => optionText(option).toLowerCase() === typed.toLowerCase(),
-    )
-
-  const close = () => {
-    addRequest.current += 1
-    addInFlight.current = false
-    setAdding(false)
-    setAddError(null)
-    setQuery('')
-    setOpen(false)
-  }
-
-  const add = async () => {
-    if (!onAdd || addInFlight.current) return
-    addInFlight.current = true
-    const request = ++addRequest.current
-    setAdding(true)
-    setAddError(null)
-    try {
-      const id = await onAdd(typed)
-      if (request !== addRequest.current) return
-      onChange(id)
-      close()
-    } catch (failure) {
-      if (request !== addRequest.current) return
-      addInFlight.current = false
-      setAdding(false)
-      setAddError(apiErrorMessage(failure, ADD_FAILED))
-    }
-  }
 
   return (
     <View style={styles.field}>
@@ -290,158 +259,279 @@ export function SelectField({
         accessibilityState={disabled ? { disabled: true } : undefined}
         testID={selectTriggerTestId(label)}
         disabled={disabled}
+        android_ripple={{ color: colors.accent }}
         onPress={() => {
-          if (disabled) return
+          if (disabled || pickerIsOpen()) return
           Keyboard.dismiss()
-          setQuery('')
-          setOpen(true)
+          openKey.current = openPicker(session)
+          router.push('/picker')
         }}
-        style={[styles.input, disabled ? styles.disabled : null]}
+        style={({ pressed }) => [
+          styles.input,
+          pressed ? styles.pressed : null,
+          disabled ? styles.disabled : null,
+        ]}
       >
-        <Text
-          testID={
-            selected ? selectValueTestId(label) : selectPlaceholderTestId(label)
-          }
-          style={selected ? styles.value : styles.placeholder}
-        >
-          {selectedText}
-        </Text>
+        {({ pressed }) => (
+          <Text
+            testID={
+              selected
+                ? selectValueTestId(label)
+                : selectPlaceholderTestId(label)
+            }
+            style={selected || pressed ? styles.value : styles.placeholder}
+          >
+            {selectedText}
+          </Text>
+        )}
       </Pressable>
       {error ? <Text variant="error">{error}</Text> : null}
-      {open ? (
-        <Modal visible transparent animationType="slide" onRequestClose={close}>
-          <KeyboardAvoidingView
-            // Pads by the measured overlap, so the sheet lifts whether or not
-            // Android resizes the Modal's window for the keyboard (#298).
-            behavior="padding"
-            accessibilityViewIsModal
-            testID={selectKeyboardTestId(label)}
-            style={styles.overlay}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Dismiss ${label}`}
-              style={StyleSheet.absoluteFill}
-              onPress={close}
-            />
-            <View
-              collapsable={false}
-              testID={selectSheetTestId(label)}
-              style={[
-                styles.sheet,
-                fontScale >= ACCESSIBILITY_FONT_SCALE && styles.sheetTall,
-              ]}
-            >
-              <Text accessibilityRole="header" variant="heading">
-                {label}
-              </Text>
-              <TextInput
-                accessibilityLabel={`Search ${label}`}
-                testID={selectSearchTestId(label)}
-                placeholder={SEARCH_PLACEHOLDER}
-                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                maxLength={NAME_MAX_LENGTH}
-                value={query}
-                onChangeText={(next) => {
-                  setAddError(null)
-                  setQuery(next)
-                }}
-                autoCorrect={false}
-                autoCapitalize={onAdd ? 'words' : 'none'}
-                placeholderTextColor={colors.mutedForeground}
-                style={[styles.input, styles.text]}
-              />
-              {canAdd ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: adding, busy: adding }}
-                  testID={selectAddTestId(label)}
-                  disabled={adding}
-                  onPress={() => void add()}
-                  style={styles.option}
-                >
-                  <Text
-                    style={styles.add}
-                    maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                    numberOfLines={2}
-                  >
-                    {adding ? ADDING : `Add "${typed}"`}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {addError ? <ErrorBanner message={addError} /> : null}
-              <FlatList
-                data={filtered}
-                keyExtractor={(option) => option.id}
-                keyboardShouldPersistTaps="handled"
-                ListEmptyComponent={
-                  canAdd ? undefined : emptyAction && options.length === 0 ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      testID={selectAddTestId(label)}
-                      onPress={() => {
-                        close()
-                        emptyAction.onPress()
-                      }}
-                      style={styles.option}
-                    >
-                      <Text
-                        style={styles.add}
-                        maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                      >
-                        {emptyAction.label}
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <Text
-                      variant="muted"
-                      maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                    >
-                      {NO_RESULTS}
-                    </Text>
-                  )
-                }
-                renderItem={({ item }) => {
-                  const text = optionText(item)
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={text}
-                      accessibilityState={{ selected: item.id === value }}
-                      testID={selectOptionTestId(item.id)}
-                      onPress={() => {
-                        onChange(item.id)
-                        close()
-                      }}
-                      style={[
-                        styles.option,
-                        item.id === value ? styles.optionSelected : null,
-                      ]}
-                    >
-                      <Text
-                        maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                        numberOfLines={2}
-                      >
-                        {item.detail ? item.name : text}
-                      </Text>
-                      {item.detail ? (
-                        <Text
-                          variant="muted"
-                          maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                          numberOfLines={1}
-                        >
-                          {item.detail}
-                        </Text>
-                      ) : null}
-                    </Pressable>
-                  )
-                }}
-              />
-            </View>
-          </KeyboardAvoidingView>
-        </Modal>
-      ) : null}
     </View>
+  )
+}
+
+export function PickerSheet() {
+  const open = useOpenPicker()
+  const { bottom } = useSafeAreaInsets()
+  const [query, setQuery] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+  const addRequest = useRef(0)
+  const addInFlight = useRef(false)
+  const closing = useRef(false)
+  const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>()
+  const [key] = useState(() => open?.key)
+  const session = open && open.key === key ? open.session : undefined
+  const gone = session === undefined
+  useFocusEffect(
+    useCallback(() => {
+      closing.current = gone
+      if (gone) {
+        if (router.canGoBack()) router.back()
+        return
+      }
+      return () => {
+        addRequest.current += 1
+        closing.current = true
+        if (key !== undefined) closePicker(key)
+      }
+    }, [gone, key]),
+  )
+  useEffect(
+    () =>
+      navigation.addListener('transitionStart', ({ data }) => {
+        if (data.closing) closing.current = true
+      }),
+    [navigation],
+  )
+  useEffect(
+    () =>
+      navigation.addListener('gestureCancel', () => {
+        closing.current = false
+        if (key !== undefined && pickerIsOpen(key)) return
+        closing.current = true
+        if (router.canGoBack()) router.back()
+      }),
+    [navigation, key],
+  )
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return (session?.options ?? []).filter(
+      (option) =>
+        !session?.hidden?.has(option.id) &&
+        optionText(option).toLowerCase().includes(needle),
+    )
+  }, [session, query])
+  if (!session) return null
+  const { label, value, options, onChange, onAdd, emptyAction } = session
+
+  const typed = query.trim()
+  const canAdd =
+    onAdd != null &&
+    typed !== '' &&
+    !options.some(
+      (option) => optionText(option).toLowerCase() === typed.toLowerCase(),
+    )
+
+  const close = () => {
+    if (closing.current) return false
+    closing.current = true
+    addRequest.current += 1
+    router.back()
+    return true
+  }
+
+  const add = async () => {
+    if (!onAdd || addInFlight.current) return
+    addInFlight.current = true
+    const request = ++addRequest.current
+    setAdding(true)
+    setAddError(null)
+    try {
+      const id = await onAdd(typed)
+      if (request !== addRequest.current) return
+      if (closing.current) {
+        addInFlight.current = false
+        setAdding(false)
+        return
+      }
+      onChange(id)
+      close()
+    } catch (failure) {
+      if (request !== addRequest.current) return
+      addInFlight.current = false
+      setAdding(false)
+      setAddError(apiErrorMessage(failure, ADD_FAILED))
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      accessibilityViewIsModal
+      testID={selectKeyboardTestId(label)}
+      style={styles.sheetScreen}
+    >
+      <View
+        collapsable={false}
+        testID={selectSheetTestId(label)}
+        style={styles.sheet}
+      >
+        <Text accessibilityRole="header" variant="heading">
+          {label}
+        </Text>
+        <TextInput
+          accessibilityLabel={`Search ${label}`}
+          testID={selectSearchTestId(label)}
+          placeholder={SEARCH_PLACEHOLDER}
+          maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+          maxLength={NAME_MAX_LENGTH}
+          value={query}
+          onChangeText={(next) => {
+            setAddError(null)
+            setQuery(next)
+          }}
+          autoCorrect={false}
+          autoCapitalize={onAdd ? 'words' : 'none'}
+          placeholderTextColor={colors.mutedForeground}
+          style={[styles.input, styles.text]}
+        />
+        {canAdd ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: adding, busy: adding }}
+            testID={selectAddTestId(label)}
+            disabled={adding}
+            android_ripple={{ color: colors.accent }}
+            onPress={() => {
+              if (closing.current) return
+              void add()
+            }}
+            style={({ pressed }) => [
+              styles.option,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            {({ pressed }) => (
+              <Text
+                style={[styles.add, pressed ? styles.value : null]}
+                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                numberOfLines={2}
+              >
+                {adding ? ADDING : `Add "${typed}"`}
+              </Text>
+            )}
+          </Pressable>
+        ) : null}
+        {addError ? <ErrorBanner message={addError} /> : null}
+        <FlatList
+          data={filtered}
+          keyExtractor={(option) => option.id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: bottom + space(4) }}
+          ListEmptyComponent={
+            canAdd ? undefined : emptyAction && options.length === 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                testID={selectAddTestId(label)}
+                android_ripple={{ color: colors.accent }}
+                onPress={() => {
+                  if (close()) emptyAction.onPress()
+                }}
+                style={({ pressed }) => [
+                  styles.option,
+                  pressed ? styles.pressed : null,
+                ]}
+              >
+                {({ pressed }) => (
+                  <Text
+                    style={[styles.add, pressed ? styles.value : null]}
+                    maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  >
+                    {emptyAction.label}
+                  </Text>
+                )}
+              </Pressable>
+            ) : (
+              <Text
+                variant="muted"
+                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+              >
+                {NO_RESULTS}
+              </Text>
+            )
+          }
+          renderItem={({ item }) => {
+            const text = optionText(item)
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={text}
+                accessibilityState={{ selected: item.id === value }}
+                testID={selectOptionTestId(item.id)}
+                android_ripple={{ color: colors.accent }}
+                onPress={() => {
+                  if (closing.current) return
+                  onChange(item.id)
+                  close()
+                }}
+                style={({ pressed }) => [
+                  styles.option,
+                  item.id === value ? styles.optionSelected : null,
+                  pressed ? styles.pressed : null,
+                  item.id === value && pressed ? styles.selectedPressed : null,
+                ]}
+              >
+                {({ pressed }) => (
+                  <>
+                    <Text
+                      maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                      numberOfLines={2}
+                    >
+                      {item.detail ? item.name : text}
+                    </Text>
+                    {item.detail ? (
+                      <Text
+                        variant="muted"
+                        style={
+                          pressed || item.id === value
+                            ? styles.value
+                            : undefined
+                        }
+                        maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                        numberOfLines={1}
+                      >
+                        {item.detail}
+                      </Text>
+                    ) : null}
+                  </>
+                )}
+              </Pressable>
+            )
+          }}
+        />
+      </View>
+    </KeyboardAvoidingView>
   )
 }
 
@@ -493,22 +583,13 @@ const styles = StyleSheet.create({
   placeholder: {
     color: colors.mutedForeground,
   },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
+  sheetScreen: { flex: 1, backgroundColor: colors.popover },
   sheet: {
-    maxHeight: '70%',
-    backgroundColor: colors.popover,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+    flex: 1,
     paddingHorizontal: space(4),
-    paddingTop: space(4),
-    paddingBottom: space(8),
+    paddingTop: space(6),
     gap: space(3),
   },
-  sheetTall: { maxHeight: '90%' },
   option: {
     paddingVertical: space(3),
     paddingHorizontal: space(2),
@@ -517,6 +598,13 @@ const styles = StyleSheet.create({
   },
   optionSelected: {
     backgroundColor: colors.accent,
+  },
+  pressed: Platform.select({
+    ios: { backgroundColor: colors.accent },
+    default: {},
+  }),
+  selectedPressed: {
+    backgroundColor: colors.popover,
   },
   // Web's add row is muted text; terracotta on white is only 3.7:1.
   add: {

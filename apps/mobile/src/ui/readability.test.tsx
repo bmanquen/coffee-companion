@@ -5,6 +5,7 @@ import { CoffeeDetail } from '../coffees/CoffeeDetail'
 import { DIALED_IN } from '../coffees/copy'
 import { idleCoffeesApi } from '../coffees/types'
 import { idleDialedInApi } from '../dialed-in/types'
+import { renderWithPicker } from '../test/render-picker'
 import { SelectField, selectSearchTestId, selectTriggerTestId } from './fields'
 import { theme } from './theme'
 import type { CoffeeRow } from '../coffees/types'
@@ -31,7 +32,7 @@ const AA = 4.5
 
 describe('text on themed surfaces stays readable', () => {
   it('reads the select sheet "Add" row against the sheet', async () => {
-    await render(
+    await renderWithPicker(
       <SelectField
         label="Roaster"
         value=""

@@ -21,7 +21,7 @@ import { storeSubscriptionsUrl } from '@coffee-companion/api/lib/plan'
 import { getSessionCookie, reportDataRefused } from './auth/auth-client'
 import { SELECT_BREW_ENVIRONMENT_ERROR } from './method-brew/copy'
 import { apiBaseUrl } from './auth/config'
-import { espressoDevicesFrom } from './espresso/devices'
+import { espressoDevicesFrom, gearOption } from './espresso/devices'
 import {
   buyPackage,
   restoreStorePurchases,
@@ -133,7 +133,7 @@ export function createLiveEspressoApi(): EspressoApi {
           label: coffeeOptionLabel(coffee),
           detail: coffeeRoaster(coffee),
         })),
-        grinders: grinders.map(({ id, name }) => ({ id, name })),
+        grinders: grinders.map(gearOption),
         devices: espressoDevicesFrom(devices),
         shots: [],
       }
@@ -279,8 +279,8 @@ async function methodBrewCatalog(
       detail: coffeeRoaster(coffee),
     })),
     methods: named(methods),
-    grinders: named(grinders),
-    devices: named(devices.filter(isMethodDevice)),
+    grinders: grinders.map(gearOption),
+    devices: devices.filter(isMethodDevice).map(gearOption),
   }
 }
 
