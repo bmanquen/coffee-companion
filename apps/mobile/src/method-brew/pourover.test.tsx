@@ -4,9 +4,10 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Platform, TextInput } from 'react-native'
+import { Dimensions, Platform, StyleSheet, TextInput } from 'react-native'
 import { router } from 'expo-router'
 import { calendarDateFromLocalDate } from '@coffee-companion/api/lib/calendar-date'
 import {
@@ -38,6 +39,7 @@ import {
   LABEL_ROAST_DATE,
   LOAD_MORE_SHOTS,
   LOG_SHOT_TEST_ID,
+  MUST_BE_A_WHOLE_NUMBER,
   SELECT_COFFEE_ERROR,
   SELECT_DEVICE_ERROR,
   SELECT_GRINDER_ERROR,
@@ -193,6 +195,45 @@ describe('Pour Over on the Brews tab', () => {
       screen.getByRole('button', { name: markLabel('Guji · Sey') }),
     ).toBeTruthy()
     expect(api.list).toHaveBeenCalledWith(0, expect.anything(), NO_BREW_FILTERS)
+  })
+
+  it('keeps the two Brew Time inputs level at every text size, with their error under both and read on each', async () => {
+    const window = Dimensions.get('window')
+    const timeRow = () => {
+      let node = screen.getByTestId(fieldTestId(LABEL_BREW_MINUTES)).parent
+      while (node && !StyleSheet.flatten(node.props.style)?.flexDirection) {
+        node = node.parent
+      }
+      if (!node) throw new Error('no Brew Time row')
+      return node
+    }
+    const layout = () => {
+      const style = StyleSheet.flatten(timeRow().props.style)
+      return [style.flexDirection, style.alignItems]
+    }
+    try {
+      await act(() =>
+        Dimensions.set({ window: { ...window, width: 320, fontScale: 1.3 } }),
+      )
+      await openForm(fakeApi())
+      expect(layout()).toEqual(['row', 'flex-end'])
+      await type(LABEL_BREW_MINUTES, '2.5')
+      await fireEvent.press(screen.getByTestId(POUR_OVER_LOG_TEST_ID))
+      expect(screen.getByText(MUST_BE_A_WHOLE_NUMBER)).toBeTruthy()
+      expect(within(timeRow()).queryByText(MUST_BE_A_WHOLE_NUMBER)).toBeNull()
+      for (const label of [LABEL_BREW_MINUTES, LABEL_BREW_SECONDS]) {
+        expect(
+          screen.getByTestId(fieldTestId(label)).props.accessibilityHint,
+        ).toBe(MUST_BE_A_WHOLE_NUMBER)
+      }
+      await screen.unmount()
+
+      await act(() => Dimensions.set({ window: { ...window, fontScale: 2 } }))
+      await openForm(fakeApi())
+      expect(layout()).toEqual(['row', 'flex-end'])
+    } finally {
+      await act(() => Dimensions.set({ window }))
+    }
   })
 
   it('says what is missing and saves nothing', async () => {

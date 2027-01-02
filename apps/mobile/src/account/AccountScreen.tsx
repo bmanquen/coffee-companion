@@ -1,14 +1,8 @@
 import { planName } from '@coffee-companion/api/lib/plan'
-import { SymbolView } from 'expo-symbols'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { Icon } from '../ui/icon'
 import { apiErrorMessage } from '../api-error'
 import { SIGN_OUT } from '../auth/copy'
 import { EQUIPMENT_TITLE } from '../equipment/copy'
@@ -66,7 +60,6 @@ export function AccountScreen({
   onSignOut: () => void
   onOpenEquipment: () => void
 }) {
-  const { fontScale } = useWindowDimensions()
   const [confirming, setConfirming] = useState(false)
   const plan = useQuery({
     queryKey: [ACCOUNT_PLAN_QUERY_KEY, userId],
@@ -162,10 +155,10 @@ export function AccountScreen({
             </Text>
             <Text variant="muted">{EQUIPMENT_HINT}</Text>
           </View>
-          <SymbolView
+          <Icon
             name={{ ios: 'chevron.right', android: 'chevron_right' }}
             tintColor={theme.colors.mutedForeground}
-            size={16 * fontScale}
+            size={16}
           />
         </ListRow>
       </Card>

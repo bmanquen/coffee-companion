@@ -47,6 +47,13 @@ import type { PlanId } from '@coffee-companion/api/lib/plan'
 import type { EspressoApi } from '../espresso/types'
 import type { Equipment, EquipmentApi } from './types'
 
+const mockInsets = { top: 0, right: 0, bottom: 0, left: 0 }
+
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => mockInsets,
+}))
+
 const EQUIPMENT: Equipment = {
   grinders: [{ id: 'grinder-niche', name: 'Zero', brand: 'Niche' }],
   devices: [
@@ -158,6 +165,40 @@ describe('Equipment', () => {
       StyleSheet.flatten(within(tab).getByText(GEAR.device.heading).props.style)
         .color,
     ).toBe(theme.colors.foreground)
+  })
+
+  it('lets a tab label wrap centred, with room above and below, at large text sizes', async () => {
+    await openEquipment(fakeApi())
+    const tab = screen.getByTestId(GEAR.device.tabTestId)
+
+    expect(StyleSheet.flatten(tab.props.style).paddingVertical).toBe(
+      theme.space(2),
+    )
+    expect(
+      StyleSheet.flatten(within(tab).getByText(GEAR.device.heading).props.style)
+        .textAlign,
+    ).toBe('center')
+  })
+
+  it('keeps the delete confirmation above the gesture bar', async () => {
+    mockInsets.bottom = 48
+    try {
+      await openEquipment(fakeApi())
+      await fireEvent.press(
+        screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+      )
+      await fireEvent.press(await screen.findByTestId(EQUIPMENT_DELETE_TEST_ID))
+      await screen.findByTestId(EQUIPMENT_CONFIRM_DELETE_TEST_ID)
+
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId(EQUIPMENT_FORM_TEST_ID).props
+            .contentContainerStyle,
+        ).paddingBottom,
+      ).toBe(theme.space(8) + 48)
+    } finally {
+      mockInsets.bottom = 0
+    }
   })
 
   it('offers no Add while equipment is still loading', async () => {

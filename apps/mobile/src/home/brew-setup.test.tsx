@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import {
   fireEvent,
   render,
@@ -44,6 +45,11 @@ import {
 import type { EquipmentApi, GearSave } from '../equipment/types'
 import type { EspressoApi, NamedOption } from '../espresso/types'
 import type { MethodBrewApi, MethodBrewCatalog } from '../method-brew/types'
+
+const WINDOW_METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+}
 
 const COFFEE = { id: 'coffee-guji', name: 'Ethiopia Guji' }
 const TYPES = [
@@ -510,15 +516,17 @@ describe('first brew setup', () => {
     })
     const onDone = jest.fn()
     await render(
-      <QueryClientProvider client={client}>
-        <EquipmentForm
-          api={equipment}
-          userId="user-ada"
-          open={{ kind: 'grinder', gear: null }}
-          onDone={onDone}
-          onBack={() => {}}
-        />
-      </QueryClientProvider>,
+      <SafeAreaProvider initialMetrics={WINDOW_METRICS}>
+        <QueryClientProvider client={client}>
+          <EquipmentForm
+            api={equipment}
+            userId="user-ada"
+            open={{ kind: 'grinder', gear: null }}
+            onDone={onDone}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>
+      </SafeAreaProvider>,
     )
     await addGear('Comandante')
     await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))
@@ -550,15 +558,17 @@ describe('first brew setup', () => {
     })
     const onDone = jest.fn()
     await render(
-      <QueryClientProvider client={client}>
-        <EquipmentForm
-          api={equipment}
-          userId="user-ada"
-          open={{ kind: 'grinder', gear: null }}
-          onDone={onDone}
-          onBack={() => {}}
-        />
-      </QueryClientProvider>,
+      <SafeAreaProvider initialMetrics={WINDOW_METRICS}>
+        <QueryClientProvider client={client}>
+          <EquipmentForm
+            api={equipment}
+            userId="user-ada"
+            open={{ kind: 'grinder', gear: null }}
+            onDone={onDone}
+            onBack={() => {}}
+          />
+        </QueryClientProvider>
+      </SafeAreaProvider>,
     )
     await addGear('Comandante')
     await fireEvent.press(screen.getByTestId(EQUIPMENT_SAVE_TEST_ID))

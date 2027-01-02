@@ -376,22 +376,26 @@ export function MethodBrewForm({
             error={errors.water}
             {...fieldProps('water')}
           />
-          <View style={styles.row}>
-            <View style={styles.fill}>
-              <Field
-                label={kind.labelTimeMajor}
-                keyboardType="number-pad"
-                error={errors.time}
-                {...fieldProps('timeMajor')}
-              />
+          <View style={styles.time}>
+            <View style={styles.level}>
+              <View style={styles.fill}>
+                <Field
+                  label={kind.labelTimeMajor}
+                  keyboardType="number-pad"
+                  hint={errors.time}
+                  {...fieldProps('timeMajor')}
+                />
+              </View>
+              <View style={styles.fill}>
+                <Field
+                  label={kind.labelTimeMinor}
+                  keyboardType="number-pad"
+                  hint={errors.time}
+                  {...fieldProps('timeMinor')}
+                />
+              </View>
             </View>
-            <View style={styles.fill}>
-              <Field
-                label={kind.labelTimeMinor}
-                keyboardType="number-pad"
-                {...fieldProps('timeMinor')}
-              />
-            </View>
+            {errors.time ? <Text variant="error">{errors.time}</Text> : null}
           </View>
           {kind.waterTemp ? (
             <Field
@@ -467,5 +471,10 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start' },
   card: { gap: theme.space(3) },
   retry: { gap: theme.space(2) },
-  row: { flexDirection: 'row', gap: theme.space(3) },
+  level: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: theme.space(3),
+  },
+  time: { gap: theme.space(1.5) },
 })

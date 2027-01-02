@@ -1,14 +1,13 @@
 import { gearLimitSentence, planLimits } from '@coffee-companion/api/lib/plan'
 import { useQuery } from '@tanstack/react-query'
-import { SymbolView } from 'expo-symbols'
 import {
   ActivityIndicator,
   FlatList,
   Pressable,
   StyleSheet,
   View,
-  useWindowDimensions,
 } from 'react-native'
+import { Icon } from '../ui/icon'
 import { apiErrorMessage } from '../api-error'
 import { TRYING_AGAIN, TRY_AGAIN } from '../espresso/copy'
 import { Button } from '../ui/button'
@@ -57,7 +56,6 @@ export function EquipmentList({
   onKindChange: (kind: GearKind) => void
   onOpen: (open: OpenGear) => void
 }) {
-  const { fontScale } = useWindowDimensions()
   const equipment = useQuery({
     queryKey: [EQUIPMENT_QUERY_KEY, userId],
     queryFn: () => api.list(),
@@ -105,9 +103,10 @@ export function EquipmentList({
                   {({ pressed }) => (
                     <Text
                       variant="label"
-                      style={
-                        selected || pressed ? undefined : styles.segmentIdle
-                      }
+                      style={[
+                        styles.segmentLabel,
+                        selected || pressed ? undefined : styles.segmentIdle,
+                      ]}
                     >
                       {GEAR[option].heading}
                     </Text>
@@ -192,10 +191,10 @@ export function EquipmentList({
                     : item.gear.brand}
                 </Text>
               </View>
-              <SymbolView
+              <Icon
                 name={{ ios: 'chevron.right', android: 'chevron_right' }}
                 tintColor={theme.colors.mutedForeground}
-                size={16 * fontScale}
+                size={16}
               />
             </ListRow>
           </View>
@@ -222,10 +221,13 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     minHeight: 44,
+    paddingVertical: theme.space(2),
+    paddingHorizontal: theme.space(1),
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.md,
   },
+  segmentLabel: { textAlign: 'center' },
   segmentSelected: {
     backgroundColor: theme.colors.card,
     boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.1)',
