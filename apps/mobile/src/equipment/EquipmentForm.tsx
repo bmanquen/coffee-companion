@@ -300,7 +300,7 @@ export function EquipmentForm({
         {gear && !confirming ? (
           <Button
             title={DELETE}
-            variant="outline"
+            variant="destructiveOutline"
             accessibilityLabel={`${DELETE} ${copy.noun}`}
             accessibilityState={{ disabled: busy }}
             disabled={busy}

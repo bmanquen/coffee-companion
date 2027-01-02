@@ -414,6 +414,18 @@ describe('Equipment', () => {
     ).toBe('Free holds 3 Brewing Devices. Subscribe to add more.')
   })
 
+  it('marks Delete in red, like Delete account', async () => {
+    await openEquipment(fakeApi())
+    await fireEvent.press(
+      screen.getByTestId(`${GEAR_ROW_TEST_ID_PREFIX}grinder-niche`),
+    )
+    const remove = await screen.findByTestId(EQUIPMENT_DELETE_TEST_ID)
+
+    expect(
+      StyleSheet.flatten(within(remove).getByText('Delete').props.style).color,
+    ).toBe(theme.colors.destructive)
+  })
+
   it('says how many brews a delete takes with it before deleting', async () => {
     const api = fakeApi()
     await openEquipment(api)
